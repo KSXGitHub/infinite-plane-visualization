@@ -48,6 +48,16 @@ test pattern="":
 coverage: install
     pnpm exec c8 --config .c8rc.json node --test "tests/**/*.test.ts"
 
+# Assemble what GitHub Pages serves: the site, with the coverage report under
+# debug/coverage/
+pages out="gh-pages": build coverage
+    rm -rf {{ out }}
+    mkdir -p {{ out }}/debug/coverage
+    cp dist/. {{ out }}/ -r
+    # Everything but c8's raw V8 output, which is what the report is built from
+    # rather than part of it.
+    cd coverage && find . -mindepth 1 -maxdepth 1 ! -name tmp -exec cp -r {} ../{{ out }}/debug/coverage/ \;
+
 # Build the site into dist/
 build: install
     rm -rf dist
