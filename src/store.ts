@@ -1,0 +1,187 @@
+/**
+ * Where the sandbox is kept between visits.
+ *
+ * What is kept is the whole sandbox and the language, so a reader who opens
+ * the page again finds it as they left it. The tour's own position is part of
+ * that, since the note goes with the setup it describes.
+ *
+ * A stored sandbox is read back field by field. Anything the page did not
+ * write is rejected whole rather than in part, because half a setup is a
+ * sandbox nobody chose.
+ */
+
+import { type Flag, initial, type Sandbox, type World } from './state.ts'
+import { isLang, type Lang } from './i18n/index.ts'
+import { STOPS } from './tour.ts'
+
+/**
+ * The name the sandbox is stored under.
+ *
+ * It is reverse-DNS and carries the version of what it holds. Every page
+ * opened from a `file:` URL shares one store, whichever directory it sits in,
+ * so a short name would read another page's setup as its own, and a name
+ * without a version would read an older format as this one.
+ */
+export const KEY = 'io.github.ksxgithub.infinite-plane-visualization.sandbox.v1'
+
+/** The part of `localStorage` the page uses. */
+export interface Shelf {
+  getItem(key: string): string | null
+  setItem(key: string, value: string): void
+}
+
+/**
+ * A shelf that keeps nothing, which is what a refused browser store becomes.
+ *
+ * Reaching for `localStorage` throws rather than answering where the browser
+ * has storage turned off, and a write throws where its quota is full. The
+ * page then runs as it always does and keeps nothing between visits.
+ */
+const NOTHING: Shelf = {
+  getItem: () => null,
+  setItem: () => {},
+}
+
+/** The sandbox as it is stored, and the language it was read in. */
+export interface Saved {
+  readonly state: Sandbox
+  readonly lang: Lang
+}
+
+const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
+
+const isFlag = (value: unknown): value is Flag => value === 0 || value === 1
+
+const isWorld = (value: unknown): value is World => value === 0 || value === 1 || value === 2
+
+/** The bounds of a field the panel does not bound, which are none. */
+const ANY: readonly [number, number] = [-Infinity, Infinity]
+
+/**
+ * Each number the sandbox holds, with the range it is read back within.
+ *
+ * A bound is the one the panel itself keeps to, so a setup read back here is
+ * one the panel could have produced. A field the panel leaves alone, such as
+ * where the viewer stands, is held only to a number the arithmetic can use.
+ */
+const NUMBERS = [
+  ['x', ...ANY],
+  ['z', ...ANY],
+  ['h', ...ANY],
+  ['yaw', ...ANY],
+  ['Fy', ...ANY],
+  ['pitch', -90, 90],
+  ['fov', 0.1, 115],
+  ['b', 0, 1],
+  ['D', Number.MIN_VALUE, Infinity],
+  ['g', 0, Infinity],
+  ['air', 0, 1],
+] as const satisfies readonly (readonly [keyof Sandbox, number, number])[]
+
+/** The switches, each of which is stored as the number the shaders are given. */
+const FLAGS = [
+  'eye',
+  'sq',
+  'ball',
+  'stars',
+  'planets',
+  'galaxies',
+  'names',
+  'shift',
+  'traffic',
+  'ships',
+  'birds',
+  'sea',
+  'plants',
+  'move',
+  'min',
+  'auto',
+] as const satisfies readonly (keyof Sandbox)[]
+
+/** The sandbox a stored object describes, or nothing where it describes none. */
+const takeSandbox = (from: Record<string, unknown>): Sandbox | null => {
+  const state = initial()
+  for (const [key, low, high] of NUMBERS) {
+    const value = from[key]
+    if (!isNumber(value) || value < low || value > high) {
+      return null
+    }
+    state[key] = value
+  }
+  const { world, stop } = from
+  if (!isWorld(world) || !Number.isInteger(stop) || !isNumber(stop) || stop < 0 || stop >= STOPS.length) {
+    return null
+  }
+  state.world = world
+  state.stop = stop
+  for (const key of FLAGS) {
+    const value = from[key]
+    if (!isFlag(value)) {
+      return null
+    }
+    state[key] = value
+  }
+  return state
+}
+
+/** What a stored string describes, or nothing where it describes no sandbox. */
+export const parse = (text: string | null): Saved | null => {
+  if (text === null) {
+    return null
+  }
+  let read: unknown
+  try {
+    read = JSON.parse(text)
+  } catch {
+    return null
+  }
+  if (typeof read !== 'object' || read === null) {
+    return null
+  }
+  const from: Record<string, unknown> = { ...read }
+  const lang = from.lang
+  if (typeof lang !== 'string' || !isLang(lang)) {
+    return null
+  }
+  const nested = from.state
+  if (typeof nested !== 'object' || nested === null) {
+    return null
+  }
+  const state = takeSandbox({ ...nested })
+  return state === null ? null : { state, lang }
+}
+
+/** What a sandbox is stored as. */
+export const written = (saved: Saved): string => JSON.stringify(saved)
+
+/**
+ * The sandbox the shelf holds, or nothing where it holds none.
+ *
+ * A browser that gave the page a shelf may still refuse a read of it, so a
+ * refused read leaves the visit to start fresh rather than to fail.
+ */
+export const load = (shelf: Shelf): Saved | null => {
+  try {
+    return parse(shelf.getItem(KEY))
+  } catch {
+    return null
+  }
+}
+
+/** Store a sandbox, where the browser allows it. */
+export const save = (shelf: Shelf, text: string): void => {
+  try {
+    shelf.setItem(KEY, text)
+  } catch {
+    // A refused write is one the page goes on without.
+  }
+}
+
+/** The browser's own shelf, or one that keeps nothing where it refuses. */
+export const shelf = (): Shelf => {
+  try {
+    return window.localStorage
+  } catch {
+    return NOTHING
+  }
+}

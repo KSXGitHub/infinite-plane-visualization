@@ -6,6 +6,7 @@
  * movement.
  */
 
+import { load, shelf } from './store.ts'
 import { type Lang, resolve } from './i18n/index.ts'
 import { App } from './app.ts'
 import { findPanel, refresh, speak } from './panel.ts'
@@ -33,14 +34,21 @@ const canvasById = (doc: Document, id: string): HTMLCanvasElement => {
 }
 
 const boot = (doc: Document): void => {
-  const lang: Lang = 'auto'
   if (window.innerWidth <= NARROW) {
     doc.body.classList.add('shut')
   }
-  const state = initial()
-  Object.assign(state, STOPS[0].s)
-  if (matchMedia('(prefers-reduced-motion:reduce)').matches) {
-    state.move = 0
+  // What the last visit left, where this browser kept it and the page can
+  // still read it back.
+  const kept = load(shelf())
+  const lang: Lang = kept?.lang ?? 'auto'
+  const state = kept?.state ?? initial()
+  if (!kept) {
+    Object.assign(state, STOPS[0].s)
+    // A viewer who asked for less movement gets a still plane to open on. A
+    // kept sandbox says what they chose after that, so it stands.
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) {
+      state.move = 0
+    }
   }
   const panel = findPanel(doc)
   const canvas = canvasById(doc, 'gl')

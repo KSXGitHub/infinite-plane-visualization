@@ -152,6 +152,24 @@ Adding a word means adding it to `Say` and to every catalogue, which the types
 require. Adding a language means one more file and one more entry in
 `src/i18n/index.ts`.
 
+### The sandbox is kept between visits
+
+`src/store.ts` writes the whole sandbox and the language to `localStorage`
+while the frame loop runs, and `src/main.ts` reads it back when the page
+opens. Its key is reverse-DNS and carries the version of what it holds,
+because every page opened from a `file:` URL shares one store, whichever
+directory it sits in.
+
+A stored sandbox is read back field by field against the bounds the panel
+itself keeps to, and anything that fails is rejected whole: half a setup is a
+sandbox nobody chose. So a field added to `Sandbox` is a field to add to
+`src/store.ts`, and a bound the panel changes is one to change there too.
+
+Reaching the store can throw rather than answer, which is what a browser with
+storage turned off does, and a write can throw where the quota is full. A
+refused store becomes one that keeps nothing, so the page runs as it always
+does.
+
 ### Taking a string apart
 
 Where a string has to be parsed, build the parse from `take*` functions, each

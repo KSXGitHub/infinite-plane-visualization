@@ -18,6 +18,7 @@ import { bindPanel, type Panel, refresh, speak } from './panel.ts'
 import { describe, type Item } from './readout.ts'
 import { Renderer } from './renderer.ts'
 import type { Sandbox } from './state.ts'
+import { type Saved, save, type Shelf, shelf, written } from './store.ts'
 import { thingName } from './thing.ts'
 import { go, type Travel } from './tour.ts'
 import { count } from './words.ts'
@@ -57,6 +58,9 @@ const SPRINT = 6
 /** How fast Q and E climb, as a rate. */
 const CLIMB = 1.6
 
+/** How often at most the sandbox is stored while it is changing, in ms. */
+const KEEP_EVERY = 1000
+
 export interface Pieces {
   readonly canvas: HTMLCanvasElement
   readonly overlay: HTMLCanvasElement
@@ -94,6 +98,12 @@ export class App {
   private quality = 1
   private frameNo = 0
   private corners: readonly (Frame | null)[] = []
+  /** Where the sandbox is kept between visits. */
+  private readonly shelf: Shelf = shelf()
+  /** When the sandbox was last stored, by the frame clock. */
+  private keptAt = 0
+  /** The sandbox as it was last stored, so one that has not changed is not written again. */
+  private keptText = ''
 
   constructor(state: Sandbox, clock: number, pieces: Pieces, lang: Lang = 'auto') {
     this.state = state
@@ -202,6 +212,10 @@ export class App {
       }
     }
     this.move(dt)
+    if (t - this.keptAt >= KEEP_EVERY) {
+      this.keptAt = t
+      this.keep()
+    }
     const on = this.pieces.renderer.alive(this.state)
     if (on) {
       this.clock += dt
@@ -218,6 +232,23 @@ export class App {
       this.idle = 0
       this.running = false
       this.draw(true, false)
+      this.keep()
+    }
+  }
+
+  /**
+   * Store the sandbox, where it has changed since it was last stored.
+   *
+   * Writing is synchronous, so a sandbox that says what the stored one says is
+   * not written again. Walking changes it every frame, which is why the frame
+   * loop calls this at a rate rather than on every change.
+   */
+  private keep = (): void => {
+    const saved: Saved = { state: this.state, lang: this.lang }
+    const text = written(saved)
+    if (text !== this.keptText) {
+      this.keptText = text
+      save(this.shelf, text)
     }
   }
 
