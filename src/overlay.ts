@@ -18,6 +18,40 @@ import type { Label } from './sky/bodies.ts'
 /** A rectangle a name is kept clear of, as left, top, width and height. */
 type Box = readonly [number, number, number, number]
 
+/**
+ * The part of a 2D canvas the overlay draws through.
+ *
+ * A `CanvasRenderingContext2D` is one of these, and so is a double a test
+ * hands in to watch what was drawn. `measureText` is narrowed to the width,
+ * which is all the overlay reads of it.
+ */
+export type Pen = Pick<
+  CanvasRenderingContext2D,
+  | 'beginPath'
+  | 'clearRect'
+  | 'clip'
+  | 'fill'
+  | 'fillRect'
+  | 'fillStyle'
+  | 'fillText'
+  | 'font'
+  | 'lineJoin'
+  | 'lineTo'
+  | 'lineWidth'
+  | 'moveTo'
+  | 'rect'
+  | 'restore'
+  | 'roundRect'
+  | 'save'
+  | 'setLineDash'
+  | 'setTransform'
+  | 'stroke'
+  | 'strokeStyle'
+  | 'strokeText'
+  | 'textAlign'
+  | 'textBaseline'
+> & { measureText(text: string): { readonly width: number } }
+
 /** Where the page's own furniture sits, in CSS pixels. */
 export interface Chrome {
   /** How tall the readout under the frame is. */
@@ -35,13 +69,7 @@ const NAMES = 26
 const FONT = '500 13px Rubik,sans-serif'
 
 /** Draw one rounded label. */
-export const tag = (
-  cx: CanvasRenderingContext2D,
-  s: string,
-  x: number,
-  y: number,
-  align: 'left' | 'center' | 'right' = 'left',
-): void => {
+export const tag = (cx: Pen, s: string, x: number, y: number, align: 'left' | 'center' | 'right' = 'left'): void => {
   cx.font = FONT
   const w = cx.measureText(s).width + 12
   const at = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x
@@ -63,7 +91,7 @@ export const tag = (
  * device pixels each of those is.
  */
 export const drawOverlay = (
-  cx: CanvasRenderingContext2D,
+  cx: Pen,
   state: Sandbox,
   view: View,
   W: number,
@@ -179,7 +207,7 @@ export const drawOverlay = (
  * drawn.
  */
 export const drawNames = (
-  cx: CanvasRenderingContext2D,
+  cx: Pen,
   state: Sandbox,
   list: readonly Label[],
   x0: number,

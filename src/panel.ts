@@ -10,47 +10,21 @@
  * fight the drag.
  */
 
-import {
-  frame,
-  frameAt,
-  frameTo,
-  fovAt,
-  fovTo,
-  gravityAt,
-  gravityTo,
-  heightAt,
-  heightTo,
-  offGround,
-  ONE_G,
-  setFrame,
-  visibility,
-} from './scales.ts'
-import { H, L, latch, setB } from './camera.ts'
-import { deg, dist, gfmt, sig } from './words.ts'
+import { frame, frameAt, fovAt, gravityAt, heightAt, offGround, ONE_G, setFrame } from './scales.ts'
+import { latch, setB } from './camera.ts'
 import { type Flag, flag, type Sandbox, type World } from './state.ts'
-import { STOPS } from './tour.ts'
 import { SQUARE_VIEW } from './world.ts'
+import { isViewName, ISOMETRIC_PITCH, note, type SkyStatus, type ViewName, wording } from './panel/wording.ts'
+
+export { FREE, ISOMETRIC_PITCH, note, type ViewName } from './panel/wording.ts'
 
 /** The fields of the sandbox a checkbox sets. */
 type FlagKey = { [K in keyof Sandbox]: Sandbox[K] extends Flag ? K : never }[keyof Sandbox]
-
-/** The `data-v` values of the parallel-view buttons. */
-export type ViewName = 'iso' | 'under' | 'top' | 'edge'
-
-const VIEW_NAMES: readonly ViewName[] = ['iso', 'under', 'top', 'edge']
-
-const isViewName = (v: string | undefined): v is ViewName => VIEW_NAMES.some(name => name === v)
 
 const isWorld = (n: number): n is World => n === 0 || n === 1 || n === 2
 
 /** The button a click landed on, or nothing where it landed beside one. */
 const buttonOf = (e: Event): HTMLElement | null => (e.target instanceof Element ? e.target.closest('button') : null)
-
-/** How far from a view's exact angles still counts as being in that view. */
-const EXACT = 0.01
-
-/** The isometric pitch: looking down the body diagonal of a cube. */
-export const ISOMETRIC_PITCH = -35.264
 
 export interface Panel {
   readonly sizeLabel: HTMLElement
@@ -184,28 +158,8 @@ export const findPanel = (doc: Document): Panel => {
   }
 }
 
-/** What the tour note says when the viewer has changed the setup themselves. */
-export const FREE = {
-  t: 'Exploring on your own',
-  p: 'You have changed the setup, so the tour note is hidden. Press Next or Back to return to the tour.',
-} as const
-
-/** The note for the sandbox as it stands: the stop's own, or the free note. */
-export const note = (state: Sandbox): { readonly t: string; readonly p: string } => {
-  const stop = STOPS[state.stop]
-  const own =
-    (stop.s.world ?? 0) !== state.world ||
-    (stop.s.b !== undefined && stop.s.b > 0) !== state.b > 0 ||
-    (stop.s.g !== undefined && stop.s.g > 0) !== state.g > 0
-  return own ? FREE : stop
-}
-
 /** What a frame's refresh needs beyond the state itself. */
-export interface Status {
-  /** Whether a sky catalogue failed to load. */
-  readonly skyFailed: boolean
-  /** Whether a catalogue the panel asked for has yet to arrive. */
-  readonly skyLoading: boolean
+export interface Status extends SkyStatus {
   /** Whether a slider is being dragged, whose value is left alone. */
   readonly dragging: boolean
 }
@@ -213,87 +167,57 @@ export interface Status {
 /** Put the state back into the panel. */
 export const refresh = (panel: Panel, state: Sandbox, status: Status): void => {
   const doc = panel.size.ownerDocument
-  const o = state.b > 0
-  const g = L(state)
-  const h = H(state)
-  /** How far the bend drops over the frame, in metres. */
-  const sag = (state.D * state.D) / 2 / g
+  const say = wording(state, status)
   const set = (input: HTMLInputElement, v: number): void => {
     if (doc.activeElement !== input || !status.dragging) {
       input.value = String(v)
     }
   }
 
-  panel.sizeLabel.textContent = o ? 'Frame height' : 'Eye height'
-  panel.sizeOut.value = o ? dist(frame(state)) : h < 0 ? `${dist(-h)} below ground` : dist(h)
-  set(panel.size, o ? frameTo(frame(state)) : heightTo(h))
-  panel.groundMark.style.visibility = o ? 'hidden' : ''
+  panel.sizeLabel.textContent = say.sizeLabel
+  panel.sizeOut.value = say.sizeOut
+  set(panel.size, say.size)
+  panel.groundMark.style.visibility = say.groundHidden ? 'hidden' : ''
 
-  panel.fovOut.value = o ? '' : deg(state.fov)
-  panel.fov.disabled = o
-  set(panel.fov, fovTo(state.fov))
+  panel.fovOut.value = say.fovOut
+  panel.fov.disabled = say.fovDisabled
+  set(panel.fov, say.fov)
 
-  panel.projOut.value = state.b === 1 ? 'infinite' : o ? `${sig(1 / (1 - state.b) ** 2, 3)}× farther` : 'at your eye'
+  panel.projOut.value = say.projOut
   set(panel.proj, state.b)
 
-  panel.gravOut.value = state.g === 0 ? 'off' : g === 0 ? 'paused' : gfmt(state.g)
-  panel.grav.disabled = panel.oneG.disabled = state.world === 1
-  set(panel.grav, gravityTo(state.g))
-  panel.gravHint.textContent =
-    state.world === 1
-      ? 'Paused: only works on the plane.'
-      : !g
-        ? 'Uniform gravity over the whole plane, with unlimited time for light to arrive.'
-        : `Light turns back over about ${dist(g)}. ${
-            !o && state.h < h
-              ? 'You cannot sink deeper than this: further down, light can no longer climb.'
-              : o && state.pitch < -1 && sag < frame(state) / 800
-                ? 'Across this view the bend is thinner than a pixel. Raise the strength or the frame height to see it.'
-                : state.b === 1
-                  ? 'Sight lines start side by side, then each one falls.'
-                  : 'Light has had unlimited time to arrive.'
-          }`
+  panel.gravOut.value = say.gravOut
+  panel.grav.disabled = panel.oneG.disabled = say.gravDisabled
+  set(panel.grav, say.grav)
+  panel.gravHint.textContent = say.gravHint
 
-  panel.airOut.value = state.air > 0 ? `visibility ${dist(visibility(state))}` : 'none'
+  panel.airOut.value = say.airOut
   set(panel.air, state.air)
 
   for (const b of panel.world.querySelectorAll('button')) {
     b.setAttribute('aria-pressed', String(Number(b.dataset.v) === state.world))
   }
-  const quarter = ((state.yaw % 90) + 90) % 90
-  const inView: Record<ViewName, boolean> = {
-    iso: Math.abs(state.pitch - ISOMETRIC_PITCH) < EXACT && Math.abs(quarter - 45) < EXACT,
-    under: Math.abs(state.pitch + ISOMETRIC_PITCH) < EXACT && Math.abs(quarter - 45) < EXACT,
-    top: state.pitch === -90,
-    edge: state.pitch === 0,
-  }
   for (const b of panel.views.querySelectorAll('button')) {
     const name = b.dataset.v
-    b.setAttribute('aria-pressed', String(state.b === 1 && isViewName(name) && inView[name]))
+    b.setAttribute('aria-pressed', String(state.b === 1 && isViewName(name) && say.inView[name]))
   }
   for (const [key, input] of panel.checks) {
     input.checked = Boolean(state[key])
   }
 
-  panel.skyHint.textContent = status.skyFailed
-    ? 'A sky catalogue could not be loaded. Reload the page to try again.'
-    : status.skyLoading
-      ? 'Loading the catalogues…'
-      : state.stars || state.planets || state.galaxies
-        ? 'Ground far from the Sun is dark. Turn all three off for a bright, bare grid.'
-        : ''
+  panel.skyHint.textContent = say.skyHint
   panel.ballBox.style.visibility = state.ball ? '' : 'hidden'
   panel.stage.style.setProperty('--rb', `${panel.read.offsetHeight}px`)
 
   panel.card.classList.toggle('min', Boolean(state.min))
-  panel.minimise.textContent = state.min ? 'Expand' : 'Minimize'
-  panel.minimise.setAttribute('aria-expanded', String(!state.min))
+  panel.minimise.textContent = say.minimise
+  panel.minimise.setAttribute('aria-expanded', String(say.expanded))
   const q = note(state)
   if (panel.title.textContent !== q.t) {
     panel.title.textContent = q.t
     panel.note.textContent = q.p
   }
-  panel.count.textContent = `${state.stop + 1} of ${STOPS.length}`
+  panel.count.textContent = say.count
 }
 
 /**

@@ -76,8 +76,6 @@ export class Scene {
   /** Where the camera is, which every position is measured from. */
   X = 0
   Z = 0
-  /** How many floats the frame holds, instances and droplets together. */
-  total = 0
 
   private put(
     k: string,
