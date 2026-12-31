@@ -1,7 +1,8 @@
 import { match, ok, strictEqual } from 'node:assert/strict'
+import { EN } from '../src/i18n/en.ts'
 import { describe, test } from 'node:test'
 import { setB } from '../src/camera.ts'
-import { FREE, ISOMETRIC_PITCH, note, type SkyStatus, wording } from '../src/panel/wording.ts'
+import { ISOMETRIC_PITCH, note, type SkyStatus, wording } from '../src/panel/wording.ts'
 import { frameTo, heightTo, ONE_G } from '../src/scales.ts'
 import { initial, type Sandbox } from '../src/state.ts'
 import { STOPS } from '../src/tour.ts'
@@ -15,7 +16,7 @@ const READY: SkyStatus = { skyFailed: false, skyLoading: false }
 describe('the height slider', () => {
   /** The first slider is the eye height at the eye and the frame height away from it. */
   test('is the eye height for a standing eye', () => {
-    const say = wording(sandbox({ b: 0, h: 19.5 }), READY)
+    const say = wording(EN, sandbox({ b: 0, h: 19.5 }), READY)
     strictEqual(say.sizeLabel, 'Eye height')
     strictEqual(say.sizeOut, '19.5 m')
     strictEqual(say.size, heightTo(19.5))
@@ -23,7 +24,7 @@ describe('the height slider', () => {
   })
 
   test('is the frame height for a retreated camera', () => {
-    const say = wording(sandbox({ b: 0.5, D: 70, fov: 50 }), READY)
+    const say = wording(EN, sandbox({ b: 0.5, D: 70, fov: 50 }), READY)
     strictEqual(say.sizeLabel, 'Frame height')
     match(say.sizeOut, /^\d+(\.\d+)? m$/)
     ok(Math.abs(say.size - frameTo(2 * 70 * Math.tan((50 * Math.PI) / 360))) < 1e-9)
@@ -31,18 +32,18 @@ describe('the height slider', () => {
 
   /** From under the plane the height says which side of it the viewer is on. */
   test('says how far below ground the eye is', () => {
-    strictEqual(wording(sandbox({ b: 0, h: -6 }), READY).sizeOut, '6 m below ground')
+    strictEqual(wording(EN, sandbox({ b: 0, h: -6 }), READY).sizeOut, '6 m below ground')
   })
 
   /** The mark showing the ground means nothing once the slider is a frame height. */
   test('hides the ground mark for a retreated camera', () => {
-    strictEqual(wording(sandbox({ b: 0.5, D: 70 }), READY).groundHidden, true)
+    strictEqual(wording(EN, sandbox({ b: 0.5, D: 70 }), READY).groundHidden, true)
   })
 })
 
 describe('the field of view', () => {
   test('is a readable angle at the eye', () => {
-    strictEqual(wording(sandbox({ b: 0, fov: 65 }), READY).fovOut, '65°')
+    strictEqual(wording(EN, sandbox({ b: 0, fov: 65 }), READY).fovOut, '65°')
   })
 
   /**
@@ -50,7 +51,7 @@ describe('the field of view', () => {
    * view is out of reach and says nothing.
    */
   test('is out of reach for a retreated camera', () => {
-    const say = wording(sandbox({ b: 0.5, D: 70 }), READY)
+    const say = wording(EN, sandbox({ b: 0.5, D: 70 }), READY)
     strictEqual(say.fovDisabled, true)
     strictEqual(say.fovOut, '')
   })
@@ -58,27 +59,27 @@ describe('the field of view', () => {
 
 describe('the projection slider', () => {
   test('says the camera is at the eye at one end', () => {
-    strictEqual(wording(sandbox({ b: 0 }), READY).projOut, 'at your eye')
+    strictEqual(wording(EN, sandbox({ b: 0 }), READY).projOut, 'at your eye')
   })
 
   /** `b` at 1 is parallel projection, where the camera is infinitely far back. */
   test('says the camera is infinitely far back at the other', () => {
-    strictEqual(wording(sandbox({ b: 1, D: 70 }), READY).projOut, 'infinite')
+    strictEqual(wording(EN, sandbox({ b: 1, D: 70 }), READY).projOut, 'infinite')
   })
 
   test('says how much further back the camera is between them', () => {
-    match(wording(sandbox({ b: 0.5, D: 70 }), READY).projOut, /^4× farther$/)
+    match(wording(EN, sandbox({ b: 0.5, D: 70 }), READY).projOut, /^4× farther$/)
   })
 })
 
 describe('the gravity slider', () => {
   test('says gravity is off at nothing', () => {
-    strictEqual(wording(sandbox({ g: 0 }), READY).gravOut, 'off')
+    strictEqual(wording(EN, sandbox({ g: 0 }), READY).gravOut, 'off')
   })
 
   test('says the strength where there is some', () => {
-    strictEqual(wording(sandbox({ g: 1 }), READY).gravOut, '1 g')
-    strictEqual(wording(sandbox({ g: 1 }), READY).grav, ONE_G)
+    strictEqual(wording(EN, sandbox({ g: 1 }), READY).gravOut, '1 g')
+    strictEqual(wording(EN, sandbox({ g: 1 }), READY).grav, ONE_G)
   })
 
   /**
@@ -86,23 +87,23 @@ describe('the gravity slider', () => {
    * pauses them rather than drawing them on a ball.
    */
   test('says gravity is paused on Earth', () => {
-    const say = wording(sandbox({ g: 1, world: 1 }), READY)
+    const say = wording(EN, sandbox({ g: 1, world: 1 }), READY)
     strictEqual(say.gravOut, 'paused')
     strictEqual(say.gravDisabled, true)
     strictEqual(say.gravHint, 'Paused: only works on the plane.')
   })
 
   test('is a control the viewer can reach on the plane', () => {
-    strictEqual(wording(sandbox({ g: 1 }), READY).gravDisabled, false)
+    strictEqual(wording(EN, sandbox({ g: 1 }), READY).gravDisabled, false)
   })
 
   test('says what gravity does where there is none', () => {
-    match(wording(sandbox({ g: 0 }), READY).gravHint, /^Uniform gravity over the whole plane/)
+    match(wording(EN, sandbox({ g: 0 }), READY).gravHint, /^Uniform gravity over the whole plane/)
   })
 
   /** The hint names the distance light turns back over, which is what L is. */
   test('names the distance light turns back over', () => {
-    match(wording(sandbox({ g: 1 }), READY).gravHint, /^Light turns back over about 0\.969 light-years\./)
+    match(wording(EN, sandbox({ g: 1 }), READY).gravHint, /^Light turns back over about 0\.969 light-years\./)
   })
 
   /**
@@ -110,7 +111,7 @@ describe('the gravity slider', () => {
    * short of it, and the hint says why they cannot sink further.
    */
   test('says why the viewer cannot sink deeper', () => {
-    match(wording(sandbox({ g: 1, h: -1e30 }), READY).gravHint, /You cannot sink deeper than this/)
+    match(wording(EN, sandbox({ g: 1, h: -1e30 }), READY).gravHint, /You cannot sink deeper than this/)
   })
 
   /**
@@ -120,84 +121,88 @@ describe('the gravity slider', () => {
    */
   test('says when the bend is thinner than a pixel', () => {
     const state = sandbox({ b: 1, D: 70, Fy: 0, pitch: -35, g: 1 })
-    match(wording(state, READY).gravHint, /thinner than a pixel/)
+    match(wording(EN, state, READY).gravHint, /thinner than a pixel/)
   })
 
   test('says the sight lines start side by side in parallel projection', () => {
     const state = sandbox({ b: 1, D: 1e20, Fy: 0, pitch: -35, g: 1 })
-    match(wording(state, READY).gravHint, /Sight lines start side by side, then each one falls\./)
+    match(wording(EN, state, READY).gravHint, /Sight lines start side by side, then each one falls\./)
   })
 
   test('says light has had unlimited time to arrive at the eye', () => {
-    match(wording(sandbox({ b: 0, h: 1.7, g: 1 }), READY).gravHint, /Light has had unlimited time to arrive\.$/)
+    match(wording(EN, sandbox({ b: 0, h: 1.7, g: 1 }), READY).gravHint, /Light has had unlimited time to arrive\.$/)
   })
 })
 
 describe('the air slider', () => {
   test('says there is no air at nothing', () => {
-    strictEqual(wording(sandbox({ air: 0 }), READY).airOut, 'none')
+    strictEqual(wording(EN, sandbox({ air: 0 }), READY).airOut, 'none')
   })
 
   test('says how far the air lets the viewer see', () => {
-    strictEqual(wording(sandbox({ air: 1 }), READY).airOut, 'visibility 2 km')
+    strictEqual(wording(EN, sandbox({ air: 1 }), READY).airOut, 'visibility 2 km')
   })
 })
 
 describe('the sky hint', () => {
   test('says to reload the page where a catalogue failed', () => {
-    const say = wording(sandbox(), { skyFailed: true, skyLoading: false })
+    const say = wording(EN, sandbox(), { skyFailed: true, skyLoading: false })
     strictEqual(say.skyHint, 'A sky catalogue could not be loaded. Reload the page to try again.')
   })
 
   /** A failure is said rather than a loading, since the loading will not finish. */
   test('says the failure rather than the loading where both hold', () => {
-    const say = wording(sandbox(), { skyFailed: true, skyLoading: true })
+    const say = wording(EN, sandbox(), { skyFailed: true, skyLoading: true })
     match(say.skyHint, /could not be loaded/)
   })
 
   test('says a catalogue is on its way while it is', () => {
-    strictEqual(wording(sandbox(), { skyFailed: false, skyLoading: true }).skyHint, 'Loading the catalogues…')
+    strictEqual(wording(EN, sandbox(), { skyFailed: false, skyLoading: true }).skyHint, 'Loading the catalogues…')
   })
 
   test('says what the sky does to the ground while any of it is shown', () => {
-    match(wording(sandbox({ stars: 1 }), READY).skyHint, /^Ground far from the Sun is dark\./)
+    match(wording(EN, sandbox({ stars: 1 }), READY).skyHint, /^Ground far from the Sun is dark\./)
   })
 
   test('says nothing with the whole sky turned off', () => {
-    strictEqual(wording(sandbox({ stars: 0, planets: 0, galaxies: 0 }), READY).skyHint, '')
+    strictEqual(wording(EN, sandbox({ stars: 0, planets: 0, galaxies: 0 }), READY).skyHint, '')
   })
 })
 
 describe('which parallel view the camera is in', () => {
   /** The isometric view looks down the body diagonal of a cube. */
   test('names the isometric view', () => {
-    const say = wording(sandbox({ b: 1, D: 70, yaw: 45, pitch: ISOMETRIC_PITCH }), READY)
+    const say = wording(EN, sandbox({ b: 1, D: 70, yaw: 45, pitch: ISOMETRIC_PITCH }), READY)
     strictEqual(say.inView.iso, true)
     strictEqual(say.inView.under, false)
   })
 
   /** Raising the pitch to the isometric angle is the view from under the plane. */
   test('names the view from under the plane', () => {
-    strictEqual(wording(sandbox({ b: 1, D: 70, yaw: 45, pitch: -ISOMETRIC_PITCH }), READY).inView.under, true)
+    strictEqual(wording(EN, sandbox({ b: 1, D: 70, yaw: 45, pitch: -ISOMETRIC_PITCH }), READY).inView.under, true)
   })
 
   test('names the view from straight above', () => {
-    strictEqual(wording(sandbox({ b: 1, D: 70, yaw: 0, pitch: -90 }), READY).inView.top, true)
+    strictEqual(wording(EN, sandbox({ b: 1, D: 70, yaw: 0, pitch: -90 }), READY).inView.top, true)
   })
 
   test('names the edge-on view', () => {
-    strictEqual(wording(sandbox({ b: 1, D: 70, yaw: 0, pitch: 0 }), READY).inView.edge, true)
+    strictEqual(wording(EN, sandbox({ b: 1, D: 70, yaw: 0, pitch: 0 }), READY).inView.edge, true)
   })
 
   /** Any quarter turn is the same isometric view, since the plane repeats. */
   test('names the isometric view at any quarter turn', () => {
     for (const yaw of [45, 135, 225, 315, -45, 405]) {
-      strictEqual(wording(sandbox({ b: 1, D: 70, yaw, pitch: ISOMETRIC_PITCH }), READY).inView.iso, true, `yaw ${yaw}`)
+      strictEqual(
+        wording(EN, sandbox({ b: 1, D: 70, yaw, pitch: ISOMETRIC_PITCH }), READY).inView.iso,
+        true,
+        `yaw ${yaw}`,
+      )
     }
   })
 
   test('names no view where the camera is turned away from all of them', () => {
-    const say = wording(sandbox({ b: 1, D: 70, yaw: 20, pitch: -20 }), READY)
+    const say = wording(EN, sandbox({ b: 1, D: 70, yaw: 20, pitch: -20 }), READY)
     ok(
       Object.values(say.inView).every(x => !x),
       JSON.stringify(say.inView),
@@ -207,27 +212,27 @@ describe('which parallel view the camera is in', () => {
 
 describe('the card and the tour counter', () => {
   test('offers to expand a card that is minimised', () => {
-    const say = wording(sandbox({ min: 1 }), READY)
+    const say = wording(EN, sandbox({ min: 1 }), READY)
     strictEqual(say.minimise, 'Expand')
     strictEqual(say.expanded, false)
   })
 
   test('offers to minimise a card that is open', () => {
-    const say = wording(sandbox({ min: 0 }), READY)
+    const say = wording(EN, sandbox({ min: 0 }), READY)
     strictEqual(say.minimise, 'Minimize')
     strictEqual(say.expanded, true)
   })
 
   /** The counter is one-based, as a reader counts. */
   test('counts the stops from one', () => {
-    strictEqual(wording(sandbox({ stop: 0 }), READY).count, `1 of ${STOPS.length}`)
-    strictEqual(wording(sandbox({ stop: 4 }), READY).count, `5 of ${STOPS.length}`)
+    strictEqual(wording(EN, sandbox({ stop: 0 }), READY).count, `1 of ${STOPS.length}`)
+    strictEqual(wording(EN, sandbox({ stop: 4 }), READY).count, `5 of ${STOPS.length}`)
   })
 })
 
 describe('note', () => {
   test('is the stop its own setup matches', () => {
-    strictEqual(note(sandbox({ stop: 0, ...STOPS[0].s })), STOPS[0])
+    strictEqual(note(EN, sandbox({ stop: 0, ...STOPS[0].s })).t, EN.stops[0].t)
   })
 
   /**
@@ -235,50 +240,69 @@ describe('note', () => {
    * it never describes a scene that is no longer on the screen.
    */
   test('is the free note once the world is changed', () => {
-    strictEqual(note(sandbox({ stop: 0, ...STOPS[0].s, world: 1 })), FREE)
+    strictEqual(note(EN, sandbox({ stop: 0, ...STOPS[0].s, world: 1 })).t, EN.ui.freeTitle)
   })
 
   test('is the free note once the camera is retreated', () => {
     const state = sandbox({ stop: 0, ...STOPS[0].s })
     setB(state, 0.5)
-    strictEqual(note(state), FREE)
+    strictEqual(note(EN, state).t, EN.ui.freeTitle)
   })
 
   test('is the free note once gravity is turned on', () => {
-    strictEqual(note(sandbox({ stop: 0, ...STOPS[0].s, g: 1 })), FREE)
+    strictEqual(note(EN, sandbox({ stop: 0, ...STOPS[0].s, g: 1 })).t, EN.ui.freeTitle)
   })
 
   /** Moving within a stop's own setup leaves its note up. */
   test('stays on the stop when the viewer only walks', () => {
-    strictEqual(note(sandbox({ stop: 0, ...STOPS[0].s, x: 100, z: -40, yaw: 123 })), STOPS[0])
+    strictEqual(note(EN, sandbox({ stop: 0, ...STOPS[0].s, x: 100, z: -40, yaw: 123 })).t, EN.stops[0].t)
   })
 
   /** A stop that retreats the camera keeps its note while the camera is back. */
   test('stays on a retreated stop that is still retreated', () => {
     const parallel = STOPS.findIndex(stop => stop.s.b === 1)
     ok(parallel >= 0, 'no stop reaches parallel projection')
-    strictEqual(note(sandbox({ stop: parallel, ...STOPS[parallel].s })), STOPS[parallel])
+    strictEqual(note(EN, sandbox({ stop: parallel, ...STOPS[parallel].s })).t, EN.stops[parallel].t)
   })
 
   test('leaves a retreated stop once the camera returns to the eye', () => {
     const parallel = STOPS.findIndex(stop => stop.s.b === 1)
-    strictEqual(note(sandbox({ stop: parallel, ...STOPS[parallel].s, b: 0 })), FREE)
+    strictEqual(note(EN, sandbox({ stop: parallel, ...STOPS[parallel].s, b: 0 })).t, EN.ui.freeTitle)
   })
 
   /** A stop that turns gravity on keeps its note while gravity is on. */
   test('stays on a falling-light stop that still has gravity', () => {
     const falling = STOPS.findIndex(stop => (stop.s.g ?? 0) > 0)
     ok(falling >= 0, 'no stop turns gravity on')
-    strictEqual(note(sandbox({ stop: falling, ...STOPS[falling].s })), STOPS[falling])
+    strictEqual(note(EN, sandbox({ stop: falling, ...STOPS[falling].s })).t, EN.stops[falling].t)
   })
 
   test('leaves a falling-light stop once gravity is turned off', () => {
     const falling = STOPS.findIndex(stop => (stop.s.g ?? 0) > 0)
-    strictEqual(note(sandbox({ stop: falling, ...STOPS[falling].s, g: 0 })), FREE)
+    strictEqual(note(EN, sandbox({ stop: falling, ...STOPS[falling].s, g: 0 })).t, EN.ui.freeTitle)
   })
 
   test('tells the viewer how to return to the tour', () => {
-    ok(FREE.p.includes('Next'))
-    ok(FREE.p.includes('Back'))
+    ok(EN.ui.freeText.includes('Next'))
+    ok(EN.ui.freeText.includes('Back'))
+  })
+})
+
+describe('the performance line', () => {
+  test('counts the frames and the parts', () => {
+    strictEqual(
+      EN.panel.performance('980 × 800', 58, '15,454'),
+      'Drawing 980 × 800, about 58 frames per second while moving. 15,454 moving parts. The GPU rests when nothing moves.',
+    )
+  })
+
+  /** One frame a second is one frame, which the plural would misspell. */
+  test('writes a single frame in the singular', () => {
+    ok(EN.panel.performance('980 × 800', 1, null).includes('about 1 frame per second'))
+  })
+
+  /** Nothing is moving, so there is no rate to report and no parts to count. */
+  test('leaves out the rate and the parts at rest', () => {
+    strictEqual(EN.panel.performance('980 × 800', null, null), 'Drawing 980 × 800. The GPU rests when nothing moves.')
   })
 })

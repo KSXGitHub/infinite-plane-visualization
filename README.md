@@ -32,7 +32,8 @@ of the clock, so the same time always draws the same picture.
 Drag to look, scroll to zoom, <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd>
 <kbd>D</kbd> to walk, <kbd>Q</kbd> and <kbd>E</kbd> to climb and sink. The
 panel sets the ground, the camera, gravity, the air and what lives on the
-plane.
+plane. It reads in English or Vietnamese, and follows the browser's own
+preference until you pick one.
 
 It needs WebGL2 and nothing else: no server, no account, no network beyond the
 page itself.

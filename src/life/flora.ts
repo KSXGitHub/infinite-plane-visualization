@@ -12,6 +12,8 @@
  * standing on bare paint.
  */
 
+import type { NameKey } from '../i18n/say.ts'
+import { named, type Thing } from '../thing.ts'
 import { forest, meadow } from '../terrain.ts'
 import { hash2, valueNoise } from '../hash.ts'
 import type { Camera } from './scene.ts'
@@ -45,7 +47,7 @@ interface Kind {
   /** Where along its reach it starts shrinking away, as a fraction. */
   readonly fade?: number
   /** What the crosshair calls it, where it is worth reporting at all. */
-  readonly name?: string
+  readonly name?: NameKey
   /** The rectangle it is confined to, as west, south, east and north. */
   readonly box?: readonly [number, number, number, number]
   /** The range of cell columns it grows in, for a plant that follows a line. */
@@ -91,7 +93,7 @@ const KINDS: readonly Kind[] = [
     n: 8,
     lod: [['bush', 230]],
     sway: 0.1,
-    name: 'Bush',
+    name: 'bush',
     f: (x, z, a, b) => (a < 0.3 && meadow(x, z) > 0.35 ? 0.6 + 0.9 * b : 0),
   },
   {
@@ -103,7 +105,7 @@ const KINDS: readonly Kind[] = [
       ['tree3', 1500],
     ],
     sway: 0.55,
-    name: 'Broadleaved tree',
+    name: 'tree',
     f: (x, z, a, b) =>
       a < 0.62 && x < 30 && Math.abs(x + 6) > 9 && forest(x, z) < -18 && meadow(x, z) > 0.3 ? 0.75 + 0.5 * b : 0,
   },
@@ -116,7 +118,7 @@ const KINDS: readonly Kind[] = [
       ['tree3', 1e5],
     ],
     sway: 0.5,
-    name: 'Broadleaved tree',
+    name: 'tree',
     box: [-1040, -20, -10, 1330],
     f: (x, z, _, b) => {
       const d = forest(x, z)
@@ -132,7 +134,7 @@ const KINDS: readonly Kind[] = [
       ['pine3', 1e5],
     ],
     sway: 0.35,
-    name: 'Pine',
+    name: 'pine',
     box: [-1040, -20, -10, 1330],
     f: (x, z, _, b) => {
       const d = forest(x, z)
@@ -144,7 +146,7 @@ const KINDS: readonly Kind[] = [
     n: 8,
     lod: [['palm', 900]],
     sway: 0.55,
-    name: 'Coconut palm',
+    name: 'palm',
     col: [6, 8],
     f: (_, z, a, b) => (a < 0.6 && Math.abs(z - 142) > 38 ? 0.8 + 0.4 * b : 0),
   },
@@ -225,7 +227,7 @@ export interface Flora {
   /** Which mesh is drawn from where, in the order the plants were binned. */
   readonly bins: Map<string, Bin>
   /** The plants near enough for the crosshair to report. */
-  readonly named: readonly (readonly [string, number, number, number, number])[]
+  readonly named: readonly (readonly [Thing, number, number, number, number])[]
   /** How many floats the buffer holds. */
   readonly used: number
 }
@@ -249,7 +251,7 @@ export class Planter {
     for (const b of this.bins.values()) {
       b.n = 0
     }
-    const named: (readonly [string, number, number, number, number])[] = []
+    const found: (readonly [Thing, number, number, number, number])[] = []
     const X = cam.x
     const Z = cam.z
     const h = cam.h
@@ -324,7 +326,8 @@ export class Planter {
             a[o + 3] = c[i + 3]
             a[o + 4] = c[i + 4]
             if (p.name && e < 160) {
-              named.push([p.name, dx, p.name === 'Bush' ? 0.6 : 6 * c[i + 2], dz, p.name === 'Bush' ? 1 : 2.6])
+              const low = p.name === 'bush'
+              found.push([named(p.name), dx, low ? 0.6 : 6 * c[i + 2], dz, low ? 1 : 2.6])
             }
           }
         }
@@ -347,6 +350,6 @@ export class Planter {
       bins.set(k, { offset: o * 4, count: b.n, sway: b.sway })
       o += PLANT_INSTANCE * b.n
     }
-    return { bins, named, used: o }
+    return { bins, named: found, used: o }
   }
 }

@@ -12,6 +12,7 @@
  */
 
 import { RADIANS } from './constants.ts'
+import type { NameKey } from './i18n/say.ts'
 import type { Vec3 } from './math.ts'
 
 /** One thing standing in one place. */
@@ -26,8 +27,8 @@ export interface Fixture {
    * The box stands on the ground, so it reaches twice the height.
    */
   readonly size: Vec3
-  /** Which mesh is drawn, and what the crosshair calls it. */
-  readonly mesh: string
+  /** Which mesh is drawn, which is also what the crosshair calls it. */
+  readonly mesh: NameKey
 }
 
 /** A distance and a bearing in degrees, as a position on the ground. */
@@ -74,7 +75,7 @@ const place = (
   positions: readonly (readonly [number, number])[],
   bearings: boolean,
   size: Vec3,
-  mesh: string,
+  mesh: NameKey,
 ): Fixture[] =>
   positions.map(position => {
     const [x, z] = bearings ? at(position[0], position[1]) : position

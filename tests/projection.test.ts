@@ -227,7 +227,8 @@ describe('pick', () => {
   test('names the underside from below the ground', () => {
     const state = sandbox({ b: 0, h: -6, yaw: 0, pitch: 7 })
     const k = pick(state, view(state), false, FIXTURES)
-    strictEqual(k.what, 'underside of the ground')
+    strictEqual(k.what, 'ground')
+    strictEqual(k.under, true)
   })
 
   /** On Earth the ball is what a sight line meets, and it has a far side. */

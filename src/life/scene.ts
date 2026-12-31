@@ -10,6 +10,8 @@
  * scene is drawn.
  */
 
+import type { NameKey } from '../i18n/say.ts'
+import { doing, named, type Thing } from '../thing.ts'
 import { hash2 } from '../hash.ts'
 import type { Vec3 } from '../math.ts'
 import type { Sandbox } from '../state.ts'
@@ -59,7 +61,10 @@ export interface Camera {
 }
 
 /** One living thing the crosshair can report, relative to the camera. */
-export type Named = readonly [name: string, x: number, y: number, z: number, r: number]
+export type Named = readonly [name: Thing, x: number, y: number, z: number, r: number]
+
+/** What each kind of road vehicle is called, by the kind the traffic gives. */
+const CAR_NAMES: readonly NameKey[] = ['car', 'car', 'truck', 'bus']
 
 export class Scene {
   /**
@@ -130,7 +135,7 @@ export class Scene {
     }
   }
 
-  private name(n: string, x: number, y: number, z: number, r: number): void {
+  private name(n: Thing, x: number, y: number, z: number, r: number): void {
     this.items.push([n, x - this.X, y, z - this.Z, r])
   }
 
@@ -228,10 +233,10 @@ export class Scene {
       for (let k = 0; k < 8; k++) {
         this.put(k ? 'car' : 'loco', -6, 0.12, lead - 11 - 22.7 * k, 1)
       }
-      this.name('Train', -6, 2, zc, 3)
+      this.name(named('train'), -6, 2, zc, 3)
       // The whole train answers to the crosshair, not only its middle.
       for (let k = -80; k <= 80; k += 20) {
-        this.items.push(['Train', -6 - this.X, 2, zc + k - this.Z, 6])
+        this.items.push([named('train'), -6 - this.X, 2, zc + k - this.Z, 6])
       }
     })
   }
@@ -244,7 +249,7 @@ export class Scene {
           return
         }
         this.put(`auto${c.kind}`, l.x, 0.02, z + c.at, 1, l.yaw, 0, 0, 0, c.col)
-        this.name(['Car', 'Car', 'Delivery truck', 'Bus'][c.kind], l.x, 0.9, z + c.at, 2)
+        this.name(named(CAR_NAMES[c.kind]), l.x, 0.9, z + c.at, 2)
       })
     }
   }
@@ -254,7 +259,7 @@ export class Scene {
     this.put('dock', 0, 0, 0, 1)
     const bob = (s: number, a: number): number => Math.sin(T * s + a)
     this.put('ship', 178, 0.1 * bob(0.5, 0), 155.6, 1, Math.PI / 2, 0, 0.006 * bob(0.45, 1))
-    this.name('Moored container ship', 178, 9, 155.6, 14)
+    this.name(named('mooredContainerShip'), 178, 9, 155.6, 14)
     const moored: readonly (readonly [number, string, number, number])[] = [
       [98, 'fisher', 1, 0.2],
       [118, 'fisher', 1.15, 1.7],
@@ -262,10 +267,10 @@ export class Scene {
     ]
     for (const [x, k, s, a] of moored) {
       this.put(k, x, 0.1 * bob(1.1, a), 131.2, s, -Math.PI / 2, 0.02 * bob(0.9, a), 0.05 * bob(1.3, a))
-      this.name('Moored fishing boat', x, 2, 131.2, 5)
+      this.name(named('mooredFishingBoat'), x, 2, 131.2, 5)
     }
     this.put('ferry', 196, 0.06 * bob(0.6, 2), 125.4, 1, Math.PI / 2, 0, 0.012 * bob(0.6, 2))
-    this.name('Moored ferry', 196, 8, 125.4, 12)
+    this.name(named('mooredFerry'), 196, 8, 125.4, 12)
   }
 
   private lanes(T: number, zoom: number): void {
@@ -433,7 +438,7 @@ export class Scene {
         Math.sin(T * 0.23 + i) > 0.93 ? 0.3 : 0.02,
         0,
       )
-      this.name('White-headed eagle, soaring', px, y, pz, 1.4)
+      this.name(doing('eagle', 'soaring'), px, y, pz, 1.4)
     })
   }
 
@@ -457,7 +462,7 @@ export class Scene {
         g > 0.15 ? 0.45 : 0.05,
         0,
       )
-      this.name('Gull', x, y, z, 1.2)
+      this.name(named('gull'), x, y, z, 1.2)
     })
     for (const [x, z] of [
       [80, 134.6],
@@ -468,7 +473,7 @@ export class Scene {
       [234, 134.6],
     ]) {
       this.put('gull', x, 3.13, z, 1, 1.2 + x, 0.12, 0, 0, null, 0, 1)
-      this.name('Gull, resting', x, 3.1, z, 0.6)
+      this.name(doing('gull', 'resting'), x, 3.1, z, 0.6)
     }
   }
 
@@ -487,7 +492,7 @@ export class Scene {
       const pitch = Math.atan2(v[1], hv) + b.look * 0.5
       const p = b.p
       this.put('booby', p[0], p[1], p[2], 1, yaw, pitch, b.roll, T * 21 + i, null, b.amp, b.fold)
-      this.name(`Brown booby, ${b.st}`, p[0], p[1], p[2], 1.3)
+      this.name(doing('booby', b.st), p[0], p[1], p[2], 1.3)
       if (b.fish) {
         this.put(
           'fish',
@@ -541,7 +546,7 @@ export class Scene {
       }
       this.splash(x, z, d - 0.02, 0.28, n + i)
     }
-    this.name('School of fish', sx, 0, sz, 9)
+    this.name(named('school'), sx, 0, sz, 9)
   }
 
   /** The pods of dolphins, which show for half a minute and then dive. */
@@ -583,7 +588,7 @@ export class Scene {
           0.1,
         )
         if (y > -0.5) {
-          this.name('Bottlenose dolphin', x, y, z, 1.6)
+          this.name(named('dolphin'), x, y, z, 1.6)
         }
         if (deep < 0.5) {
           if (leap) {
@@ -663,7 +668,7 @@ export class Scene {
       if (y > -6.9) {
         this.put('whale', x, y, zz, s, 0.05, pitch, roll, T * 1.2, null, bend, 0.35)
         if (y > -3.5 || u > 40) {
-          this.name('Humpback whale', x, Math.max(0, y), zz, 6)
+          this.name(named('whale'), x, Math.max(0, y), zz, 6)
         }
         if (y > -1.6 && u < 40) {
           this.lay('ring', x, 0.05, z, 7, 0, 0.35)
@@ -711,7 +716,7 @@ export class Scene {
             k < 0.12 ? 0.14 : 0.02,
           )
           if (i % 3 === 0) {
-            this.name('Flying fish', x, y, z, 1)
+            this.name(named('flyingFish'), x, y, z, 1)
           }
         }
         this.splash(X0, Z0, d, 0.22, i + n)
@@ -749,7 +754,7 @@ export class Scene {
           0,
           0.13,
         )
-        this.name('Mullet, jumping', x, 0.5, z, 0.7)
+        this.name(doing('mullet', 'jumping'), x, 0.5, z, 0.7)
       }
       this.splash(x - 1.5 * u, z, u, 0.3, n)
       this.splash(x - 1.5 * u + 1.3, z, u - 0.86, 0.42, n + 5)
@@ -779,7 +784,7 @@ export class Scene {
           0,
           0.02,
         )
-        this.name('Sea turtle, taking a breath', x, 0.1, z, 0.9)
+        this.name(doing('turtle', 'takingABreath'), x, 0.1, z, 0.9)
         this.lay('ring', x, 0.04, z, 1.1, 0, 0.3 * k)
       }
     }

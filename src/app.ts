@@ -10,13 +10,17 @@
 
 import { frame, setFrame } from './scales.ts'
 import { H } from './camera.ts'
+import { type Lang, resolve } from './i18n/index.ts'
+import type { Say } from './i18n/say.ts'
 import { Input } from './input.ts'
 import { drawNames, drawOverlay } from './overlay.ts'
-import { bindPanel, type Panel, refresh } from './panel.ts'
+import { bindPanel, type Panel, refresh, speak } from './panel.ts'
 import { describe, type Item } from './readout.ts'
 import { Renderer } from './renderer.ts'
 import type { Sandbox } from './state.ts'
+import { thingName } from './thing.ts'
 import { go, type Travel } from './tour.ts'
+import { count } from './words.ts'
 import { FIXTURES } from './world.ts'
 import type { Frame } from './math.ts'
 
@@ -70,6 +74,10 @@ const box = (e: HTMLElement): readonly [number, number, number, number] => [
 
 export class App {
   private readonly state: Sandbox
+  /** Which language the viewer asked for, `auto` being the browser's own. */
+  private lang: Lang = 'auto'
+  /** The catalogue that choice resolves to, which every word comes from. */
+  private say: Say = resolve('auto')
   private readonly pieces: Pieces
   private readonly input = new Input()
   private readonly cx: CanvasRenderingContext2D
@@ -87,10 +95,12 @@ export class App {
   private frameNo = 0
   private corners: readonly (Frame | null)[] = []
 
-  constructor(state: Sandbox, clock: number, pieces: Pieces) {
+  constructor(state: Sandbox, clock: number, pieces: Pieces, lang: Lang = 'auto') {
     this.state = state
     this.clock = clock
     this.pieces = pieces
+    this.lang = lang
+    this.say = resolve(lang, navigator.languages)
     const cx = pieces.overlay.getContext('2d')
     if (!cx) {
       throw new Error('the browser would not give a 2D context for the overlay')
@@ -125,11 +135,21 @@ export class App {
 
   private refresh = (): void => {
     const { renderer, panel } = this.pieces
-    refresh(panel, this.state, {
+    refresh(panel, this.say, this.state, {
       skyFailed: renderer.skyFailed,
       skyLoading: renderer.skyLoading(this.state),
       dragging: this.input.dragging,
+      lang: this.lang,
     })
+  }
+
+  /** Speak another language, which redraws every word on the page. */
+  private speak = (lang: Lang): void => {
+    this.lang = lang
+    this.say = resolve(lang, navigator.languages)
+    speak(this.pieces.panel.card.ownerDocument, this.say)
+    this.frameNo = 0
+    this.dirty()
   }
 
   private go = (index: number): void => {
@@ -151,7 +171,9 @@ export class App {
       go: this.go,
       dragging: () => this.input.dragging,
       refresh: this.refresh,
+      speak: this.speak,
     })
+    speak(panel.card.ownerDocument, this.say)
     this.input.bind(canvas, stick, this.state, {
       dirty: this.dirty,
       halt: this.halt,
@@ -263,7 +285,7 @@ export class App {
       overlay.width = ow
       overlay.height = oh
     }
-    const drawn = renderer.draw(state, this.clock, fine, same, this.quality, this.dirty)
+    const drawn = renderer.draw(this.say, state, this.clock, fine, same, this.quality, this.dirty)
     // While only the life moves, the words and the panel are worked out every
     // tenth frame: nothing they say changes faster than that.
     if (same && ++this.frameNo % READOUT_EVERY) {
@@ -271,22 +293,23 @@ export class App {
     }
     const card = box(panel.card)
     if (!same) {
-      this.corners = drawOverlay(this.cx, state, drawn.view, W, H2, dpr, {
+      this.corners = drawOverlay(this.cx, this.say, state, drawn.view, W, H2, dpr, {
         readHeight: panel.read.offsetHeight,
         card,
       })
       if (state.names) {
         for (const p of drawn.panes) {
-          drawNames(this.cx, state, p.labels, p.x, p.w, H2, H2 - panel.read.offsetHeight, card)
+          drawNames(this.cx, this.say, state, p.labels, p.x, p.w, H2, H2 - panel.read.offsetHeight, card)
         }
       }
     }
-    const items: Item[] = renderer.items.map(([name, x, y, z, radius]) => ({
-      name,
+    const items: Item[] = renderer.items.map(([thing, x, y, z, radius]) => ({
+      name: thingName(this.say, thing),
       at: [x, y, z],
       radius,
     }))
     const words = describe({
+      say: this.say,
       state,
       view: drawn.view,
       aim: drawn.aim,
@@ -300,10 +323,10 @@ export class App {
     panel.r2.textContent = words.horizon
     panel.r3.textContent = words.square
     this.refresh()
-    panel.perf.textContent =
-      `Drawing ${drawn.width} × ${drawn.height}` +
-      (this.fps ? `, about ${this.fps} frames per second while moving.` : '.') +
-      (drawn.near ? ` ${Math.trunc(drawn.parts).toLocaleString('en')} moving parts.` : '') +
-      ' The GPU rests when nothing moves.'
+    panel.perf.textContent = this.say.panel.performance(
+      `${drawn.width} × ${drawn.height}`,
+      this.fps || null,
+      drawn.near ? count(this.say, drawn.parts) : null,
+    )
   }
 }

@@ -12,6 +12,8 @@
  * four samples a pixel.
  */
 
+import type { Say } from './i18n/say.ts'
+import type { Named } from './life/scene.ts'
 import { AU } from './constants.ts'
 import { type View, view as viewOf, L } from './camera.ts'
 import { extinction, frame } from './scales.ts'
@@ -96,7 +98,11 @@ export interface Surfaces {
 
 /** Why the renderer could not start. */
 export interface Failure {
-  readonly why: string
+  /**
+   * Why the drawing could not be set up, as the reason the driver gave, or
+   * nothing where the browser gave no WebGL2 context at all.
+   */
+  readonly why: string | null
 }
 
 export class Renderer {
@@ -153,7 +159,7 @@ export class Renderer {
       powerPreference: 'high-performance',
     })
     if (!gl) {
-      return { why: '' }
+      return { why: null }
     }
     const shader = (type: number, source: string): WebGLShader => {
       const o = gl.createShader(type)
@@ -173,7 +179,7 @@ export class Renderer {
       gl.linkProgram(p)
       if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
         return {
-          why: `The graphics driver rejected the shader: ${gl.getShaderInfoLog(fs) || gl.getProgramInfoLog(p)}`,
+          why: gl.getShaderInfoLog(fs) || gl.getProgramInfoLog(p) || '',
         }
       }
       return p
@@ -214,7 +220,7 @@ export class Renderer {
   }
 
   /** What the crosshair may report, relative to the camera. */
-  get items(): readonly (readonly [string, number, number, number, number])[] {
+  get items(): readonly Named[] {
     return this.life ? this.life.items : []
   }
 
@@ -225,7 +231,15 @@ export class Renderer {
     }
   }
 
-  draw(state: Sandbox, clock: number, fine: boolean, same: boolean, quality: number, redraw: () => void): Drawn {
+  draw(
+    say: Say,
+    state: Sandbox,
+    clock: number,
+    fine: boolean,
+    same: boolean,
+    quality: number,
+    redraw: () => void,
+  ): Drawn {
     const gl = this.gl
     const cv = this.surfaces.canvas
     const u = this.ground
@@ -395,7 +409,7 @@ export class Renderer {
         const key = String(x)
         let k = this.kept.get(key)
         if (!k) {
-          const filled = fill(this.sprites, state, v, this.sky, ball, pw / h, h, s, x === 0)
+          const filled = fill(this.sprites, say, state, v, this.sky, ball, pw / h, h, s, x === 0)
           this.aim ??= filled.aim
           k = { n: filled.count, b: this.sprites.snapshot(), labels: filled.labels }
           this.kept.set(key, k)

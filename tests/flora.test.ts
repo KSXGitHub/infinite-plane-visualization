@@ -1,4 +1,6 @@
 import { ok, strictEqual } from 'node:assert/strict'
+import { EN } from '../src/i18n/en.ts'
+import { thingName } from '../src/thing.ts'
 import { describe, test } from 'node:test'
 import { PLANT_INSTANCE, Planter } from '../src/life/flora.ts'
 import type { Camera } from '../src/life/scene.ts'
@@ -81,7 +83,8 @@ describe('Planter', () => {
   test('reports the plants near enough for the crosshair to name', () => {
     const flora = new Planter().collect(camera({ x: -540, z: 640 }))
     ok(flora.named.length > 0, 'nothing was named in the wood')
-    for (const [name, dx, , dz] of flora.named) {
+    for (const [thing, dx, , dz] of flora.named) {
+      const name = thingName(EN, thing)
       ok(name.length > 0, 'a plant was named with nothing')
       ok(Math.hypot(dx, dz) < 160, `${name} was named from ${Math.hypot(dx, dz)} m`)
     }

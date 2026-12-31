@@ -1,4 +1,5 @@
 import { ok, strictEqual } from 'node:assert/strict'
+import { EN } from '../src/i18n/en.ts'
 import { readFile } from 'node:fs/promises'
 import { describe, test } from 'node:test'
 import { view } from '../src/camera.ts'
@@ -18,7 +19,7 @@ sky.galaxies = parse(await readFile('public/galaxies.csv', 'utf8'), 'galaxies')
 /** Fill one pane of the sky, as the renderer does for a 1,400 by 875 pane. */
 const paint = (state: Sandbox, ball = false, first = true): ReturnType<typeof fill> & { sprites: Sprites } => {
   const sprites = new Sprites()
-  const filled = fill(sprites, state, view(state), sky, ball, 1.6, 875, 1, first)
+  const filled = fill(sprites, EN, state, view(state), sky, ball, 1.6, 875, 1, first)
   return Object.assign({ sprites }, filled)
 }
 
@@ -38,7 +39,7 @@ describe('PLANETS', () => {
   /** The Sun is the first body, because the rest are lit by it. */
   test('puts the Sun first', () => {
     strictEqual(SUN, PLANETS[0])
-    strictEqual(SUN.name, 'Sun')
+    strictEqual(SUN.name, 'sun')
   })
 
   /** Saturn's rings lie in its equator, which the pole gives the direction of. */
@@ -158,8 +159,8 @@ describe('fill', () => {
   test('starts the buffer again on each fill', () => {
     const sprites = new Sprites()
     const state = sandbox({ b: 0, h: 1.7, pitch: 30 })
-    const first = fill(sprites, state, view(state), sky, false, 1.6, 875, 1, true)
-    const second = fill(sprites, state, view(state), sky, false, 1.6, 875, 1, true)
+    const first = fill(sprites, EN, state, view(state), sky, false, 1.6, 875, 1, true)
+    const second = fill(sprites, EN, state, view(state), sky, false, 1.6, 875, 1, true)
     strictEqual(second.count, first.count)
     strictEqual(sprites.count, second.count)
   })
@@ -168,7 +169,7 @@ describe('fill', () => {
   test('fills the planets alone before the catalogues arrive', () => {
     const empty = new Sprites()
     const state = sandbox({ b: 0, h: 1.7, pitch: 60, yaw: 200 })
-    const out = fill(empty, state, view(state), new Sky(), false, 1.6, 875, 1, true)
+    const out = fill(empty, EN, state, view(state), new Sky(), false, 1.6, 875, 1, true)
     ok(out.count > 0 && out.count < 20, `${out.count} bodies were filled`)
   })
 })

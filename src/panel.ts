@@ -14,9 +14,12 @@ import { frame, frameAt, fovAt, gravityAt, heightAt, offGround, ONE_G, setFrame 
 import { latch, setB } from './camera.ts'
 import { type Flag, flag, type Sandbox, type World } from './state.ts'
 import { SQUARE_VIEW } from './world.ts'
+import { applySay } from './i18n/apply.ts'
+import { isLang, type Lang } from './i18n/index.ts'
+import type { Say } from './i18n/say.ts'
 import { isViewName, ISOMETRIC_PITCH, note, type SkyStatus, type ViewName, wording } from './panel/wording.ts'
 
-export { FREE, ISOMETRIC_PITCH, note, type ViewName } from './panel/wording.ts'
+export { ISOMETRIC_PITCH, note, type ViewName } from './panel/wording.ts'
 
 /** The fields of the sandbox a checkbox sets. */
 type FlagKey = { [K in keyof Sandbox]: Sandbox[K] extends Flag ? K : never }[keyof Sandbox]
@@ -43,6 +46,7 @@ export interface Panel {
   readonly airOut: HTMLOutputElement
   readonly world: HTMLElement
   readonly views: HTMLElement
+  readonly langs: HTMLElement
   readonly skyHint: HTMLElement
   readonly ballBox: HTMLElement
   readonly stage: HTMLElement
@@ -137,6 +141,7 @@ export const findPanel = (doc: Document): Panel => {
     airOut: outputById(doc, 'airo'),
     world: byId(doc, 'world'),
     views: byId(doc, 'views'),
+    langs: byId(doc, 'langs'),
     skyHint: byId(doc, 'skyh'),
     ballBox: byId(doc, 'ballbox'),
     stage: byId(doc, 'stage'),
@@ -162,12 +167,26 @@ export const findPanel = (doc: Document): Panel => {
 export interface Status extends SkyStatus {
   /** Whether a slider is being dragged, whose value is left alone. */
   readonly dragging: boolean
+  /** Which language the panel is set to, which is not always the one spoken. */
+  readonly lang: Lang
+}
+
+/**
+ * Write the whole page's labels in one language.
+ *
+ * The document's own language is set with them, so a screen reader and the
+ * browser's own text handling follow the words.
+ */
+export const speak = (doc: Document, say: Say): void => {
+  doc.documentElement.lang = say.tag
+  doc.title = say.ui.title
+  applySay(doc, say)
 }
 
 /** Put the state back into the panel. */
-export const refresh = (panel: Panel, state: Sandbox, status: Status): void => {
+export const refresh = (panel: Panel, words: Say, state: Sandbox, status: Status): void => {
   const doc = panel.size.ownerDocument
-  const say = wording(state, status)
+  const say = wording(words, state, status)
   const set = (input: HTMLInputElement, v: number): void => {
     if (doc.activeElement !== input || !status.dragging) {
       input.value = String(v)
@@ -197,6 +216,9 @@ export const refresh = (panel: Panel, state: Sandbox, status: Status): void => {
   for (const b of panel.world.querySelectorAll('button')) {
     b.setAttribute('aria-pressed', String(Number(b.dataset.v) === state.world))
   }
+  for (const b of panel.langs.querySelectorAll('button')) {
+    b.setAttribute('aria-pressed', String(b.dataset.l === status.lang))
+  }
   for (const b of panel.views.querySelectorAll('button')) {
     const name = b.dataset.v
     b.setAttribute('aria-pressed', String(state.b === 1 && isViewName(name) && say.inView[name]))
@@ -212,7 +234,7 @@ export const refresh = (panel: Panel, state: Sandbox, status: Status): void => {
   panel.card.classList.toggle('min', Boolean(state.min))
   panel.minimise.textContent = say.minimise
   panel.minimise.setAttribute('aria-expanded', String(say.expanded))
-  const q = note(state)
+  const q = note(words, state)
   if (panel.title.textContent !== q.t) {
     panel.title.textContent = q.t
     panel.note.textContent = q.p
@@ -271,6 +293,8 @@ export interface Handlers {
   readonly dragging: () => boolean
   /** Put the state back into the panel now. */
   readonly refresh: () => void
+  /** The viewer chose a language. */
+  readonly speak: (lang: Lang) => void
 }
 
 /** Wire every control to the state. */
@@ -305,6 +329,13 @@ export const bindPanel = (panel: Panel, state: Sandbox, on: Handlers): void => {
     on.dirty()
   })
   panel.oneG.style.left = `calc(11px + (100% - 22px)*${ONE_G})`
+
+  panel.langs.addEventListener('click', e => {
+    const lang = buttonOf(e)?.dataset.l
+    if (isLang(lang)) {
+      on.speak(lang)
+    }
+  })
 
   panel.world.addEventListener('click', e => {
     const world = Number(buttonOf(e)?.dataset.v)

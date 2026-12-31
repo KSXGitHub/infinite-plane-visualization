@@ -15,6 +15,7 @@ import type { Frame, Vec3 } from './math.ts'
 import { dot3, horizontal } from './math.ts'
 import type { View } from './camera.ts'
 import { L } from './camera.ts'
+import type { NameKey } from './i18n/say.ts'
 import type { Sandbox } from './state.ts'
 import type { Fixture } from './world.ts'
 
@@ -154,7 +155,9 @@ export const fall = (p: Vec3, f: Vec3, g: number, low: boolean): Fall | null => 
 /** What the crosshair is pointing at. */
 export interface Aimed {
   /** What it is, or nothing where it is pointing at the sky. */
-  what: string | null
+  what: NameKey | null
+  /** Whether it is the underside, which is what a viewer below the ground sees. */
+  under: boolean
   /** How far away it is along the sight line, in metres. */
   readonly t: number
   /** How much the light from it is shifted, as a ratio of wavelengths. */
@@ -167,7 +170,7 @@ export const pick = (state: Sandbox, view: View, ball: boolean, fixtures: readon
   const p = g ? view.start : view.F
   const low = view.eye[1] < 0
   let t = Infinity
-  let what: string | null = null
+  let what: NameKey | null = null
   let un = false
   let hy = 0
   let lm = view.k ? -1 / view.k : -1e30
@@ -209,13 +212,8 @@ export const pick = (state: Sandbox, view: View, ball: boolean, fixtures: readon
       un = f[1] > 0
     }
   }
-  if (what) {
-    if (state.x + p[0] + (f[0] / m) * t > 80) {
-      what = 'sea'
-    }
-    if (un) {
-      what = `underside of the ${what}`
-    }
+  if (what && state.x + p[0] + (f[0] / m) * t > 80) {
+    what = 'sea'
   }
   const lo = ground ? Math.max(lm, ground.up) : lm
   if (!low) {
@@ -253,10 +251,12 @@ export const pick = (state: Sandbox, view: View, ball: boolean, fixtures: readon
       }
       t = a
       what = o.mesh
+      un = false
     }
   }
   return {
     what,
+    under: what !== null && un,
     t: g && state.b === 1 ? t : t - lm,
     s: g ? (1 + hy / g) / (1 + p[1] / g) : 1,
   }

@@ -312,38 +312,42 @@
       <canvas
         id="gl"
         tabindex="0"
+        data-say-attr="aria-label:canvas"
         aria-label="3D view of the plane. Drag to look, W A S D to move, Q and E to change height, scroll to zoom."
       ></canvas>
       <canvas id="ov" aria-hidden="true"></canvas>
       <div id="ballbox">
         <div id="ball"></div>
-        Your sphere of view
+        <span data-say="sphereOfView">Your sphere of view</span>
       </div>
       <section id="card" aria-live="polite">
-        <h1>Infinite plane sandbox</h1>
+        <h1 data-say="title">Infinite plane sandbox</h1>
         <h2 id="st"></h2>
         <p id="sp"></p>
-        <div><button id="prev">Back</button><button id="next">Next</button><span id="sn"></span></div>
+        <div>
+          <button id="prev" data-say="back">Back</button><button id="next" data-say="next">Next</button
+          ><span id="sn"></span>
+        </div>
         <button id="tmin" aria-expanded="true" aria-controls="sp">Minimize</button>
       </section>
-      <button id="open">Controls</button>
+      <button id="open" data-say="controls">Controls</button>
       <div id="stick" aria-hidden="true"><i></i></div>
       <dl id="read">
         <div>
-          <dt>Crosshair</dt>
+          <dt data-say="crosshair">Crosshair</dt>
           <dd id="r1"></dd>
         </div>
         <div>
-          <dt>Horizon</dt>
+          <dt data-say="horizon">Horizon</dt>
           <dd id="r2"></dd>
         </div>
         <div>
-          <dt>The painted square looks like</dt>
+          <dt data-say="squareLooks">The painted square looks like</dt>
           <dd id="r3"></dd>
         </div>
       </dl>
       <div id="fail" hidden>
-        <p id="failt">
+        <p id="failt" data-say="webglFailed">
           This page needs WebGL2, and the browser did not provide it. In Firefox, check that hardware acceleration is on
           in Settings, then reload.
         </p>
@@ -516,88 +520,139 @@
         color: var(--soft);
       }
     </style>
-    <aside id="panel" aria-label="Controls">
+    <aside id="panel" data-say-attr="aria-label:controls" aria-label="Controls">
       <header>
-        <h2>Controls</h2>
-        <button id="close">Hide</button>
+        <h2 data-say="controls">Controls</h2>
+        <button id="close" data-say="hide">Hide</button>
       </header>
       <fieldset>
-        <legend>Ground</legend>
+        <legend data-say="ground">Ground</legend>
         <div class="seg" id="world">
-          <button data-v="0">Plane</button><button data-v="2">Split</button><button data-v="1">Earth</button>
+          <button data-v="0" data-say="plane">Plane</button><button data-v="2" data-say="split">Split</button
+          ><button data-v="1" data-say="earth">Earth</button>
         </div>
       </fieldset>
       <div>
         <label class="lab" for="size"><span id="sizel">Eye height</span><output id="sizeo"></output></label
         ><input id="size" type="range" min="0" max="1" step="0.001" />
-        <div class="marks" id="gm"><span class="bar" style="left: 50%">Ground</span></div>
+        <div class="marks" id="gm"><span class="bar" style="left: 50%" data-say="groundMark">Ground</span></div>
       </div>
       <div>
-        <label class="lab" for="fov">Field of view<output id="fovo"></output></label
+        <label class="lab" for="fov"><span data-say="fieldOfView">Field of view</span><output id="fovo"></output></label
         ><input id="fov" type="range" min="0" max="1" step="0.001" />
       </div>
       <div>
-        <label class="lab" for="proj">Camera distance<output id="projo"></output></label
+        <label class="lab" for="proj"
+          ><span data-say="cameraDistance">Camera distance</span><output id="projo"></output></label
         ><input id="proj" type="range" min="0" max="1" step="0.002" />
-        <div class="ends"><span>Perspective</span><span>Parallel</span></div>
+        <div class="ends"><span data-say="perspective">Perspective</span><span data-say="parallel">Parallel</span></div>
       </div>
       <fieldset>
-        <legend>Parallel views</legend>
+        <legend data-say="parallelViews">Parallel views</legend>
         <div class="seg" id="views">
-          <button data-v="iso">Isometric</button><button data-v="under">From below</button
-          ><button data-v="top">Top</button><button data-v="edge">Edge-on</button>
+          <button data-v="iso" data-say="isometric">Isometric</button
+          ><button data-v="under" data-say="fromBelow">From below</button
+          ><button data-v="top" data-say="top">Top</button><button data-v="edge" data-say="edgeOn">Edge-on</button>
         </div>
       </fieldset>
       <div>
-        <label class="lab" for="grav">Falling light<output id="gravo"></output></label
+        <label class="lab" for="grav"
+          ><span data-say="fallingLight">Falling light</span><output id="gravo"></output></label
         ><input id="grav" type="range" min="0" max="1" step="0.002" />
         <div class="marks">
-          <span style="left: 0; transform: none; padding: 0">Off</span
-          ><button class="bar" id="g1" aria-label="Set to 1 g">1 g</button>
+          <span style="left: 0; transform: none; padding: 0" data-say="gravityOff">Off</span
+          ><button
+            class="bar"
+            id="g1"
+            data-say="oneGravity"
+            data-say-attr="aria-label:setOneGravity"
+            aria-label="Set to 1 g"
+          >
+            1 g
+          </button>
         </div>
         <p class="hint" id="gravh">Uniform gravity over the whole plane, with unlimited time for light to arrive.</p>
-        <label class="chk"><input type="checkbox" id="kshift" checked />Shift colours with gravity</label>
+        <label class="chk"
+          ><input type="checkbox" id="kshift" checked /><span data-say="shiftColours"
+            >Shift colours with gravity</span
+          ></label
+        >
       </div>
       <div>
-        <label class="lab" for="air">Air<output id="airo"></output></label
+        <label class="lab" for="air"><span data-say="air">Air</span><output id="airo"></output></label
         ><input id="air" type="range" min="0" max="1" step="0.002" />
       </div>
       <fieldset>
-        <legend>Life on the plane</legend>
-        <label class="chk"><input type="checkbox" id="ktraffic" checked />Trains and cars</label>
-        <label class="chk"><input type="checkbox" id="kships" checked />Dock, ships and planes</label>
-        <label class="chk"><input type="checkbox" id="kbirds" checked />Birds</label>
-        <label class="chk"><input type="checkbox" id="ksea" checked />Sea animals</label>
-        <label class="chk"><input type="checkbox" id="kplants" checked />Trees, grass and flowers</label>
-        <label class="chk"><input type="checkbox" id="kmove" checked />Everything moves</label>
-        <p class="hint">
+        <legend data-say="life">Life on the plane</legend>
+        <label class="chk"
+          ><input type="checkbox" id="ktraffic" checked /><span data-say="traffic">Trains and cars</span></label
+        >
+        <label class="chk"
+          ><input type="checkbox" id="kships" checked /><span data-say="ships">Dock, ships and planes</span></label
+        >
+        <label class="chk"><input type="checkbox" id="kbirds" checked /><span data-say="birds">Birds</span></label>
+        <label class="chk"><input type="checkbox" id="ksea" checked /><span data-say="sea">Sea animals</span></label>
+        <label class="chk"
+          ><input type="checkbox" id="kplants" checked /><span data-say="plants">Trees, grass and flowers</span></label
+        >
+        <label class="chk"
+          ><input type="checkbox" id="kmove" checked /><span data-say="move">Everything moves</span></label
+        >
+        <p class="hint" data-say="trainHint">
           There is one train for every whole number, so one passes any point of the track every 41 seconds, forever.
         </p>
       </fieldset>
       <fieldset>
-        <legend>Sky at real distances</legend>
-        <label class="chk"><input type="checkbox" id="kstars" checked />Stars</label>
-        <label class="chk"><input type="checkbox" id="kplanets" checked />Sun, Moon and planets</label>
-        <label class="chk"><input type="checkbox" id="kgalaxies" checked />Galaxies</label>
-        <label class="chk"><input type="checkbox" id="knames" />Names and distances</label>
+        <legend data-say="sky">Sky at real distances</legend>
+        <label class="chk"><input type="checkbox" id="kstars" checked /><span data-say="stars">Stars</span></label>
+        <label class="chk"
+          ><input type="checkbox" id="kplanets" checked /><span data-say="planets">Sun, Moon and planets</span></label
+        >
+        <label class="chk"
+          ><input type="checkbox" id="kgalaxies" checked /><span data-say="galaxies">Galaxies</span></label
+        >
+        <label class="chk"
+          ><input type="checkbox" id="knames" /><span data-say="names">Names and distances</span></label
+        >
         <p class="hint" id="skyh"></p>
       </fieldset>
       <fieldset>
-        <legend>Overlays</legend>
-        <label class="chk"><input type="checkbox" id="oeye" checked />Eye-level line</label>
-        <label class="chk"><input type="checkbox" id="osq" checked />Outline of the painted square</label>
-        <label class="chk"><input type="checkbox" id="oball" checked />Sphere of view</label>
+        <legend data-say="overlays">Overlays</legend>
+        <label class="chk"
+          ><input type="checkbox" id="oeye" checked /><span data-say="eyeLine">Eye-level line</span></label
+        >
+        <label class="chk"
+          ><input type="checkbox" id="osq" checked /><span data-say="squareOutline"
+            >Outline of the painted square</span
+          ></label
+        >
+        <label class="chk"
+          ><input type="checkbox" id="oball" checked /><span data-say="sphereOverlay">Sphere of view</span></label
+        >
+      </fieldset>
+      <fieldset>
+        <legend data-say="language">Language</legend>
+        <div class="seg" id="langs">
+          <button data-l="auto" data-say="languageAuto">Auto</button
+          ><button data-l="en" data-say="languageEnglish">English</button
+          ><button data-l="vi" data-say="languageVietnamese">Tiếng Việt</button>
+        </div>
       </fieldset>
       <div class="keys">
-        Drag to look, scroll to zoom<br /><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move,
-        <kbd>Shift</kbd> faster<br /><kbd>Q</kbd> <kbd>E</kbd> lower or higher, even underground
+        <span data-say="keysDrag">Drag to look, scroll to zoom</span><br /><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd>
+        <kbd>D</kbd> <span data-say="keysMove">move,</span> <kbd>Shift</kbd> <span data-say="keysFaster">faster</span
+        ><br /><kbd>Q</kbd> <kbd>E</kbd> <span data-say="keysHeight">lower or higher, even underground</span>
       </div>
       <p class="hint" id="perf"></p>
       <p class="hint">
-        Sky data: 8,801 stars from the <a href="https://github.com/astronexus/HYG-Database">HYG database</a> and 6,382
-        galaxies based on <a href="https://github.com/mattiaverga/OpenNGC">OpenNGC</a>, both CC BY-SA 4.0. Planets as on
-        30 December 2026. Most galaxy distances are estimated from redshift, and galaxies are drawn brighter than the
-        eye would see them.
+        <span data-say="creditsStars">Sky data: 8,801 stars from the</span>
+        <a href="https://github.com/astronexus/HYG-Database">HYG database</a>
+        <span data-say="creditsGalaxies">and 6,382 galaxies based on</span>
+        <a href="https://github.com/mattiaverga/OpenNGC">OpenNGC</a
+        ><span data-say="creditsRest"
+          >, both CC BY-SA 4.0. Planets as on 30 December 2026. Most galaxy distances are estimated from redshift, and
+          galaxies are drawn brighter than the eye would see them.</span
+        >
       </p>
     </aside>
 

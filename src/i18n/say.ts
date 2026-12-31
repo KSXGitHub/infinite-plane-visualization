@@ -1,0 +1,293 @@
+/**
+ * Every word the page shows, as one interface for a language to fill in.
+ *
+ * A label is a string, and a sentence that carries a number or a name is a
+ * function of its parts, because where those parts fall in the sentence is
+ * itself part of the language. Nothing here joins a fragment of one language
+ * to a fragment of another.
+ *
+ * `src/i18n/en.ts` and `src/i18n/vi.ts` are the catalogues, and
+ * `src/i18n/index.ts` chooses between them.
+ */
+
+/** The things the crosshair names. */
+export type NameKey =
+  | 'booby'
+  | 'bus'
+  | 'bush'
+  | 'car'
+  | 'containerShip'
+  | 'dolphin'
+  | 'eagle'
+  | 'egret'
+  | 'ferry'
+  | 'fishingBoat'
+  | 'flyingFish'
+  | 'goose'
+  | 'ground'
+  | 'gull'
+  | 'jupiter'
+  | 'mars'
+  | 'mercury'
+  | 'moon'
+  | 'mooredContainerShip'
+  | 'mooredFerry'
+  | 'mooredFishingBoat'
+  | 'mullet'
+  | 'neptune'
+  | 'palm'
+  | 'person'
+  | 'pine'
+  | 'pole'
+  | 'sailingBoat'
+  | 'saturn'
+  | 'school'
+  | 'sea'
+  | 'ship'
+  | 'sparrow'
+  | 'starling'
+  | 'sun'
+  | 'tanker'
+  | 'tower'
+  | 'train'
+  | 'tree'
+  | 'truck'
+  | 'turtle'
+  | 'uranus'
+  | 'venus'
+  | 'whale'
+
+/** What a thing the crosshair names is doing, where that is worth saying. */
+export type StateKey =
+  | 'climbing'
+  | 'diving'
+  | 'hunting'
+  | 'jumping'
+  | 'onWater'
+  | 'onWaterWithFish'
+  | 'resting'
+  | 'soaring'
+  | 'takingABreath'
+
+/** A unit a distance is written in, named by what it measures. */
+export interface Units {
+  readonly centimetre: string
+  readonly metre: string
+  readonly kilometre: string
+  readonly astronomical: string
+  readonly lightYear: string
+  readonly millionLightYears: string
+  readonly billionLightYears: string
+  /** How a gravity is written, as multiples of one standard gravity. */
+  readonly gravity: string
+  /** The short form a name of the sky writes a light-year in. */
+  readonly lightYearShort: string
+  /** What an angle below a ten-thousandth of a degree is written as. */
+  readonly underAngle: string
+}
+
+/** The shapes the painted square can be seen as. */
+export interface Shapes {
+  readonly behind: string
+  readonly partlyBehind: string
+  readonly outOfView: string
+  readonly speck: string
+  readonly line: string
+  readonly square: string
+  readonly rhombus: string
+  readonly rectangle: string
+  readonly parallelogram: string
+  readonly trapezium: string
+  readonly lopsided: string
+}
+
+/** What the crosshair reports, and where the horizon is. */
+export interface ReadoutWords {
+  /** A thing and what is worth saying about it, as one sentence. */
+  readonly thing: (name: string, parts: readonly string[]) => string
+  /** The underside of a thing, seen from below the ground. */
+  readonly underside: (name: string) => string
+  /** A thing and what it is doing, joined as the language joins the two. */
+  readonly doing: (name: string, state: string) => string
+  readonly away: (distance: string) => string
+  readonly fromHere: (distance: string) => string
+  readonly atEyeLevel: string
+  readonly aboveEyeLevel: (angle: string) => string
+  readonly belowEyeLevel: (angle: string) => string
+  readonly lookingLevel: string
+  readonly lookingUp: (angle: string) => string
+  readonly lookingDown: (angle: string) => string
+  readonly sky: string
+  readonly edgeOn: string
+  readonly fallsAway: string
+  readonly staysUnderground: string
+  readonly trueColour: string
+  readonly bluer: (size: string) => string
+  readonly redder: (size: string) => string
+  /** A vessel long enough that its length is worth reporting. */
+  readonly ofLength: (name: string, metres: string) => string
+  /** A name of the sky, written beside its body with how far away it is. */
+  readonly skyName: (name: string, distance: string) => string
+  /** An aircraft, which is named by the height it flies at. */
+  readonly airliner: (feet: string, metres: string) => string
+  readonly lightAircraft: (feet: string, metres: string) => string
+}
+
+/** Where the horizon is, one sentence per ground the panes show. */
+export interface HorizonWords {
+  readonly atEyeLevel: string
+  /** Where the horizon is, for a pane that shows the plane beside the Earth. */
+  readonly atEyeLevelShort: string
+  readonly aboveFrame: string
+  readonly belowFrame: string
+  readonly groundAbove: string
+  readonly earth: (angle: string, distance: string, above: boolean) => string
+  readonly insideEarth: string
+  readonly earthEdge: string
+  readonly singleLine: string
+  readonly allGround: string
+  readonly allUnderside: string
+  readonly ceiling: (angle: string) => string
+  readonly noneButUp: string
+  readonly everyLineFalls: string
+  readonly undersideOnly: string
+  /** The sentence for the pane showing the plane, beside the Earth's. */
+  readonly plane: (sentence: string) => string
+  /**
+   * Both worlds in parallel projection, where the Earth clause is the same
+   * whatever the camera is doing and the plane's answers it.
+   */
+  readonly bothInParallel: (earth: string, plane: string) => string
+  /**
+   * Both worlds in perspective, where the plane's claim about eye level is the
+   * one being made and the Earth's dip answers it.
+   */
+  readonly bothInPerspective: (earth: string, plane: string) => string
+}
+
+/** What the panel says that is worked out rather than written in the markup. */
+export interface PanelWords {
+  readonly eyeHeight: string
+  readonly frameHeight: string
+  readonly belowGround: (distance: string) => string
+  readonly atYourEye: string
+  readonly farther: (times: string) => string
+  readonly infinite: string
+  readonly off: string
+  readonly paused: string
+  readonly none: string
+  readonly visibility: (distance: string) => string
+  readonly minimize: string
+  readonly expand: string
+  readonly ofStops: (at: number, all: number) => string
+  readonly gravityOnEarth: string
+  readonly gravityNone: string
+  readonly gravityTurnsBack: (distance: string, rest: string) => string
+  readonly gravityCannotSink: string
+  readonly gravityThinnerThanPixel: string
+  readonly gravitySideBySide: string
+  readonly gravityUnlimitedTime: string
+  readonly skyFailed: string
+  readonly skyLoading: string
+  readonly skyDarkGround: string
+  /**
+   * What the panel reports of the frames it has just drawn. `fps` is nothing
+   * where nothing has moved, and `parts` nothing where the viewer is too far
+   * out for anything to live.
+   */
+  readonly performance: (size: string, fps: number | null, parts: string | null) => string
+}
+
+/** One stop of the tour, as its title and its paragraph. */
+export interface StopWords {
+  readonly t: string
+  readonly p: string
+}
+
+/** The labels written in the markup, which the page replaces where it opens. */
+export interface Ui {
+  readonly title: string
+  readonly canvas: string
+  readonly sphereOfView: string
+  readonly back: string
+  readonly next: string
+  readonly controls: string
+  readonly hide: string
+  readonly crosshair: string
+  readonly horizon: string
+  readonly squareLooks: string
+  readonly webglFailed: string
+  /** What the page says where the driver refused one of the shaders. */
+  readonly shaderRejected: (reason: string) => string
+  readonly ground: string
+  readonly plane: string
+  readonly split: string
+  readonly earth: string
+  readonly groundMark: string
+  readonly fieldOfView: string
+  readonly cameraDistance: string
+  readonly perspective: string
+  readonly parallel: string
+  readonly parallelViews: string
+  readonly isometric: string
+  readonly fromBelow: string
+  readonly top: string
+  readonly edgeOn: string
+  readonly fallingLight: string
+  readonly gravityOff: string
+  readonly oneGravity: string
+  readonly setOneGravity: string
+  readonly shiftColours: string
+  readonly air: string
+  readonly life: string
+  readonly traffic: string
+  readonly ships: string
+  readonly birds: string
+  readonly sea: string
+  readonly plants: string
+  readonly move: string
+  readonly trainHint: string
+  readonly sky: string
+  readonly stars: string
+  readonly planets: string
+  readonly galaxies: string
+  readonly names: string
+  readonly overlays: string
+  readonly eyeLine: string
+  readonly squareOutline: string
+  readonly sphereOverlay: string
+  readonly keysDrag: string
+  readonly keysMove: string
+  readonly keysFaster: string
+  readonly keysHeight: string
+  readonly creditsStars: string
+  readonly creditsGalaxies: string
+  readonly creditsRest: string
+  readonly language: string
+  readonly languageAuto: string
+  readonly languageEnglish: string
+  readonly languageVietnamese: string
+  /** What the overlay writes beside the eye-level line and over each pane. */
+  readonly eyeLevelTag: string
+  readonly planeTag: string
+  readonly earthTag: string
+  /** The note shown once the setup no longer matches any tour stop. */
+  readonly freeTitle: string
+  readonly freeText: string
+}
+
+/** Everything one language says. */
+export interface Say {
+  /** The BCP 47 tag this catalogue writes its numbers and its markup in. */
+  readonly tag: string
+  readonly ui: Ui
+  readonly unit: Units
+  readonly shape: Shapes
+  readonly readout: ReadoutWords
+  readonly horizon: HorizonWords
+  readonly panel: PanelWords
+  readonly name: Readonly<Record<NameKey, string>>
+  readonly state: Readonly<Record<StateKey, string>>
+  /** One entry per stop of the tour, in the order the tour visits them. */
+  readonly stops: readonly StopWords[]
+}

@@ -10,6 +10,7 @@
  * opacity. Zooming in brightens everything, as a spyglass does.
  */
 
+import type { Say } from '../i18n/say.ts'
 import { EARTH_RADIUS, LIGHT_YEAR, SCALE_HEIGHT } from '../constants.ts'
 import { dot3, type Vec3 } from '../math.ts'
 import type { View } from '../camera.ts'
@@ -87,6 +88,7 @@ const hidden = (view: View, ball: boolean, ox: number, oy: number): boolean => {
  */
 export const fill = (
   sprites: Sprites,
+  say: Say,
   state: Sandbox,
   view: View,
   sky: Sky,
@@ -270,11 +272,11 @@ export const fill = (
       const point = scale * Math.min(9, Math.max(1.3, 1.3 + (5.6 - m) * 0.62))
       const al = Math.min(1, Math.max(0.15, 0.34 + (6.2 - m) * 0.17))
       let rad = point
-      if (planet.name === 'Sun' && m < 2) {
+      if (planet.name === 'sun' && m < 2) {
         const glare = Math.max(disc * 3.5, scale * Math.min(26, Math.max(4, 12 - m * 0.55)))
         rad = Math.max(disc, 3 * scale * Math.min(1, glare / (20 * scale)))
         sprites.put(X / asp, Y, glare, KIND.sunWithGlare, air(0.12), rad / glare)
-      } else if (planet.name === 'Saturn' && disc > 1.6 * scale) {
+      } else if (planet.name === 'saturn' && disc > 1.6 * scale) {
         place(out, state, view, x + SATURN_POLE[0] * 1e9, y + SATURN_POLE[1] * 1e9, z + SATURN_POLE[2] * 1e9, g, 0)
         const u = out.x - X
         const w = out.y - Y
@@ -286,9 +288,9 @@ export const fill = (
         out.y = Y
         rad = disc * 2.4
         sprites.put(X / asp, Y, rad, KIND.saturn, air(2), w / l, -u / l, Math.abs(B), B > 0 ? -1 : 1)
-      } else if (disc > 1.6 * scale || (planet.name === 'Moon' && m < 0)) {
+      } else if (disc > 1.6 * scale || (planet.name === 'moon' && m < 0)) {
         rad = Math.max(disc, 3 * scale)
-        if (planet.name === 'Moon' && disc < 12 * scale) {
+        if (planet.name === 'moon' && disc < 12 * scale) {
           sprites.put(X / asp, Y, scale * 16, KIND.star, 0.22 * air(2))
         }
         const w: Vec3 = [SUN.at[0] - x, SUN.at[1] - y, SUN.at[2] - z]
@@ -297,7 +299,16 @@ export const fill = (
       } else {
         sprites.put(X / asp, Y, point, KIND.star, al * air(5))
       }
-      note(planet.name, m - 30, rad, x, y, z, true, planet.name === 'Sun' ? 1 : air(planet.name === 'Moon' ? 2 : 5))
+      note(
+        say.name[planet.name],
+        m - 30,
+        rad,
+        x,
+        y,
+        z,
+        true,
+        planet.name === 'sun' ? 1 : air(planet.name === 'moon' ? 2 : 5),
+      )
     }
   }
 

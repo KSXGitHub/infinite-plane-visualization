@@ -10,6 +10,8 @@
  * train is the last.
  */
 
+import type { StateKey } from '../i18n/say.ts'
+import { asLong, named, type Thing } from '../thing.ts'
 import { hash2 } from '../hash.ts'
 import type { Vec3 } from '../math.ts'
 
@@ -90,7 +92,7 @@ export interface Flight {
   /** Which bird mesh the flock is drawn from. */
   readonly k: string
   /** What the crosshair calls one of them. */
-  readonly n: string
+  readonly n: Thing
   readonly num: number
   readonly form: Formation
   /** Which way it flies, in degrees clockwise from north. */
@@ -111,7 +113,7 @@ export interface Flight {
 export const FLIGHTS: readonly Flight[] = [
   {
     k: 'goose',
-    n: 'Greylag goose',
+    n: named('goose'),
     num: 11,
     form: 'V',
     dir: 200,
@@ -122,12 +124,48 @@ export const FLIGHTS: readonly Flight[] = [
     hz: 4.3,
     amp: 0.5,
   },
-  { k: 'egret', n: 'Egret', num: 7, form: 'line', dir: 332, h: 34, v: 10, every: 61, s0: -40, hz: 2.6, amp: 0.62 },
-  { k: 'starling', n: 'Starling', num: 80, form: 'cloud', dir: 78, h: 55, v: 13, every: 83, s0: -260, hz: 9, amp: 0.6 },
-  { k: 'sparrow', n: 'Sparrow', num: 22, form: 'loose', dir: 24, h: 6, v: 10, every: 47, s0: 60, hz: 13, amp: 0.8 },
+  {
+    k: 'egret',
+    n: named('egret'),
+    num: 7,
+    form: 'line',
+    dir: 332,
+    h: 34,
+    v: 10,
+    every: 61,
+    s0: -40,
+    hz: 2.6,
+    amp: 0.62,
+  },
+  {
+    k: 'starling',
+    n: named('starling'),
+    num: 80,
+    form: 'cloud',
+    dir: 78,
+    h: 55,
+    v: 13,
+    every: 83,
+    s0: -260,
+    hz: 9,
+    amp: 0.6,
+  },
+  {
+    k: 'sparrow',
+    n: named('sparrow'),
+    num: 22,
+    form: 'loose',
+    dir: 24,
+    h: 6,
+    v: 10,
+    every: 47,
+    s0: 60,
+    hz: 13,
+    amp: 0.8,
+  },
   {
     k: 'eagle',
-    n: 'White-headed eagle',
+    n: named('eagle'),
     num: 1,
     form: 'one',
     dir: 285,
@@ -138,7 +176,7 @@ export const FLIGHTS: readonly Flight[] = [
     hz: 2.2,
     amp: 0.32,
   },
-  { k: 'gull', n: 'Gull', num: 1, form: 'one', dir: 150, h: 22, v: 9, every: 31, s0: 90, hz: 2.7, amp: 0.45 },
+  { k: 'gull', n: named('gull'), num: 1, form: 'one', dir: 150, h: 22, v: 9, every: 31, s0: 90, hz: 2.7, amp: 0.45 },
 ]
 
 export interface Airway {
@@ -150,7 +188,7 @@ export interface Airway {
   /** How far to the side of the airway's line the aircraft fly, in metres. */
   readonly off: number
   readonly s0: number
-  readonly n: string
+  readonly n: Thing
 }
 
 /**
@@ -161,15 +199,60 @@ export interface Airway {
  * follows.
  */
 export const AIR: readonly Airway[] = [
-  { k: 'jet', dir: 62, h: 11278, v: 240, every: 85, off: 2500, s0: -2000, n: 'Airliner at 37,000 ft (11,278 m)' },
-  { k: 'jet', dir: 248, h: 10973, v: 228, every: 120, off: -5200, s0: 9000, n: 'Airliner at 36,000 ft (10,973 m)' },
-  { k: 'jet', dir: 165, h: 10668, v: 235, every: 160, off: 9000, s0: 14000, n: 'Airliner at 35,000 ft (10,668 m)' },
-  { k: 'cessna', dir: 12, h: 1067, v: 55, every: 105, off: -330, s0: 300, n: 'Light aircraft at 3,500 ft (1,067 m)' },
-  { k: 'cessna', dir: 201, h: 1372, v: 58, every: 170, off: 700, s0: 2600, n: 'Light aircraft at 4,500 ft (1,372 m)' },
+  {
+    k: 'jet',
+    dir: 62,
+    h: 11278,
+    v: 240,
+    every: 85,
+    off: 2500,
+    s0: -2000,
+    n: { airliner: true, feet: 37000, metres: 11278 },
+  },
+  {
+    k: 'jet',
+    dir: 248,
+    h: 10973,
+    v: 228,
+    every: 120,
+    off: -5200,
+    s0: 9000,
+    n: { airliner: true, feet: 36000, metres: 10973 },
+  },
+  {
+    k: 'jet',
+    dir: 165,
+    h: 10668,
+    v: 235,
+    every: 160,
+    off: 9000,
+    s0: 14000,
+    n: { airliner: true, feet: 35000, metres: 10668 },
+  },
+  {
+    k: 'cessna',
+    dir: 12,
+    h: 1067,
+    v: 55,
+    every: 105,
+    off: -330,
+    s0: 300,
+    n: { airliner: false, feet: 3500, metres: 1067 },
+  },
+  {
+    k: 'cessna',
+    dir: 201,
+    h: 1372,
+    v: 58,
+    every: 170,
+    off: 700,
+    s0: 2600,
+    n: { airliner: false, feet: 4500, metres: 1372 },
+  },
 ]
 
 /** One kind of vessel on a shipping lane: mesh, name, size and length. */
-export type Vessel = readonly [mesh: string, name: string, scale: number, len: number]
+export type Vessel = readonly [mesh: string, name: Thing, scale: number, len: number]
 
 export interface Lane {
   /** How far offshore the lane runs, in metres. */
@@ -188,20 +271,20 @@ export const LINES: readonly Lane[] = [
     gap: 430,
     s0: 260,
     ks: [
-      ['fisher', 'Fishing boat', 1, 14],
-      ['sail', 'Sailing boat', 1, 11],
-      ['fisher', 'Fishing boat', 1.3, 18],
+      ['fisher', named('fishingBoat'), 1, 14],
+      ['sail', named('sailingBoat'), 1, 11],
+      ['fisher', named('fishingBoat'), 1.3, 18],
     ],
   },
-  { x: 950, v: 9.2, gap: 1500, s0: 420, ks: [['ferry', 'Ferry', 1, 72]] },
+  { x: 950, v: 9.2, gap: 1500, s0: 420, ks: [['ferry', named('ferry'), 1, 72]] },
   {
     x: 2150,
     v: -7.5,
     gap: 2700,
     s0: 1700,
     ks: [
-      ['ship', 'Container ship', 1, 120],
-      ['tanker', 'Tanker', 0.7, 168],
+      ['ship', named('containerShip'), 1, 120],
+      ['tanker', named('tanker'), 0.7, 168],
     ],
   },
   {
@@ -210,8 +293,8 @@ export const LINES: readonly Lane[] = [
     gap: 6000,
     s0: 2300,
     ks: [
-      ['boxship', 'Container ship, 300 m long', 1, 300],
-      ['tanker', 'Tanker, 240 m long', 1, 240],
+      ['boxship', asLong('containerShip', 300), 1, 300],
+      ['tanker', asLong('tanker', 240), 1, 240],
     ],
   },
 ]
@@ -239,7 +322,7 @@ export type Diver =
       readonly amp: number
       readonly fold: number
       readonly look: number
-      readonly st: string
+      readonly st: StateKey
       readonly hit?: Hit
       readonly fish?: boolean
       readonly pop?: number
@@ -340,7 +423,7 @@ export const diver = (i: number, T: number): Diver => {
       fish: caught && s < 2.3,
       pop: s,
       hit,
-      st: caught && s < 2.3 ? 'on the water with a fish' : 'on the water',
+      st: caught && s < 2.3 ? 'onWaterWithFish' : 'onWater',
     }
   }
   // Climbing back to the circle, along a curve that leaves the water heading

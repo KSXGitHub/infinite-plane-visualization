@@ -1,6 +1,7 @@
 import { ok, strictEqual } from 'node:assert/strict'
 import { describe, test } from 'node:test'
-import { FREE, go, STOPS, type Travel } from '../src/tour.ts'
+import { go, STOPS, type Travel } from '../src/tour.ts'
+import { EN } from '../src/i18n/en.ts'
 import { wrap } from '../src/math.ts'
 import { initial, type Sandbox } from '../src/state.ts'
 
@@ -24,21 +25,22 @@ const finish = (travel: Travel, from = 1000, step = 100): number => {
 
 describe('STOPS', () => {
   test('every stop has a title and words of its own', () => {
-    for (const [i, stop] of STOPS.entries()) {
-      ok(stop.t.length > 0, `stop ${i} has no title`)
-      ok(stop.p.length > 0, `stop ${i} has no words`)
+    strictEqual(EN.stops.length, STOPS.length)
+    for (const [i, said] of EN.stops.entries()) {
+      ok(said.t.length > 0, `stop ${i} has no title`)
+      ok(said.p.length > 0, `stop ${i} has no words`)
     }
   })
 
   /** The note is shown only while the setup matches a stop, so each must differ. */
   test('no two stops share a title', () => {
-    const titles = new Set(STOPS.map(stop => stop.t))
+    const titles = new Set(EN.stops.map(said => said.t))
     strictEqual(titles.size, STOPS.length)
   })
 
   test('the note shown off the tour says how to return to it', () => {
-    ok(FREE.p.includes('Next'))
-    ok(FREE.p.includes('Back'))
+    ok(EN.ui.freeText.includes('Next'))
+    ok(EN.ui.freeText.includes('Back'))
   })
 })
 

@@ -1,4 +1,6 @@
 import { match, ok, strictEqual } from 'node:assert/strict'
+import { EARTH_RADIUS } from '../src/constants.ts'
+import { EN } from '../src/i18n/en.ts'
 import { describe as group, test } from 'node:test'
 import { view } from '../src/camera.ts'
 import type { Frame, Vec3 } from '../src/math.ts'
@@ -13,6 +15,7 @@ const sandbox = (fields: Partial<Sandbox>): Sandbox => Object.assign(initial(), 
 const scene = (state: Sandbox, fields: Partial<Scene> = {}): Scene =>
   Object.assign(
     {
+      say: EN,
       state,
       view: view(state),
       aim: null,
@@ -240,4 +243,19 @@ group('what the sky reported', () => {
     ok(r.aimed.startsWith('Vega, '), r.aimed)
     match(r.aimed, /light-years away, 30° above eye level/)
   })
+})
+
+/**
+ * Dropping far enough puts the viewer past the Earth's far side, where the
+ * ball is overhead and its horizon lies above eye level.
+ */
+test('reports the Earth horizon above eye level from beyond the far side', () => {
+  const r = describe(scene(sandbox({ b: 0, h: -3 * EARTH_RADIUS, pitch: 0, world: 1 })))
+  ok(r.horizon.includes('above eye level'), r.horizon)
+})
+
+/** From under the ground the crosshair says which side of it is in view. */
+test('names the underside of the ground from below it', () => {
+  const r = describe(scene(sandbox({ b: 0, h: -6, yaw: 0, pitch: 7 })))
+  ok(r.aimed.startsWith('Underside of the ground,'), r.aimed)
 })

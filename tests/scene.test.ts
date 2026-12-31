@@ -1,4 +1,6 @@
 import { ok, strictEqual } from 'node:assert/strict'
+import { EN } from '../src/i18n/en.ts'
+import { thingName } from '../src/thing.ts'
 import { describe, test } from 'node:test'
 import { type Camera, DOT, INSTANCE, Scene } from '../src/life/scene.ts'
 import { initial, type Sandbox } from '../src/state.ts'
@@ -137,7 +139,8 @@ describe('Scene', () => {
     const scene = new Scene()
     scene.fill(5, camera(), shown())
     ok(scene.items.length > 0, 'nothing was named')
-    for (const [name, , , , r] of scene.items) {
+    for (const [thing, , , , r] of scene.items) {
+      const name = thingName(EN, thing)
       ok(name.length > 0, 'something was named with nothing')
       ok(r > 0, `${name} has a radius of ${r}`)
     }
@@ -150,7 +153,7 @@ describe('Scene', () => {
   test('names the whole length of a train', () => {
     const scene = new Scene()
     scene.fill(0, camera({ x: -6, z: 0 }), shown({ traffic: 1 }))
-    const trains = scene.items.filter(([name]) => name === 'Train')
+    const trains = scene.items.filter(([thing]) => thingName(EN, thing) === EN.name.train)
     ok(trains.length > 1, `the train answers at ${trains.length} places`)
   })
 
@@ -158,9 +161,9 @@ describe('Scene', () => {
   test('names a road vehicle for what it is', () => {
     const scene = new Scene()
     scene.fill(0, camera({ x: 40, z: 0 }), shown({ traffic: 1 }))
-    const names = new Set(scene.items.map(([name]) => name))
+    const names = new Set(scene.items.map(([thing]) => thingName(EN, thing)))
     ok(
-      ['Car', 'Delivery truck', 'Bus'].some(name => names.has(name)),
+      [EN.name.car, EN.name.truck, EN.name.bus].some(name => names.has(name)),
       [...names].join(),
     )
   })

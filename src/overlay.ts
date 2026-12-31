@@ -9,6 +9,7 @@
 
 import { dist } from './words.ts'
 import type { View } from './camera.ts'
+import type { Say } from './i18n/say.ts'
 import { project } from './projection.ts'
 import type { Frame } from './math.ts'
 import type { Sandbox } from './state.ts'
@@ -92,6 +93,7 @@ export const tag = (cx: Pen, s: string, x: number, y: number, align: 'left' | 'c
  */
 export const drawOverlay = (
   cx: Pen,
+  say: Say,
   state: Sandbox,
   view: View,
   W: number,
@@ -133,7 +135,7 @@ export const drawOverlay = (
         cx.setLineDash([])
         const ly = y - 15
         if (!(ly < cardB + 12 && x0 + w - 90 < cardR)) {
-          tag(cx, 'Eye level', x0 + w - 10, ly, 'right')
+          tag(cx, say.ui.eyeLevelTag, x0 + w - 10, ly, 'right')
         }
       }
     }
@@ -188,7 +190,7 @@ export const drawOverlay = (
     if (state.world === 2) {
       // The sphere of view sits over the right pane, so its label moves up.
       const lift = state.ball && !ball && w < 460 ? 205 : 22
-      tag(cx, ball ? 'Earth' : 'Infinite plane', x0 + w / 2, low - lift, 'center')
+      tag(cx, ball ? say.ui.earthTag : say.ui.planeTag, x0 + w / 2, low - lift, 'center')
     }
     cx.restore()
   }
@@ -208,6 +210,7 @@ export const drawOverlay = (
  */
 export const drawNames = (
   cx: Pen,
+  say: Say,
   state: Sandbox,
   list: readonly Label[],
   x0: number,
@@ -232,11 +235,11 @@ export const drawNames = (
     }
     const X0 = x0 + w / 2 + l.X
     const Y0 = H / 2 - l.Y
-    const away = dist(Math.hypot(l.x - state.x, l.y - (state.b ? 0 : state.h), l.z - state.z)).replace(
-      ' light-years',
-      ' ly',
+    const away = dist(say, Math.hypot(l.x - state.x, l.y - (state.b ? 0 : state.h), l.z - state.z)).replace(
+      say.unit.lightYear,
+      say.unit.lightYearShort,
     )
-    const t = `${l.name}, ${away}`
+    const t = say.readout.skyName(l.name, away)
     const width = cx.measureText(t).width
     const at = (
       [

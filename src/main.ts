@@ -6,8 +6,9 @@
  * movement.
  */
 
+import { type Lang, resolve } from './i18n/index.ts'
 import { App } from './app.ts'
-import { findPanel, refresh } from './panel.ts'
+import { findPanel, refresh, speak } from './panel.ts'
 import { Renderer } from './renderer.ts'
 import { initial } from './state.ts'
 import { STOPS } from './tour.ts'
@@ -32,6 +33,7 @@ const canvasById = (doc: Document, id: string): HTMLCanvasElement => {
 }
 
 const boot = (doc: Document): void => {
+  const lang: Lang = 'auto'
   if (window.innerWidth <= NARROW) {
     doc.body.classList.add('shut')
   }
@@ -43,20 +45,29 @@ const boot = (doc: Document): void => {
   const panel = findPanel(doc)
   const canvas = canvasById(doc, 'gl')
   const overlay = canvasById(doc, 'ov')
+  const say = resolve(lang, navigator.languages)
+  speak(doc, say)
   const made = Renderer.create({ canvas, ballBox: need(doc, 'ball') })
   if ('why' in made) {
-    need(doc, 'failt').textContent = made.why
+    if (made.why !== null) {
+      need(doc, 'failt').textContent = say.ui.shaderRejected(made.why)
+    }
     need(doc, 'fail').hidden = false
-    refresh(panel, state, { skyFailed: false, skyLoading: false, dragging: false })
+    refresh(panel, say, state, { skyFailed: false, skyLoading: false, dragging: false, lang })
     return
   }
-  new App(state, 0, {
-    canvas,
-    overlay,
-    stick: need(doc, 'stick'),
-    panel,
-    renderer: made,
-  }).start()
+  new App(
+    state,
+    0,
+    {
+      canvas,
+      overlay,
+      stick: need(doc, 'stick'),
+      panel,
+      renderer: made,
+    },
+    lang,
+  ).start()
 }
 
 boot(document)

@@ -7,6 +7,7 @@
  */
 
 import { EARTH_RADIUS, RADIANS } from './constants.ts'
+import type { NameKey, Say } from './i18n/say.ts'
 import type { Frame, Vec3 } from './math.ts'
 import type { View } from './camera.ts'
 import { L } from './camera.ts'
@@ -19,6 +20,7 @@ import type { Fixture } from './world.ts'
 
 /** One living thing, as the crosshair sees it. */
 export interface Item {
+  /** What it is called, already in the language the page is speaking. */
   readonly name: string
   readonly at: Vec3
   /** How large it is, in metres, which decides how near the crosshair must be. */
@@ -26,6 +28,7 @@ export interface Item {
 }
 
 export interface Scene {
+  readonly say: Say
   readonly state: Sandbox
   readonly view: View
   /** What the sky reported, if the crosshair is on a body. */
@@ -50,30 +53,33 @@ export interface Readout {
 }
 
 /** The things the crosshair reports by name rather than by what is nearest. */
-const FIXTURE_NAMES = new Set(['person', 'ship', 'pole', 'tower'])
+const FIXTURE_NAMES = new Set<NameKey>(['person', 'ship', 'pole', 'tower'])
 
 /** The fixtures a living thing in front of them does not hide. */
-const SOLID = new Set(['person', 'pole', 'tower'])
+const SOLID = new Set<NameKey>(['person', 'pole', 'tower'])
 
 /** Below this the shift is reported as true colour rather than as a ratio. */
 const TRUE_COLOUR = 5e-4
 
-/** How much the light of a thing is shifted, said in words. */
-const hue = (state: Sandbox, g: number, k: number): string => {
+/**
+ * How much the light of a thing is shifted, said in words, or nothing where
+ * there is no shift to report.
+ */
+const hue = (say: Say, state: Sandbox, g: number, k: number): string | null => {
   if (!g || !state.shift) {
-    return ''
+    return null
   }
   if (Math.abs(k - 1) < TRUE_COLOUR) {
-    return ', true colour'
+    return say.readout.trueColour
   }
   const n = k > 1 ? k : 1 / k
   const [a, b] = n.toExponential(1).split('e')
-  const size = n < 1.1 ? sig(n, 4) : n < 1e4 ? sig(n) : `${+a} × 10${sup(+b)}`
-  return `, light ${size}× ${k > 1 ? 'bluer' : 'redder'}`
+  const size = n < 1.1 ? sig(say, n, 4) : n < 1e4 ? sig(say, n) : `${sig(say, +a)} × 10${sup(+b)}`
+  return k > 1 ? say.readout.bluer(size) : say.readout.redder(size)
 }
 
 export const describe = (scene: Scene): Readout => {
-  const { state, view, items, fixtures, corners, asp, height } = scene
+  const { say, state, view, items, fixtures, corners, asp, height } = scene
   const ball = state.world === 1
   const k = pick(state, view, ball, fixtures)
   const par = state.b === 1
@@ -81,8 +87,17 @@ export const describe = (scene: Scene): Readout => {
   const h = view.eye[1]
   const low = h < 0
   const el =
-    state.pitch === 0 ? 'at eye level' : `${deg(state.pitch)}${state.pitch < 0 ? ' below' : ' above'} eye level`
-  const look = state.pitch === 0 ? 'looking level' : `looking ${deg(state.pitch)}${state.pitch < 0 ? ' down' : ' up'}`
+    state.pitch === 0
+      ? say.readout.atEyeLevel
+      : state.pitch < 0
+        ? say.readout.belowEyeLevel(deg(say, state.pitch))
+        : say.readout.aboveEyeLevel(deg(say, state.pitch))
+  const look =
+    state.pitch === 0
+      ? say.readout.lookingLevel
+      : state.pitch < 0
+        ? say.readout.lookingDown(deg(say, state.pitch))
+        : say.readout.lookingUp(deg(say, state.pitch))
 
   // What is alive in front of the crosshair, which hides whatever is behind it.
   let near: { name: string; d: number; s: number } | null = null
@@ -111,55 +126,73 @@ export const describe = (scene: Scene): Readout => {
   }
   const thing = k.what !== null && FIXTURE_NAMES.has(k.what)
 
+  /** One sentence: what it is, then each thing worth saying about it. */
+  const sentence = (name: string, parts: readonly (string | null)[]): string =>
+    say.readout.thing(
+      name,
+      parts.filter(part => part !== null),
+    )
+
   const aimed =
     near && !thing
-      ? `${near.name}${par ? '' : `, ${dist(near.d)} away`}, ${par ? look : el}${hue(state, g, near.s)}`
+      ? sentence(near.name, [
+          par ? null : say.readout.away(dist(say, near.d)),
+          par ? look : el,
+          hue(say, state, g, near.s),
+        ])
       : aim && !thing
-        ? `${aim.name}, ${dist(aim.d)}${par ? ' from here' : ' away'}, ${par ? look : el}${hue(state, g, aim.s)}`
+        ? sentence(aim.name, [
+            par ? say.readout.fromHere(dist(say, aim.d)) : say.readout.away(dist(say, aim.d)),
+            par ? look : el,
+            hue(say, state, g, aim.s),
+          ])
         : par && state.pitch === 0 && (!g || state.Fy === 0)
-          ? 'Looking along the plane, edge-on'
-          : `${
-              k.what
-                ? `${k.what[0].toUpperCase()}${k.what.slice(1)}${par && !g ? '' : `, ${dist(k.t)} away`}`
-                : g
-                  ? low
-                    ? 'Nothing: light from there falls away'
-                    : 'Nothing: this sight line stays underground'
-                  : 'Sky'
-            }, ${par ? look : el}${k.what ? hue(state, g, k.s) : ''}`
+          ? say.readout.edgeOn
+          : k.what !== null
+            ? sentence(k.under ? say.readout.underside(say.name[k.what]) : say.name[k.what], [
+                par && !g ? null : say.readout.away(dist(say, k.t)),
+                par ? look : el,
+                hue(say, state, g, k.s),
+              ])
+            : sentence(g ? (low ? say.readout.fallsAway : say.readout.staysUnderground) : say.readout.sky, [
+                par ? look : el,
+              ])
 
   const rr = Math.abs(EARTH_RADIUS + h)
   const dip = rr > EARTH_RADIUS ? Math.acos(EARTH_RADIUS / rr) : 0
   const earth =
     rr <= EARTH_RADIUS
-      ? 'Earth: none, you are inside the ball'
-      : `Earth: ${deg(dip / RADIANS)}${low ? ' above' : ' below'} eye level, ${dist(EARTH_RADIUS * dip)} away`
+      ? say.horizon.insideEarth
+      : say.horizon.earth(deg(say, dip / RADIANS), dist(say, EARTH_RADIUS * dip), low)
   const top = view.k ? -view.f[1] / (view.k * view.u[1] * view.half) : 9
-  const out = top > 1 ? ', above the frame' : top < -1 ? ', below the frame' : ''
+  const out = top > 1 ? say.horizon.aboveFrame : top < -1 ? say.horizon.belowFrame : ''
   const plane = g
     ? low
       ? state.b
-        ? 'None: every sight line that reaches the ground hits its underside'
-        : `The ceiling ends ${deg(Math.atan(Math.sqrt((-h / g) * (h / g + 2)) / (1 + h / g)) / RADIANS)} above eye level`
+        ? say.horizon.undersideOnly
+        : say.horizon.ceiling(deg(say, Math.atan(Math.sqrt((-h / g) * (h / g + 2)) / (1 + h / g)) / RADIANS))
       : state.b
-        ? 'None: every sight line falls to the ground'
-        : 'None: ground everywhere but straight up'
+        ? say.horizon.everyLineFalls
+        : say.horizon.noneButUp
     : par
       ? state.pitch === 0
-        ? 'None: the plane is a single line'
+        ? say.horizon.singleLine
         : state.pitch < 0
-          ? 'None: every sight line hits the ground'
-          : 'None: every sight line hits the underside'
-      : `${state.world === 2 ? 'At eye level' : 'Exactly at eye level'}${out}${low ? ', with the ground above it' : ''}`
-  const lower = `${plane[0].toLowerCase()}${plane.slice(1)}`
+          ? say.horizon.allGround
+          : say.horizon.allUnderside
+      : `${state.world === 2 ? say.horizon.atEyeLevelShort : say.horizon.atEyeLevel}${out}${
+          low ? say.horizon.groundAbove : ''
+        }`
   const horizon =
     par && state.world
-      ? `Earth: the edge of the ball${ball ? '' : `. Plane: ${lower}`}`
+      ? ball
+        ? say.horizon.earthEdge
+        : say.horizon.bothInParallel(say.horizon.earthEdge, say.horizon.plane(plane))
       : ball
         ? earth
         : state.world === 2
-          ? `Plane: ${lower}. ${earth}`
+          ? say.horizon.bothInPerspective(earth, say.horizon.plane(plane))
           : plane
 
-  return { aimed, horizon, square: shape(corners, asp, height) }
+  return { aimed, horizon, square: shape(say, corners, asp, height) }
 }

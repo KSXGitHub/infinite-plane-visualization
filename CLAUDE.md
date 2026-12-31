@@ -119,6 +119,7 @@ for, so a feature newer than it needs a fallback that is not merely an
 
 ```text
 src/          the page's TypeScript, one concern per file
+src/i18n/     the languages the page speaks
 src/shaders/  the GLSL, imported as text
 tools/        the commands the justfile and the git hooks run
 tools/lib/    what those commands are built from
@@ -128,6 +129,28 @@ tests/        the unit tests
 A module says in its first doc comment what it is for. Where two modules want
 the same helper, the helper moves into a module of its own rather than being
 written twice or exported sideways.
+
+### The page says nothing in its own words
+
+Every word a reader sees comes from a catalogue in `src/i18n/`, one file per
+language filling the `Say` interface. Nothing outside those files writes a
+word of English: the modules carry keys, and the catalogue turns a key into
+the sentence.
+
+So a sentence that carries a value is a function of its parts rather than a
+template with a hole in it, because where a value falls in a sentence differs
+between languages. A function that joins a fragment of one language to a value
+formatted by another is the fault this shape exists to stop, and a number goes
+through `toLocaleString` with the catalogue's own tag.
+
+The markup names its keys in `data-say` and `data-say-attr`, and the English
+written beside each key is what a reader sees before any catalogue is applied.
+Where a run of text sits beside something the markup keeps, such as a key cap
+or a link, that run is its own element with its own key.
+
+Adding a word means adding it to `Say` and to every catalogue, which the types
+require. Adding a language means one more file and one more entry in
+`src/i18n/index.ts`.
 
 ### Taking a string apart
 

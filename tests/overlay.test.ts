@@ -1,4 +1,5 @@
 import { ok, strictEqual } from 'node:assert/strict'
+import { EN } from '../src/i18n/en.ts'
 import { describe, test } from 'node:test'
 import { view } from '../src/camera.ts'
 import { type Chrome, drawNames, drawOverlay, type Pen, tag } from '../src/overlay.ts'
@@ -115,7 +116,7 @@ const CHROME: Chrome = { readHeight: 60, card: [0, 0, 0, 0] }
 /** Draw the overlay over a 1,400 by 875 canvas. */
 const draw = (state: Sandbox, chrome: Chrome = CHROME): { pen: Recorder; corners: ReturnType<typeof drawOverlay> } => {
   const pen = new Recorder()
-  const corners = drawOverlay(pen, state, view(state), 1400, 875, 2, chrome)
+  const corners = drawOverlay(pen, EN, state, view(state), 1400, 875, 2, chrome)
   return { pen, corners }
 }
 
@@ -270,7 +271,7 @@ describe('drawOverlay', () => {
 describe('drawNames', () => {
   test('writes each name with how far away it is', () => {
     const pen = new Recorder()
-    drawNames(pen, sandbox({ b: 0, h: 1.7 }), [label('Vega', 0)], 0, 1400, 875, 815, [0, 0, 0, 0])
+    drawNames(pen, EN, sandbox({ b: 0, h: 1.7 }), [label('Vega', 0)], 0, 1400, 875, 815, [0, 0, 0, 0])
     strictEqual(pen.written.length, 1)
     strictEqual(pen.written[0], 'Vega, 1 ly')
   })
@@ -278,14 +279,24 @@ describe('drawNames', () => {
   /** A name is outlined before it is filled, so it reads over a bright sky. */
   test('outlines each name before filling it', () => {
     const pen = new Recorder()
-    drawNames(pen, sandbox(), [label('Vega', 0)], 0, 1400, 875, 815, [0, 0, 0, 0])
+    drawNames(pen, EN, sandbox(), [label('Vega', 0)], 0, 1400, 875, 815, [0, 0, 0, 0])
     strictEqual(pen.of('strokeText').length, 1)
   })
 
   /** The brightest are drawn first, so the faint ones give way to them. */
   test('draws the brightest names first', () => {
     const pen = new Recorder()
-    drawNames(pen, sandbox(), [label('faint', 5, 300, 0), label('bright', -1, 100, 0)], 0, 1400, 875, 815, [0, 0, 0, 0])
+    drawNames(
+      pen,
+      EN,
+      sandbox(),
+      [label('faint', 5, 300, 0), label('bright', -1, 100, 0)],
+      0,
+      1400,
+      875,
+      815,
+      [0, 0, 0, 0],
+    )
     strictEqual(pen.written[0], 'bright, 1 ly')
   })
 
@@ -293,7 +304,7 @@ describe('drawNames', () => {
   test('drops a name that overlaps one already drawn', () => {
     const pen = new Recorder()
     const crowd = Array.from({ length: 8 }, (_, i) => label(`star ${i}`, i, 100, 50))
-    drawNames(pen, sandbox(), crowd, 0, 1400, 875, 815, [0, 0, 0, 0])
+    drawNames(pen, EN, sandbox(), crowd, 0, 1400, 875, 815, [0, 0, 0, 0])
     ok(pen.written.length < crowd.length, `all ${crowd.length} names were drawn`)
     ok(pen.written.length > 0, 'no name was drawn')
   })
@@ -304,21 +315,21 @@ describe('drawNames', () => {
     const many = Array.from({ length: 200 }, (_, i) =>
       label(`star ${i}`, i, (i % 20) * 60 - 600, Math.trunc(i / 20) * 40 - 300),
     )
-    drawNames(pen, sandbox(), many, 0, 1400, 875, 815, [0, 0, 0, 0])
+    drawNames(pen, EN, sandbox(), many, 0, 1400, 875, 815, [0, 0, 0, 0])
     strictEqual(pen.written.length, 26)
   })
 
   /** A name is never drawn over the tour card. */
   test('drops a name the tour card covers', () => {
     const pen = new Recorder()
-    drawNames(pen, sandbox(), [label('Vega', 0)], 0, 1400, 875, 815, [700, 350, 400, 200])
+    drawNames(pen, EN, sandbox(), [label('Vega', 0)], 0, 1400, 875, 815, [700, 350, 400, 200])
     strictEqual(pen.written.length, 0)
   })
 
   /** A name is tried in four places around its body before being dropped. */
   test('moves a name beside its body to clear what is already there', () => {
     const pen = new Recorder()
-    drawNames(pen, sandbox(), [label('Vega', 0), label('Altair', 1, 110, 50)], 0, 1400, 875, 815, [0, 0, 0, 0])
+    drawNames(pen, EN, sandbox(), [label('Vega', 0), label('Altair', 1, 110, 50)], 0, 1400, 875, 815, [0, 0, 0, 0])
     strictEqual(pen.written.length, 2)
     const places = pen.of('fillText').map(([, x, y]) => `${String(x)},${String(y)}`)
     strictEqual(new Set(places).size, 2)
@@ -327,14 +338,14 @@ describe('drawNames', () => {
   /** A name past the bottom of the pane would sit under the readout. */
   test('drops a name below the end of the pane', () => {
     const pen = new Recorder()
-    drawNames(pen, sandbox(), [label('Vega', 0, 0, -430)], 0, 1400, 875, 815, [0, 0, 0, 0])
+    drawNames(pen, EN, sandbox(), [label('Vega', 0, 0, -430)], 0, 1400, 875, 815, [0, 0, 0, 0])
     strictEqual(pen.written.length, 0)
   })
 
   /** A light-year is abbreviated in a name, where room is short. */
   test('abbreviates light-years in a name', () => {
     const pen = new Recorder()
-    drawNames(pen, sandbox(), [label('Vega', 0)], 0, 1400, 875, 815, [0, 0, 0, 0])
+    drawNames(pen, EN, sandbox(), [label('Vega', 0)], 0, 1400, 875, 815, [0, 0, 0, 0])
     ok(pen.written[0].endsWith(' ly'), pen.written[0])
   })
 })

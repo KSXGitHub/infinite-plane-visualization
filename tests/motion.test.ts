@@ -1,4 +1,6 @@
 import { deepStrictEqual, ok, strictEqual } from 'node:assert/strict'
+import { EN } from '../src/i18n/en.ts'
+import { thingName } from '../src/thing.ts'
 import { describe, test } from 'node:test'
 import { AIR, along, auto, CELL, diver, FLIGHTS, LANES, LINES, SCHOOL, TRAIN } from '../src/life/motion.ts'
 
@@ -188,7 +190,7 @@ describe('the routes the life follows', () => {
   test('every flock has a mesh and a formation', () => {
     for (const [i, flight] of FLIGHTS.entries()) {
       ok(flight.k.length > 0, `flock ${i} has no mesh`)
-      ok(flight.n.length > 0, `flock ${i} has no name`)
+      ok(thingName(EN, flight.n).length > 0, `flock ${i} has no name`)
       ok(flight.num > 0, `flock ${i} is empty`)
     }
   })
@@ -196,7 +198,7 @@ describe('the routes the life follows', () => {
   test('every airway has a height and a heading', () => {
     for (const [i, way] of AIR.entries()) {
       ok(way.h > 0, `airway ${i} is at ${way.h} m`)
-      ok(way.k.length > 0 && way.n.length > 0, `airway ${i} has no aircraft`)
+      ok(way.k.length > 0 && thingName(EN, way.n).length > 0, `airway ${i} has no aircraft`)
     }
   })
 
@@ -204,7 +206,7 @@ describe('the routes the life follows', () => {
     for (const [i, lane] of LINES.entries()) {
       ok(lane.ks.length > 0, `lane ${i} is empty`)
       for (const [mesh, name, scale, len] of lane.ks) {
-        ok(mesh.length > 0 && name.length > 0, `lane ${i} has a nameless vessel`)
+        ok(mesh.length > 0 && thingName(EN, name).length > 0, `lane ${i} has a nameless vessel`)
         ok(scale > 0 && len > 0, `lane ${i} has a vessel of no size`)
       }
     }
