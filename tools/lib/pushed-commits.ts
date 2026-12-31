@@ -17,7 +17,8 @@ import { CHECKS } from './commit-checks.ts'
 import { fromStored } from './commit-message.ts'
 import { gitOutput, gitSucceeds } from './git.ts'
 
-const ZERO = '0'
+/** Anchored and total, which is what a regular expression is right for. */
+const ALL_ZERO = /^0+$/
 const NEW_BRANCH_LIMIT = 200
 
 /** One commit a push would send that a check rejects. */
@@ -38,7 +39,7 @@ export function updates(lines: readonly string[]): [local: string, remote: strin
   for (const line of lines) {
     const fields = line.split(/\s+/).filter(field => field !== '')
     if (fields.length >= 4) {
-      found.push([fields[1]!, fields[3]!])
+      found.push([fields[1], fields[3]])
     }
   }
   return found
@@ -51,7 +52,7 @@ export function updates(lines: readonly string[]): [local: string, remote: strin
  * deletion, and on the remote side a branch the remote has never seen.
  */
 export function isAbsent(sha: string): boolean {
-  return sha === '' || [...sha].every(character => character === ZERO)
+  return sha === '' || ALL_ZERO.test(sha)
 }
 
 /**

@@ -18,7 +18,7 @@ export type Taken = readonly [taken: string, rest: string] | null
 /** Take the longest non-empty prefix whose every character is in `allowed`. */
 export function takeWhile(text: string, allowed: ReadonlySet<string>): Taken {
   let index = 0
-  while (index < text.length && allowed.has(text[index]!)) {
+  while (index < text.length && allowed.has(text[index])) {
     index += 1
   }
   return index > 0 ? [text.slice(0, index), text.slice(index)] : null

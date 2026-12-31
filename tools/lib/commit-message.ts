@@ -21,8 +21,8 @@ const SCISSORS = '>8'
  * lines read as part of the message. Anything other than a single character,
  * which includes the unset case and `auto`, falls back to `#`.
  */
-export function commentChar(): string {
-  const result = spawnSync('git', ['config', '--get', 'core.commentChar'], { encoding: 'utf8' })
+export function commentChar(cwd?: string): string {
+  const result = spawnSync('git', ['config', '--get', 'core.commentChar'], { cwd, encoding: 'utf8' })
   const configured = result.status === 0 ? result.stdout.trim() : ''
   return configured.length === 1 ? configured : DEFAULT_COMMENT_CHAR
 }
@@ -60,9 +60,14 @@ export class CommitMessage {
   }
 }
 
-/** Read a message file, dropping what `git commit` added to it. */
-export function fromFile(path: string): CommitMessage {
-  const marker = commentChar()
+/**
+ * Read a message file, dropping what `git commit` added to it.
+ *
+ * The comment character is read from the repository the hook is running in
+ * unless the caller names one, which is what lets a test ask for a message
+ * written under a character the running checkout has not configured.
+ */
+export function fromFile(path: string, marker: string = commentChar()): CommitMessage {
   const lines: string[] = []
   for (const line of readFileSync(path, 'utf8').split('\n')) {
     if (line.startsWith(marker)) {

@@ -63,11 +63,11 @@ export function takeCodeSpan(text: string): Taken {
  * `@scope/pkg`.
  */
 export function takeHandle(text: string): Taken {
-  if (text.length === 0 || !HANDLE_START.has(text[0]!)) {
-    return null
-  }
   const first = takeWhile(text, HANDLE_REST)
-  if (first === null) {
+  // `HANDLE_REST` holds the hyphen because a handle may carry one, and
+  // `HANDLE_START` does not because a handle may not open with one, so the
+  // first character is judged against the narrower set.
+  if (first === null || !HANDLE_START.has(text[0])) {
     return null
   }
   const [name, rest] = first
@@ -98,7 +98,7 @@ export function bareIssueReferences(text: string): string[] {
       const taken = takeWhile(rest.slice(1), DIGITS)
       if (taken !== null) {
         const [number, after] = taken
-        if (after.length === 0 || !WORD.has(after[0]!)) {
+        if (after.length === 0 || !WORD.has(after[0])) {
           found.push(`#${number}`)
           previous = number[number.length - 1]!
           rest = after

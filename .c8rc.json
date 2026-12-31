@@ -1,0 +1,7 @@
+{
+  "all": true,
+  "src": ["src", "tools"],
+  "exclude": ["src/**/*.d.ts", "tests/**", "**/node_modules/**"],
+  "reporter": ["text", "lcov", "html"],
+  "report-dir": "coverage"
+}

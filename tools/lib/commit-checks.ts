@@ -125,6 +125,10 @@ export const subjectLengthCheck: Check = message => {
     return null
   }
   const subject = message.subject
+  // Code points rather than UTF-16 units, because that is what GitHub counts
+  // and what an accented or non-Latin subject should be judged on. Splitting a
+  // grapheme cluster is the point here, not a fault.
+  // oxlint-disable-next-line typescript/no-misused-spread
   const length = [...subject].length
   if (length <= SUBJECT_LIMIT) {
     return null

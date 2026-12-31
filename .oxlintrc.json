@@ -1,0 +1,47 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "categories": {
+    "correctness": "deny",
+    "suspicious": "deny",
+    "perf": "deny"
+  },
+  "rules": {
+    "eslint/curly": ["error", "all"],
+    "eslint/eqeqeq": "error",
+    "eslint/no-fallthrough": "error",
+    "eslint/no-self-compare": "error",
+    "eslint/no-unreachable-loop": "error",
+    "eslint/array-callback-return": "error",
+    "eslint/radix": "error",
+    "eslint/no-loop-func": "error",
+    "eslint/no-template-curly-in-string": "error",
+
+    // `tsc` owns these, under `noUnusedLocals` and `noUnusedParameters`.
+    "eslint/no-unused-vars": "off",
+    "typescript/no-unused-vars": "off",
+
+    // A nested function here reuses an outer name for the same quantity, which
+    // is what keeps the two spellings of one value from drifting apart.
+    "eslint/no-shadow": "off",
+
+    // The scene's geometry is written in the vocabulary of the physics it
+    // draws, where a magnitude, a radius and a scale height are each a number
+    // whose meaning is in the formula around it rather than in a name.
+    "eslint/no-magic-numbers": "off",
+
+    // Each flags a shape this code uses on purpose: a loop over a typed array
+    // that an iterator would box, and a sort of an array built for that sort.
+    "unicorn/no-array-for-each": "off",
+    "unicorn/no-array-sort": "off"
+  },
+  "overrides": [
+    {
+      // `node:test` returns a promise from `describe` and from `test`, and
+      // nothing is meant to await it: the runner collects them itself.
+      "files": ["tests/**/*.ts"],
+      "rules": {
+        "typescript/no-floating-promises": "off"
+      }
+    }
+  ]
+}

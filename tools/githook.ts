@@ -19,13 +19,13 @@
  * never imported, which is why it holds its argument parsing and nothing else.
  */
 
-import { readFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { CHECKS } from './lib/commit-checks.ts'
 import { fromFile } from './lib/commit-message.ts'
 import { say } from './lib/console.ts'
 import { repositoryRoot } from './lib/layout.ts'
 import { failures } from './lib/pushed-commits.ts'
+import { readRefs } from './lib/refs.ts'
 
 const USAGE = `Usage: githook.ts [--repo <path>] <hook> [argument]
 
@@ -67,15 +67,6 @@ function prePushHook(repo: string, lines: readonly string[]): number {
   return 1
 }
 
-/** The refs git feeds `pre-push`, or nothing where the hook was run by hand. */
-function readStdin(): string[] {
-  try {
-    return readFileSync(0, 'utf8').split('\n')
-  } catch {
-    return []
-  }
-}
-
 function main(argv: readonly string[]): number {
   const { values, positionals } = parseArgs({
     args: [...argv],
@@ -92,7 +83,7 @@ function main(argv: readonly string[]): number {
     return commitMessageHook(messageFile)
   }
   if (hook === 'pre-push') {
-    return prePushHook(values.repo ?? repositoryRoot(), readStdin())
+    return prePushHook(values.repo ?? repositoryRoot(), readRefs())
   }
   say(USAGE)
   return 2

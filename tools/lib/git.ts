@@ -25,10 +25,15 @@ export function gitSucceeds(args: readonly string[], cwd?: string): boolean {
  * commit message needs those bytes; a caller reading one line strips them.
  */
 export function gitOutput(args: readonly string[], cwd?: string): string {
-  const process_ = spawnSync('git', args, { cwd, encoding: 'utf8' })
-  if (process_.status !== 0) {
-    const command = ['git', ...args].join(' ')
-    throw new GitError(`${command} exited ${process_.status}: ${(process_.stderr ?? '').trim()}`)
+  const finished = spawnSync('git', args, { cwd, encoding: 'utf8' })
+  const command = ['git', ...args].join(' ')
+  if (finished.error !== undefined) {
+    // git never ran, so it wrote no diagnostic: a directory that is not there
+    // and a git that is not installed both arrive here.
+    throw new GitError(`${command} could not be run: ${finished.error.message}`)
   }
-  return process_.stdout
+  if (finished.status !== 0) {
+    throw new GitError(`${command} exited ${finished.status}: ${finished.stderr.trim()}`)
+  }
+  return finished.stdout
 }
