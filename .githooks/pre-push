@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# git feeds the refs being pushed on standard input.
+set -euo pipefail
+root=$(git rev-parse --show-toplevel)
+exec node "$root/tools/githook.ts" --repo "$root" pre-push
