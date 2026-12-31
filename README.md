@@ -8,21 +8,21 @@ lets you walk around in the answer.
 
 Everything in it is a claim you can check by moving the camera:
 
-| Claim | Where to see it |
-|---|---|
-| An infinite plane has a horizon at eye level, at any height | Tour stops 1 and 2 |
-| On Earth the horizon drops as you climb, and ships sink behind it | Stops 2 and 3, side by side |
-| Parallel lines share one endpoint on the horizon | Stop 4 |
-| Haze blurs the horizon, but only visibly from a height | Stop 5 |
-| In uniform gravity light falls back, so the ground closes overhead | Stop 6 |
-| Perspective turns continuously into parallel projection | Stops 7 and 8 |
-| Seen edge-on in parallel projection, the plane is one line | Stop 9 |
-| From below, the ground is a ceiling and the horizon is still at eye level | Stop 10 |
-| Starlight falls too, so distant stars crowd overhead | Stop 11 |
-| Sizes and distances of real planets, stars and galaxies | Stop 12 |
-| Climbing light reddens, falling light turns bluer | Stop 13 |
-| There can be one train for every whole number | Stop 14 |
-| Living scenery follows the same light as the ground | Stop 15 |
+| Claim                                                                     | Where to see it             |
+|---------------------------------------------------------------------------|-----------------------------|
+| An infinite plane has a horizon at eye level, at any height               | Tour stops 1 and 2          |
+| On Earth the horizon drops as you climb, and ships sink behind it         | Stops 2 and 3, side by side |
+| Parallel lines share one endpoint on the horizon                          | Stop 4                      |
+| Haze blurs the horizon, but only visibly from a height                    | Stop 5                      |
+| In uniform gravity light falls back, so the ground closes overhead        | Stop 6                      |
+| Perspective turns continuously into parallel projection                   | Stops 7 and 8               |
+| Seen edge-on in parallel projection, the plane is one line                | Stop 9                      |
+| From below, the ground is a ceiling and the horizon is still at eye level | Stop 10                     |
+| Starlight falls too, so distant stars crowd overhead                      | Stop 11                     |
+| Sizes and distances of real planets, stars and galaxies                   | Stop 12                     |
+| Climbing light reddens, falling light turns bluer                         | Stop 13                     |
+| There can be one train for every whole number                             | Stop 14                     |
+| Living scenery follows the same light as the ground                       | Stop 15                     |
 
 Being correct matters more here than looking good. The ground is solved
 analytically for every pixel rather than marched, the grid stays exact from a
