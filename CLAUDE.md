@@ -111,9 +111,9 @@ the life shaders import, rather than a region cut out of one of them.
 
 ## The browser to target
 
-Firefox 136, with WebGL2 and no WebGPU. That is the owner's browser and the
-floor the site is built for, so a feature newer than it needs a fallback that
-is not merely an `@supports` branch.
+Firefox 136, with WebGL2 and no WebGPU. That is the floor the site is built
+for, so a feature newer than it needs a fallback that is not merely an
+`@supports` branch.
 
 ## Layout
 
