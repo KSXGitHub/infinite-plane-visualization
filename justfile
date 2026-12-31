@@ -2,7 +2,7 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 
 # What the formatter and the linter read. The markdown is left out so that the
 # hand-wrapped prose keeps its line breaks.
-sources := "tools tests rolldown.config.ts"
+sources := "src tools tests rolldown.config.ts"
 
 _default:
     @just --list
