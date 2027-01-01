@@ -1,6 +1,6 @@
 import { ok, strictEqual, throws } from 'node:assert/strict'
 import { describe, test } from 'node:test'
-import { boot } from '../src/boot.ts'
+import { boot, startsShut } from '../src/boot.ts'
 import { EN } from '../src/i18n/en.ts'
 import { findPanel } from '../src/panel.ts'
 import { fovTo } from '../src/scales.ts'
@@ -210,5 +210,37 @@ describe('a fragment changed on an open page', () => {
     window.dispatchEvent(new Event('hashchange'))
     strictEqual(loaded, 1)
     page.close()
+  })
+})
+
+/**
+ * Where the panel would cover the frame rather than stand beside it, which
+ * `src/index.html` lays out at the same two sizes.
+ */
+describe('startsShut', () => {
+  test('hides the panel on a screen as narrow as a phone standing up', () => {
+    strictEqual(startsShut(414, 897), true)
+  })
+
+  test('hides the panel on a screen as short as a phone on its side', () => {
+    strictEqual(startsShut(897, 414), true)
+  })
+
+  test('leaves the panel open on a screen with room for a column beside the frame', () => {
+    strictEqual(startsShut(1100, 700), false)
+  })
+
+  test('leaves the panel open on a tablet standing up', () => {
+    strictEqual(startsShut(820, 1180), false)
+  })
+
+  test('hides the panel at the widest narrow screen and not one pixel wider', () => {
+    strictEqual(startsShut(680, 1000), true)
+    strictEqual(startsShut(681, 1000), false)
+  })
+
+  test('hides the panel at the tallest short screen and not one pixel taller', () => {
+    strictEqual(startsShut(1000, 480), true)
+    strictEqual(startsShut(1000, 481), false)
   })
 })

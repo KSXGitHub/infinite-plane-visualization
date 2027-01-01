@@ -21,8 +21,21 @@ import { Renderer } from './renderer.ts'
 import { initial } from './state.ts'
 import { STOPS } from './tour.ts'
 
-/** Below this width in CSS pixels the panel starts hidden. */
+/** Below this width in CSS pixels the panel covers the frame. */
 const NARROW = 680
+
+/** Below this height in CSS pixels the panel covers the frame. */
+const SHORT = 480
+
+/**
+ * Whether a first visit opens with the panel hidden, which is wherever the
+ * panel would cover the frame rather than stand in a column beside it.
+ *
+ * `src/index.html` lays the panel out over the bottom of the frame at these
+ * same two sizes, so a window that opens the panel hidden is a window whose
+ * panel is a sheet.
+ */
+export const startsShut = (width: number, height: number): boolean => width <= NARROW || height <= SHORT
 
 const need = (doc: Document, id: string): HTMLElement => {
   const found = doc.getElementById(id)
@@ -55,10 +68,10 @@ export const boot = (doc: Document): void => {
   const lang: Lang = (shared?.groups.has('lang') ? shared.saved.lang : mine?.lang) ?? 'auto'
   const state = kept?.state ?? initial()
   if (!kept) {
-    // A narrow screen has no room for the panel beside the frame, so a first
-    // visit there opens with it shut. A kept sandbox says what the viewer
-    // chose after that, so it stands.
-    if (window.innerWidth <= NARROW) {
+    // A narrow or a short screen has no room for the panel beside the frame,
+    // so a first visit there opens with it shut. A kept sandbox says what the
+    // viewer chose after that, so it stands.
+    if (startsShut(window.innerWidth, window.innerHeight)) {
       state.shut = 1
     }
     Object.assign(state, STOPS[0].s)

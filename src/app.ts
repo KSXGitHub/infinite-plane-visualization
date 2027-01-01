@@ -166,6 +166,20 @@ export class App {
     this.travel = null
   }
 
+  /**
+   * Answer the frame coming out a different size, which a page turned on its
+   * side and a page whose font has just arrived both do.
+   *
+   * The readings wrap differently at another width, so the band they sit in
+   * is another height, and every control held by the top of that band has
+   * moved. The panel is what measures the band, so it is written again
+   * before the frame is drawn.
+   */
+  private relaid = (): void => {
+    this.refresh()
+    this.dirty()
+  }
+
   private zoom = (factor: number): void => {
     this.travel = null
     zoomBy(this.state, factor)
@@ -266,8 +280,8 @@ export class App {
     canvas.addEventListener('webglcontextlost', e => {
       e.preventDefault()
     })
-    new ResizeObserver(this.dirty).observe(canvas)
-    void canvas.ownerDocument.fonts?.ready.then(this.dirty)
+    new ResizeObserver(this.relaid).observe(canvas)
+    void canvas.ownerDocument.fonts?.ready.then(this.relaid)
     this.dirty()
     this.refresh()
   }
