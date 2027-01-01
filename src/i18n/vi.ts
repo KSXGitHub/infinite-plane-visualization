@@ -109,7 +109,7 @@ export const VI: Say = {
     gridLines: 'Đường kẻ',
     gridSquares: 'Ô vuông',
     gridBoth: 'Cả hai',
-    gridInk: 'Đậm nhạt',
+    gridInk: 'Độ đậm',
     gridPlain: 'Mặc định',
     setGridPlain: 'Đặt về độ đậm mà trang vẽ lưới',
     oneGravity: '1 g',
