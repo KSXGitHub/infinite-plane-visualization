@@ -77,6 +77,7 @@ export const VI: Say = {
     creditsGalaxies: 'và 6.382 thiên hà dựa trên',
     creditsRest:
       ', cả hai đều theo CC BY-SA 4.0. Vị trí các hành tinh tính cho ngày 30 tháng 12 năm 2026. Phần lớn khoảng cách tới thiên hà được ước lượng từ dịch chuyển đỏ, và các thiên hà được vẽ sáng hơn mức mắt thường nhìn thấy.',
+    source: 'Mã nguồn trên GitHub',
     language: 'Ngôn ngữ',
     languageAuto: 'Tự động',
     languageEnglish: 'English',

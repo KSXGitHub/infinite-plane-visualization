@@ -258,6 +258,8 @@ export interface Ui {
   readonly creditsStars: string
   readonly creditsGalaxies: string
   readonly creditsRest: string
+  /** What the link to the repository is called, for a reader who cannot see it. */
+  readonly source: string
   readonly language: string
   readonly languageAuto: string
   readonly languageEnglish: string

@@ -75,6 +75,7 @@ export const EN: Say = {
     creditsGalaxies: 'and 6,382 galaxies based on',
     creditsRest:
       ', both CC BY-SA 4.0. Planets as on 30 December 2026. Most galaxy distances are estimated from redshift, and galaxies are drawn brighter than the eye would see them.',
+    source: 'Source code on GitHub',
     language: 'Language',
     languageAuto: 'Auto',
     languageEnglish: 'English',
