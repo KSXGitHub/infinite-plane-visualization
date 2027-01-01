@@ -183,9 +183,10 @@ bool land(
 }
 
 // How much of a pixel falls between from and to, which is how a painted edge
-// is kept from jagging.
-float strip(float at, float pixel, float from, float to) {
-  return clamp((at - from) / pixel + 0.5, 0.0, 1.0) - clamp((at - to) / pixel + 0.5, 0.0, 1.0);
+// is kept from jagging. overPixel is one over the size of a pixel there, which
+// is the same for every edge one call to paint draws.
+float strip(float at, float overPixel, float from, float to) {
+  return clamp((at - from) * overPixel + 0.5, 0.0, 1.0) - clamp((at - to) * overPixel + 0.5, 0.0, 1.0);
 }
 
 // A box-filtered line at every integer.
@@ -218,7 +219,8 @@ float wave(float at, float pixel) {
 vec3 paint(vec2 ground, vec2 pixel, int origin) {
   vec2 world = ground + uWorldAt[origin];
   pixel = max(pixel, vec2(1e-5));
-  float sea = strip(world.x, pixel.x, 80.0, 1e37);
+  vec2 over = 1.0 / pixel;
+  float sea = strip(world.x, over.x, 80.0, 1e37);
   vec3 colour = mix(vec3(0.92, 0.48, 0.42), vec3(0.06, 0.42, 0.47), sea);
   vec3 ink = mix(vec3(1.0, 0.93, 0.87), vec3(0.62, 0.88, 0.86), sea);
 
@@ -281,36 +283,36 @@ vec3 paint(vec2 ground, vec2 pixel, int origin) {
   }
 
   // The beach, and the line of surf along it, which wanders with the swell.
-  colour = mix(colour, vec3(1.0, 0.86, 0.72), strip(world.x, pixel.x, 74.0, 80.0));
+  colour = mix(colour, vec3(1.0, 0.86, 0.72), strip(world.x, over.x, 74.0, 80.0));
   if (furthest(world) < 6e4 && widest < 30.0) {
     colour = mix(
       colour,
       vec3(0.93, 0.98, 0.98),
-      0.8 * strip(world.x, pixel.x, 80.0, 81.0 + 2.2 * valueNoise(vec2(world.y * 0.09, uClock * 0.22)) + 0.9 * sin(uClock * 0.55 + world.y * 0.021))
+      0.8 * strip(world.x, over.x, 80.0, 81.0 + 2.2 * valueNoise(vec2(world.y * 0.09, uClock * 0.22)) + 0.9 * sin(uClock * 0.55 + world.y * 0.021))
     );
   }
 
   if (uShow.y == 1) { // the coast road and the way to the dock
-    float apron = strip(world.x, pixel.x, 46.0, 74.0) * strip(world.y, pixel.y, 110.0, 174.0);
+    float apron = strip(world.x, over.x, 46.0, 74.0) * strip(world.y, over.y, 110.0, 174.0);
     colour = mix(colour, vec3(0.80, 0.74, 0.74), apron);
     colour = mix(
       colour,
       vec3(0.37, 0.32, 0.43),
-      max(strip(world.x, pixel.x, 35.8, 44.2), strip(world.x, pixel.x, 44.0, 72.0) * strip(world.y, pixel.y, 136.6, 143.4))
+      max(strip(world.x, over.x, 35.8, 44.2), strip(world.x, over.x, 44.0, 72.0) * strip(world.y, over.y, 136.6, 143.4))
     );
-    colour = mix(colour, vec3(0.96, 0.93, 0.90), max(strip(world.x, pixel.x, 36.1, 36.25), strip(world.x, pixel.x, 43.75, 43.9)));
-    colour = mix(colour, vec3(0.98, 0.86, 0.45), strip(world.x, pixel.x, 39.92, 40.08) * line((ground.y + uNorthPhase[origin]) / 8.4, pixel.y / 8.4, 0.45));
+    colour = mix(colour, vec3(0.96, 0.93, 0.90), max(strip(world.x, over.x, 36.1, 36.25), strip(world.x, over.x, 43.75, 43.9)));
+    colour = mix(colour, vec3(0.98, 0.86, 0.45), strip(world.x, over.x, 39.92, 40.08) * line((ground.y + uNorthPhase[origin]) / 8.4, pixel.y / 8.4, 0.45));
   }
 
   // The railway: its bed, its sleepers and its two rails.
-  colour = mix(colour, vec3(0.52, 0.32, 0.38), strip(world.x, pixel.x, -7.7, -4.3));
-  float bed = strip(world.x, pixel.x, -7.25, -4.75);
+  colour = mix(colour, vec3(0.52, 0.32, 0.38), strip(world.x, over.x, -7.7, -4.3));
+  float bed = strip(world.x, over.x, -7.25, -4.75);
   colour = mix(colour, vec3(0.31, 0.18, 0.27), bed * line((ground.y + uNorthPhase[origin]) / 0.7, pixel.y / 0.7, 0.36));
-  colour = mix(colour, vec3(0.97, 0.93, 0.93), max(strip(world.x, pixel.x, -6.79, -6.71), strip(world.x, pixel.x, -5.29, -5.21)));
+  colour = mix(colour, vec3(0.97, 0.93, 0.93), max(strip(world.x, over.x, -6.79, -6.71), strip(world.x, over.x, -5.29, -5.21)));
 
   // The painted square, and the inner square inside it.
-  float square = strip(world.x, pixel.x, -1.0, 9.0) * strip(world.y, pixel.y, 13.0, 23.0);
-  float inner = strip(world.x, pixel.x, 0.0, 8.0) * strip(world.y, pixel.y, 14.0, 22.0);
+  float square = strip(world.x, over.x, -1.0, 9.0) * strip(world.y, over.y, 13.0, 23.0);
+  float inner = strip(world.x, over.x, 0.0, 8.0) * strip(world.y, over.y, 14.0, 22.0);
   colour = mix(colour, vec3(1.0, 0.97, 0.93), square);
   colour = mix(colour, vec3(0.98, 0.80, 0.36), inner);
 
@@ -330,7 +332,7 @@ vec3 paint(vec2 ground, vec2 pixel, int origin) {
       colour = mix(
         colour,
         mix(vec3(0.74, 0.74, 0.80), vec3(0.88, 0.27, 0.25), 0.35),
-        strip(world.x, pixel.x, -7.45, -4.55) * line(trains, pixel.y / 900.0, 182.0 / 900.0)
+        strip(world.x, over.x, -7.45, -4.55) * line(trains, pixel.y / 900.0, 182.0 / 900.0)
       );
     }
     // The cars: one 70 m cell per lane, each holding at most one car, placed
@@ -352,14 +354,14 @@ vec3 paint(vec2 ground, vec2 pixel, int origin) {
       // rather than cars a pixel could fall between.
       float here = pixel.y > 70.0
         ? 0.72 * 4.4 / 70.0
-        : step(0.28, occupied) * strip(alongCell, pixel.y, at - 2.2, at + 2.2);
+        : step(0.28, occupied) * strip(alongCell, over.y, at - 2.2, at + 2.2);
       float paintwork = hash2(ivec2(which, seed + 40));
       colour = mix(
         colour,
         paintwork < 0.3
           ? vec3(0.88, 0.27, 0.25)
           : paintwork < 0.6 ? vec3(0.96, 0.95, 0.95) : vec3(0.24, 0.30, 0.52),
-        here * strip(world.x, pixel.x, lane == 0 ? 41.2 : 37.0, lane == 0 ? 43.0 : 38.8)
+        here * strip(world.x, over.x, lane == 0 ? 41.2 : 37.0, lane == 0 ? 43.0 : 38.8)
       );
     }
   }
