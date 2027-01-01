@@ -294,6 +294,8 @@ export class App {
     const shown = this.pace.shows(!this.pieces.canvas.ownerDocument.hidden)
     if (this.last && this.idle === 0 && shown) {
       this.pace.measure(t - this.last)
+    } else {
+      this.pace.skipped()
     }
     this.last = t
     if (this.travel) {

@@ -18,7 +18,17 @@ import type { Sandbox } from '../state.ts'
 import type { Fixture } from '../world.ts'
 import { C } from './mesh.ts'
 import { AIR, along, auto, CELL, type Diver, diver, FLIGHTS, LANES, LINES, SCHOOL, TRAIN } from './motion.ts'
-import { coconutCrabs, foragers, herd, PALM_STRAND, perchers, type Placed, shoreCrabs, WET_SAND } from './creatures.ts'
+import {
+  coconutCrabs,
+  elephants,
+  foragers,
+  herd,
+  PALM_STRAND,
+  perchers,
+  type Placed,
+  shoreCrabs,
+  WET_SAND,
+} from './creatures.ts'
 
 /** How many floats one instance takes. */
 export const INSTANCE = 16
@@ -221,6 +231,7 @@ export class Scene {
     if (show.plants) {
       this.onTheSand(T)
       this.grazing(T)
+      this.alongTheTreeLine(T)
     }
     if (show.sea) {
       this.school(T)
@@ -452,11 +463,19 @@ export class Scene {
    * Put one creature the placement worked out into the scene.
    *
    * Everything the placement answers with is turned the same way, so the one
-   * thing each kind has to say for itself is what it is called.
+   * thing each kind has to say for itself is what it is called. `lift` is how
+   * far up the animal the crosshair finds it, in the mesh's own size, which
+   * matters for one that stands taller than the reach it is given.
    */
-  private creature(placed: Placed, name: NameKey, reach: number, animate = 0): void {
+  private creature(placed: Placed, name: NameKey, reach: number, animate = 0, lift = 0): void {
     this.put(placed.mesh, placed.x, placed.y, placed.z, placed.size, placed.yaw, 0, 0, animate)
-    this.name(placed.doing === null ? named(name) : doing(name, placed.doing), placed.x, placed.y, placed.z, reach)
+    this.name(
+      placed.doing === null ? named(name) : doing(name, placed.doing),
+      placed.x,
+      placed.y + lift * placed.size,
+      placed.z,
+      reach,
+    )
   }
 
   /**
@@ -483,6 +502,29 @@ export class Scene {
   private grazing(T: number): void {
     for (const placed of herd(T, this.X, this.Z, 900)) {
       this.creature(placed, placed.mesh === 'stag' ? 'stag' : 'deer', 1.1)
+    }
+  }
+
+  /**
+   * The elephant families along the tree line, and the bulls that keep their
+   * own company.
+   *
+   * They reach a third further than the deer do, for an animal over twice a
+   * deer's height, so one at the edge of that reach still covers more of the
+   * frame than a deer at the edge of theirs.
+   */
+  private alongTheTreeLine(T: number): void {
+    for (const placed of elephants(T, this.X, this.Z, 1200)) {
+      const calf = placed.mesh === 'elephantCalf'
+      // A grown elephant is too tall to be found from its feet, so the
+      // crosshair is given how far up it the middle of it sits.
+      this.creature(
+        placed,
+        calf ? 'elephantCalf' : placed.mesh === 'elephantBull' ? 'elephantBull' : 'elephant',
+        calf ? 0.8 : 2,
+        0,
+        calf ? 0.6 : 1.3,
+      )
     }
   }
 

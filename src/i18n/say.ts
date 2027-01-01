@@ -28,6 +28,9 @@ export type NameKey =
   | 'dolphin'
   | 'eagle'
   | 'egret'
+  | 'elephant'
+  | 'elephantBull'
+  | 'elephantCalf'
   | 'ferry'
   | 'fishingBoat'
   | 'flyingFish'
@@ -285,12 +288,23 @@ export interface Ui {
   /** What the button that shuts a dialog does. */
   readonly close: string
   readonly shareHint: string
+  /**
+   * What each checkbox of the share dialog is called: the name of the part of
+   * the setup it leaves in or out, and beside it the sentence the browser
+   * shows when the pointer rests on the box.
+   */
   readonly shareView: string
+  readonly shareViewHint: string
   readonly shareWorld: string
+  readonly shareWorldHint: string
   readonly shareLife: string
+  readonly shareLifeHint: string
   readonly shareOverlay: string
+  readonly shareOverlayHint: string
   readonly shareUi: string
+  readonly shareUiHint: string
   readonly shareLang: string
+  readonly shareLangHint: string
   readonly shareCopy: string
   /** What the box holding the link is called to a reader who hears the page. */
   readonly shareLinkLabel: string

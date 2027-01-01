@@ -1088,13 +1088,7 @@
         stroke: var(--line);
         stroke-width: 1;
       }
-      .shaft {
-        stroke: var(--coral);
-        stroke-width: 3;
-      }
-      /* Fill is inherited, so the head takes its colour through the marker. */
-      .head,
-      .root {
+      .arrow {
         fill: var(--coral);
       }
       /* A label rides the rim at the direction it names, so it is placed by
@@ -1188,7 +1182,18 @@
         background: rgb(12 4 18/0.6);
       }
       #setupbox {
-        width: min(460px, calc(100% - 32px));
+        width: min(520px, calc(100% - 32px));
+      }
+      /* A column of one short name per row would leave most of the width empty,
+         so the boxes stand side by side instead. A row with no room left wraps
+         by the box rather than by the word. */
+      #setupparts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 16px;
+      }
+      #setupparts .chk {
+        white-space: nowrap;
       }
       #picturebox {
         width: min(760px, calc(100% - 32px));
@@ -1449,31 +1454,13 @@
             Storm
           </button>
         </div>
-        <label class="lab" for="wfrom"
-          ><span data-say="windFrom">Blowing from</span><output id="wfromo"></output
-        ></label>
+        <label class="lab" for="wfrom"><span data-say="windFrom">Source</span><output id="wfromo"></output></label>
         <div class="windfrom">
           <input id="wfrom" type="range" min="0" max="360" step="1" />
           <div class="compass" id="wfc">
             <svg viewBox="0 0 100 100" aria-hidden="true">
-              <defs>
-                <marker
-                  id="wfhead"
-                  class="head"
-                  viewBox="0 0 10 10"
-                  refX="10"
-                  refY="5"
-                  markerWidth="10"
-                  markerHeight="10"
-                  markerUnits="userSpaceOnUse"
-                  orient="auto"
-                >
-                  <path d="M0 0L10 5L0 10z" />
-                </marker>
-              </defs>
               <circle class="rim" cx="50" cy="50" r="49" />
-              <line class="shaft" id="wfshaft" x1="50" y1="50" x2="50" y2="50" marker-end="url(#wfhead)" />
-              <circle class="root" id="wfroot" cx="50" cy="50" r="3.6" />
+              <path class="arrow" id="wfarrow" d="" />
             </svg>
             <button
               class="label"
@@ -1595,38 +1582,6 @@
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
       </header>
-      <p class="hint" data-say="shareHint">
-        A link carries the whole setup in its address, so whoever opens it sees the plane as it stands here. Leave a
-        part of it out and whoever opens the link keeps their own setting for that part.
-      </p>
-      <div id="setupparts">
-        <label class="chk"
-          ><input type="checkbox" id="kview" checked /><span data-say="shareView"
-            >Where the viewer stands and looks</span
-          ></label
-        >
-        <label class="chk"
-          ><input type="checkbox" id="kworld" checked /><span data-say="shareWorld"
-            >The plane, the light, the air and the wind</span
-          ></label
-        >
-        <label class="chk"
-          ><input type="checkbox" id="klife" checked /><span data-say="shareLife"
-            >What lives on the plane and in the sky</span
-          ></label
-        >
-        <label class="chk"
-          ><input type="checkbox" id="koverlay" checked /><span data-say="shareOverlay"
-            >The lines drawn over the frame</span
-          ></label
-        >
-        <label class="chk"
-          ><input type="checkbox" id="kui" checked /><span data-say="shareUi"
-            >The panel, the map and the tour</span
-          ></label
-        >
-        <label class="chk"><input type="checkbox" id="klang" /><span data-say="shareLang">The language</span></label>
-      </div>
       <div id="setuprow">
         <input
           type="text"
@@ -1639,10 +1594,29 @@
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
             <rect x="9" y="9" width="11" height="11" rx="2" />
             <path d="M6 15H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v1" /></svg
-          ><span data-say="shareCopy">Copy the link</span>
+          ><span data-say="shareCopy">Copy</span>
         </button>
       </div>
       <p class="hint" id="setupnote" hidden></p>
+      <p class="hint" data-say="shareHint">
+        A link carries the whole setup in its address, so whoever opens it sees the plane as it stands here. Leave a
+        part of it out and whoever opens the link keeps their own setting for that part.
+      </p>
+      <div id="setupparts">
+        <label class="chk" data-say-attr="title:shareViewHint" title="Where the viewer stands and looks"
+          ><input type="checkbox" id="kview" checked /><span data-say="shareView">View</span></label
+        ><label class="chk" data-say-attr="title:shareWorldHint" title="The plane, the light, the air and the wind"
+          ><input type="checkbox" id="kworld" checked /><span data-say="shareWorld">World</span></label
+        ><label class="chk" data-say-attr="title:shareLifeHint" title="What lives on the plane and in the sky"
+          ><input type="checkbox" id="klife" checked /><span data-say="shareLife">Life</span></label
+        ><label class="chk" data-say-attr="title:shareOverlayHint" title="The lines drawn over the frame"
+          ><input type="checkbox" id="koverlay" checked /><span data-say="shareOverlay">Overlays</span></label
+        ><label class="chk" data-say-attr="title:shareUiHint" title="The panel, the map and the tour"
+          ><input type="checkbox" id="kui" checked /><span data-say="shareUi">Controls</span></label
+        ><label class="chk" data-say-attr="title:shareLangHint" title="The language the page is read in"
+          ><input type="checkbox" id="klang" /><span data-say="shareLang">Language</span></label
+        >
+      </div>
     </dialog>
 
     <dialog id="picturebox" aria-labelledby="picturetitle">
