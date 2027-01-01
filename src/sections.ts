@@ -22,6 +22,7 @@ export const SECTIONS = [
   'sky',
   'overlays',
   'drawing',
+  'share',
 ] as const
 
 /** One section of the controls panel. */

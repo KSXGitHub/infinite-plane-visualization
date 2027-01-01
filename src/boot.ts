@@ -11,7 +11,9 @@
  * be asked to do twice.
  */
 
-import { load, shelf } from './store.ts'
+import { decode, encode, type Read } from './share.ts'
+import { linkTo } from './sharing.ts'
+import { load, shelf, shelfFor } from './store.ts'
 import { type Lang, resolve } from './i18n/index.ts'
 import { App } from './app.ts'
 import { findPanel, refresh, speak } from './panel.ts'
@@ -41,8 +43,16 @@ const canvasById = (doc: Document, id: string): HTMLCanvasElement => {
 export const boot = (doc: Document): void => {
   // What the last visit left, where this browser kept it and the page can
   // still read it back.
-  const kept = load(shelf())
-  const lang: Lang = kept?.lang ?? 'auto'
+  const mine = load(shelf())
+  // A share link is read before that, and a visit that arrives on one keeps
+  // nothing in the browser's own store: what it is given and whatever the
+  // reader does to it go on a shelf that lasts only while the page is open.
+  const arrived = readFragment(window.location.hash)
+  const shared = arrived !== null && arrived.ok ? arrived : null
+  const keeping = shelfFor(shared !== null)
+  const kept = shared?.saved ?? mine
+  // A link that leaves the language out is opened in the reader's own.
+  const lang: Lang = (shared?.groups.has('lang') ? shared.saved.lang : mine?.lang) ?? 'auto'
   const state = kept?.state ?? initial()
   if (!kept) {
     // A narrow screen has no room for the panel beside the frame, so a first
@@ -58,11 +68,29 @@ export const boot = (doc: Document): void => {
       state.move = 0
     }
   }
+  // A share link pasted into the address bar of a page already open changes
+  // the fragment without loading anything, so the page reads it by loading
+  // again. The page's own writes go through `replaceState`, which fires no
+  // such event, so this only ever follows something the reader did.
+  window.addEventListener('hashchange', () => {
+    window.location.reload()
+  })
   const panel = findPanel(doc)
   const canvas = canvasById(doc, 'gl')
   const overlay = canvasById(doc, 'ov')
   const say = resolve(lang, navigator.languages)
   speak(doc, say)
+  // What the fragment was, said where the share panel says everything else
+  // about links. It is said whichever screen the visit ends on, and stands
+  // until the reader asks for a link of their own.
+  if (arrived !== null) {
+    panel.share.note.textContent = arrived.ok
+      ? say.ui.shareVisit
+      : arrived.why === 'newer'
+        ? say.ui.shareNewer
+        : say.ui.shareUnread
+    panel.share.note.hidden = false
+  }
   const made = Renderer.create({ canvas, ballBox: need(doc, 'ball') })
   if ('why' in made) {
     if (made.why !== null) {
@@ -83,5 +111,37 @@ export const boot = (doc: Document): void => {
       renderer: made,
     },
     lang,
+    keeping,
+    // A visit opened from a share link keeps the address bar current, so the
+    // link can be copied from it at any point rather than only as it arrived.
+    // A visit with no fragment leaves the address bar alone.
+    shared
+      ? saved => {
+          const code = encode(saved, shared.groups)
+          if (code !== null) {
+            window.history.replaceState(null, '', linkTo(window.location.href, code))
+          }
+        }
+      : null,
   ).start()
+}
+
+/**
+ * What a share link's fragment describes, or nothing where there was no
+ * fragment at all.
+ *
+ * A fragment this page cannot read is cleared from the address bar, since the
+ * visit goes on without it and a link that opens on something else is worse
+ * than no link. What was wrong with it is said where the reader can see it.
+ */
+const readFragment = (hash: string): Read | null => {
+  const code = hash.replace(/^#/, '')
+  if (code === '') {
+    return null
+  }
+  const read = decode(code)
+  if (!read.ok) {
+    window.history.replaceState(null, '', window.location.href.split('#')[0])
+  }
+  return read
 }

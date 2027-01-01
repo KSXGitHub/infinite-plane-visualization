@@ -52,6 +52,25 @@ export const VI: Say = {
     everyPixelHint:
       'Khi tắt, trang vẽ bớt điểm ảnh lúc có vật chuyển động nếu khung hình đến trễ, và vẽ lại đủ hơn khi khung ' +
       'hình đến kịp. Khung hình vẽ lúc mọi thứ đã đứng yên thì luôn đủ mọi điểm ảnh.',
+    share: 'Chia sẻ',
+    shareHint:
+      'Một liên kết mang cả thiết lập trong địa chỉ của nó, nên ai mở liên kết cũng thấy mặt phẳng đúng như ở ' +
+      'đây. Bỏ bớt một phần thì ai mở liên kết vẫn giữ thiết lập của riêng họ cho phần đó.',
+    shareView: 'Chỗ người xem đứng và hướng nhìn',
+    shareWorld: 'Mặt phẳng, ánh sáng, không khí và gió',
+    shareLife: 'Những gì sống trên mặt phẳng và trên trời',
+    shareOverlay: 'Các đường vẽ chồng lên khung hình',
+    shareUi: 'Bảng điều khiển, bản đồ và chuyến tham quan',
+    shareLang: 'Ngôn ngữ',
+    shareCopy: 'Chép liên kết',
+    shareLinkLabel: 'Liên kết tới thiết lập này',
+    shareCopied: 'Đã chép.',
+    shareManual: 'Trình duyệt không nhận, nên hãy chép từ trong ô.',
+    shareTooFar: 'Thiết lập này vượt quá tầm một liên kết mang được, nên không có liên kết tới nó.',
+    shareNothing: 'Hãy chọn ít nhất một phần của thiết lập để liên kết mang theo.',
+    shareVisit: 'Thiết lập này đến từ một liên kết. Mọi thay đổi ở đây không được giữ lại sau khi đóng trang.',
+    shareNewer: 'Liên kết đó do một trang mới hơn trang này viết, nên lần mở này diễn ra như khi không có liên kết.',
+    shareUnread: 'Phần sau dấu # trong địa chỉ đó không phải là liên kết tới một thiết lập.',
     wind: 'Gió',
     breezeMark: 'Nhẹ',
     setBreeze: 'Đặt về gió nhẹ',

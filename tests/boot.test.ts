@@ -5,6 +5,7 @@ import { EN } from '../src/i18n/en.ts'
 import { findPanel } from '../src/panel.ts'
 import { fovTo } from '../src/scales.ts'
 import { initial } from '../src/state.ts'
+import { encode, SHARE_GROUPS, SHARED_BY_DEFAULT } from '../src/share.ts'
 import { KEY, shelf, written } from '../src/store.ts'
 import { STOPS } from '../src/tour.ts'
 import { openPage } from './dom.ts'
@@ -97,6 +98,115 @@ describe('booting the page', () => {
     const panel = findPanel(page.doc)
     strictEqual(Number(panel.air.value), 0.25)
     strictEqual(panel.world.querySelector('button[aria-pressed="true"]')?.getAttribute('data-v'), '1')
+    page.close()
+  })
+})
+
+/**
+ * A visit that arrives on a share link opens on what the link carries, and
+ * keeps nothing in the browser's own store, so the reader's own sandbox from
+ * their last visit is still there when they open the page without a link.
+ */
+describe('booting on a share link', () => {
+  test('opens on the setup the link carries', () => {
+    const shared = Object.assign(initial(), { world: 2, air: 0.75 })
+    const code = encode({ state: shared, lang: 'en' }, new Set(SHARE_GROUPS))
+    ok(code !== null)
+    const page = openPage(1024, `#${code}`)
+    boot(page.doc)
+    const panel = findPanel(page.doc)
+    // The air is stored to sixteen bits, so it comes back as the nearest of
+    // them rather than as the number it was set to.
+    ok(Math.abs(Number(panel.air.value) - 0.75) < 1e-4, panel.air.value)
+    strictEqual(panel.world.querySelector('button[aria-pressed="true"]')?.getAttribute('data-v'), '2')
+    strictEqual(panel.share.note.textContent, EN.ui.shareVisit)
+    page.close()
+  })
+
+  test("leaves the browser's own store as the last visit left it", () => {
+    const mine = Object.assign(initial(), { air: 0.125 })
+    const shared = Object.assign(initial(), { air: 0.875 })
+    const code = encode({ state: shared, lang: 'en' }, new Set(SHARE_GROUPS))
+    ok(code !== null)
+    const page = openPage(1024, `#${code}`)
+    const text = written({ state: mine, lang: 'en' })
+    shelf().setItem(KEY, text)
+    boot(page.doc)
+    strictEqual(shelf().getItem(KEY), text)
+    page.close()
+  })
+
+  /** A link that left the language out is opened in the reader's own. */
+  test("keeps the reader's own language where the link left it out", () => {
+    const code = encode({ state: initial(), lang: 'en' }, SHARED_BY_DEFAULT)
+    ok(code !== null)
+    const page = openPage(1024, `#${code}`)
+    shelf().setItem(KEY, written({ state: initial(), lang: 'vi' }))
+    boot(page.doc)
+    strictEqual(page.doc.documentElement.lang, 'vi')
+    page.close()
+  })
+
+  test('speaks the language a link carrying it asks for', () => {
+    const code = encode({ state: initial(), lang: 'vi' }, new Set(SHARE_GROUPS))
+    ok(code !== null)
+    const page = openPage(1024, `#${code}`)
+    boot(page.doc)
+    strictEqual(page.doc.documentElement.lang, 'vi')
+    page.close()
+  })
+
+  /**
+   * A fragment this page cannot read is cleared from the address bar, because
+   * the visit goes on without it and a link that opens on something else is
+   * worse than no link at all.
+   */
+  test('clears a fragment it cannot read, and says what was wrong with it', () => {
+    for (const [hash, note] of [
+      // A fragment holding a character no code is written in was never a code.
+      ['#not.a.share.code', EN.ui.shareUnread],
+      // One whose first character names a version this page does not know was
+      // written by a newer page.
+      ['#BAAAAAAAAA', EN.ui.shareNewer],
+    ] as const) {
+      const page = openPage(1024, hash)
+      boot(page.doc)
+      strictEqual(findPanel(page.doc).share.note.textContent, note)
+      strictEqual(page.href(), 'https://example.com/')
+      page.close()
+    }
+  })
+
+  /** A visit with no fragment says nothing about links and leaves the address alone. */
+  test('says nothing about links where the address carries none', () => {
+    const page = openPage()
+    boot(page.doc)
+    strictEqual(findPanel(page.doc).share.note.hidden, true)
+    strictEqual(page.href(), 'https://example.com/')
+    page.close()
+  })
+})
+
+/**
+ * A share link pasted into the address bar of a page already open changes the
+ * fragment without loading anything, so the page reads it by loading again.
+ * The page's own writes to the address bar go through `replaceState`, which
+ * fires no such event, so this only ever follows something the reader did.
+ */
+describe('a fragment changed on an open page', () => {
+  test('loads the page again', () => {
+    const page = openPage()
+    let loaded = 0
+    Object.defineProperty(window.location, 'reload', {
+      configurable: true,
+      value: () => {
+        loaded++
+      },
+    })
+    boot(page.doc)
+    strictEqual(loaded, 0)
+    window.dispatchEvent(new Event('hashchange'))
+    strictEqual(loaded, 1)
     page.close()
   })
 })

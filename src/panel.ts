@@ -39,7 +39,9 @@ import { clampZoom } from './minimap.ts'
 import { FRESH_BREEZE, GENTLE_BREEZE, STORM, STRONG_GALE, WIND_TOP } from './wind.ts'
 import { readFolded, type Section, SECTIONS, writeFolded } from './sections.ts'
 import { type Flag, flag, isGrid, type Sandbox, type World } from './state.ts'
+import { SHARE_GROUPS } from './share.ts'
 import { SQUARE_VIEW } from './world.ts'
+import type { SharePieces } from './sharing.ts'
 import { applySay } from './i18n/apply.ts'
 import { isLang, type Lang } from './i18n/index.ts'
 import type { Say } from './i18n/say.ts'
@@ -127,6 +129,8 @@ export interface Panel {
   readonly r2: HTMLElement
   /** The overlay switches and the life and sky switches, by the field they set. */
   readonly checks: ReadonlyMap<FlagKey, HTMLInputElement>
+  /** The share panel, whose boxes say what a link carries. */
+  readonly share: SharePieces
 }
 
 /** Which checkbox sets which field of the sandbox. */
@@ -220,6 +224,12 @@ export const findPanel = (doc: Document): Panel => {
     checks.set(key, inputById(doc, id))
   }
   return {
+    share: {
+      boxes: new Map(SHARE_GROUPS.map(group => [group, inputById(doc, `k${group}`)])),
+      copy: buttonById(doc, 'sharego'),
+      note: byId(doc, 'sharenote'),
+      link: inputById(doc, 'sharelink'),
+    },
     sizeLabel: byId(doc, 'sizel'),
     size: inputById(doc, 'size'),
     sizeOut: outputById(doc, 'sizeo'),

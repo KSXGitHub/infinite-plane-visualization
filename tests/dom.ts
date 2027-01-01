@@ -42,6 +42,8 @@ const GLOBALS = [
 
 export interface Page {
   readonly doc: Document
+  /** The address the page is open at, which `src/boot.ts` may have changed. */
+  readonly href: () => string
   /** Say that the viewer has asked for less movement. */
   readonly reduceMotion: () => void
   /** Undo the globals this page installed. */
@@ -49,17 +51,16 @@ export interface Page {
 }
 
 /**
- * Parse `src/index.html` into a document, with the page's own globals in
- * place for as long as it is open.
- */
-/**
- * The page, in a window of that width.
+ * `src/index.html` parsed into a document of that width and at that address,
+ * with the page's own globals in place for as long as it is open.
  *
  * `src/boot.ts` reads the width to decide whether the controls start shut, so
- * a test of that decision opens the page at a width of its own.
+ * a test of that decision opens the page at a width of its own. It reads the
+ * address for a share code, so a test of that opens the page at an address
+ * carrying one.
  */
-export const openPage = (width = 1024): Page => {
-  const win = new Window({ url: 'https://example.com/', width })
+export const openPage = (width = 1024, hash = ''): Page => {
+  const win = new Window({ url: `https://example.com/${hash}`, width })
   win.document.write(readFileSync(new URL('../src/index.html', import.meta.url), 'utf8'))
   const had = new Map<string, unknown>()
   for (const name of GLOBALS) {
@@ -72,6 +73,7 @@ export const openPage = (width = 1024): Page => {
   const doc = win.document as unknown as Document
   return {
     doc,
+    href: () => win.location.href,
     reduceMotion: () => {
       win.happyDOM.settings.device.prefersReducedMotion = 'reduce'
     },

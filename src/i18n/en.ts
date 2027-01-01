@@ -50,6 +50,25 @@ export const EN: Say = {
     everyPixelHint:
       'Left off, the page draws fewer pixels while anything moves if the frames arrive late, and more again once ' +
       'they arrive in time. The frame it draws once everything has come to rest is at every pixel either way.',
+    share: 'Share',
+    shareHint:
+      'A link carries the whole setup in its address, so whoever opens it sees the plane as it stands here. ' +
+      'Leave a part of it out and whoever opens the link keeps their own setting for that part.',
+    shareView: 'Where the viewer stands and looks',
+    shareWorld: 'The plane, the light, the air and the wind',
+    shareLife: 'What lives on the plane and in the sky',
+    shareOverlay: 'The lines drawn over the frame',
+    shareUi: 'The panel, the map and the tour',
+    shareLang: 'The language',
+    shareCopy: 'Copy the link',
+    shareLinkLabel: 'The link to this setup',
+    shareCopied: 'Copied.',
+    shareManual: 'The browser would not take it, so copy it from the box.',
+    shareTooFar: 'This setup reaches further than a link can carry, so there is no link to it.',
+    shareNothing: 'Check at least one part of the setup for the link to carry.',
+    shareVisit: 'This setup came from a link. Nothing done here is kept once the page is closed.',
+    shareNewer: 'That link was written by a newer page than this one, so this visit opens as it would without a link.',
+    shareUnread: 'What followed the # in that address is not a link to a setup.',
     wind: 'Wind',
     breezeMark: 'Breeze',
     setBreeze: 'Set to a gentle breeze',

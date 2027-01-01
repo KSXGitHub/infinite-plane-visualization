@@ -255,6 +255,32 @@ export interface Ui {
   readonly drawing: string
   readonly everyPixel: string
   readonly everyPixelHint: string
+  /** The title of the section holding the share link. */
+  readonly share: string
+  readonly shareHint: string
+  readonly shareView: string
+  readonly shareWorld: string
+  readonly shareLife: string
+  readonly shareOverlay: string
+  readonly shareUi: string
+  readonly shareLang: string
+  readonly shareCopy: string
+  /** What the box holding the link is called to a reader who hears the page. */
+  readonly shareLinkLabel: string
+  /** Said once the link is on the clipboard. */
+  readonly shareCopied: string
+  /** Said where the browser refused the clipboard, leaving the link to be copied by hand. */
+  readonly shareManual: string
+  /** Said where the setup reaches further than a link can carry. */
+  readonly shareTooFar: string
+  /** Said where nothing is left checked, so the link would carry no setup at all. */
+  readonly shareNothing: string
+  /** Said on a visit opened from a share link. */
+  readonly shareVisit: string
+  /** Said where the link was written by a newer page than this one. */
+  readonly shareNewer: string
+  /** Said where what follows the `#` is not a share link at all. */
+  readonly shareUnread: string
   /** The title of the section holding the wind. */
   readonly wind: string
   readonly breezeMark: string

@@ -111,7 +111,7 @@ const FLAGS = [
 ] as const satisfies readonly (keyof Sandbox)[]
 
 /** The sandbox a stored object describes, or nothing where it describes none. */
-const takeSandbox = (from: Record<string, unknown>): Sandbox | null => {
+export const takeSandbox = (from: Record<string, unknown>): Sandbox | null => {
   const state = initial()
   for (const [key, low, high] of NUMBERS) {
     const value = from[key]
@@ -196,6 +196,34 @@ export const save = (shelf: Shelf, text: string): void => {
     // A refused write is one the page goes on without.
   }
 }
+
+/**
+ * A shelf that keeps what is put on it only while the page is open.
+ *
+ * This is what a visit opened from a share link is given, so that the setup it
+ * arrived with, and whatever the reader does to it, is kept away from the
+ * browser's own store. Nothing written here survives a reload, which is the
+ * point: the link is what the visit is, and the reader's own sandbox from
+ * their last visit is left as they left it.
+ */
+export const passing = (): Shelf => {
+  const held = new Map<string, string>()
+  return {
+    getItem: key => held.get(key) ?? null,
+    setItem: (key, value) => {
+      held.set(key, value)
+    },
+  }
+}
+
+/**
+ * Where a visit keeps what it does, which depends on how it arrived.
+ *
+ * A visit that arrived on a share link keeps it only while the page is open,
+ * so that the reader's own sandbox from their last visit is still there when
+ * they next open the page without a link.
+ */
+export const shelfFor = (fromLink: boolean): Shelf => (fromLink ? passing() : shelf())
 
 /** The browser's own shelf, or one that keeps nothing where it refuses. */
 export const shelf = (): Shelf => {

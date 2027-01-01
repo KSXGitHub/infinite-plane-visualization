@@ -1137,6 +1137,42 @@
           arrive in time. The frame it draws once everything has come to rest is at every pixel either way.
         </p>
       </details>
+      <details class="sec" id="s-share" open>
+        <summary data-say="share">Share</summary>
+        <p class="hint" data-say="shareHint">
+          A link carries the whole setup in its address, so whoever opens it sees the plane as it stands here. Leave a
+          part of it out and whoever opens the link keeps their own setting for that part.
+        </p>
+        <label class="chk"
+          ><input type="checkbox" id="kview" checked /><span data-say="shareView"
+            >Where the viewer stands and looks</span
+          ></label
+        >
+        <label class="chk"
+          ><input type="checkbox" id="kworld" checked /><span data-say="shareWorld"
+            >The plane, the light, the air and the wind</span
+          ></label
+        >
+        <label class="chk"
+          ><input type="checkbox" id="klife" checked /><span data-say="shareLife"
+            >What lives on the plane and in the sky</span
+          ></label
+        >
+        <label class="chk"
+          ><input type="checkbox" id="koverlay" checked /><span data-say="shareOverlay"
+            >The lines drawn over the frame</span
+          ></label
+        >
+        <label class="chk"
+          ><input type="checkbox" id="kui" checked /><span data-say="shareUi"
+            >The panel, the map and the tour</span
+          ></label
+        >
+        <label class="chk"><input type="checkbox" id="klang" /><span data-say="shareLang">The language</span></label>
+        <button type="button" id="sharego" data-say="shareCopy">Copy the link</button>
+        <p class="hint" id="sharenote" hidden></p>
+        <input type="text" id="sharelink" class="code" readonly hidden data-say-attr="aria-label:shareLinkLabel" />
+      </details>
       <div class="keys">
         <span data-say="keysDrag">Drag to look, scroll to zoom</span><br /><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd>
         <kbd>D</kbd> <span data-say="keysMove">move,</span> <kbd>Shift</kbd> <span data-say="keysFaster">faster</span

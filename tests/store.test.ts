@@ -1,8 +1,9 @@
 import { deepStrictEqual, ok, strictEqual } from 'node:assert/strict'
 import { describe, test } from 'node:test'
-import { KEY, load, parse, save, type Saved, shelf, type Shelf, written } from '../src/store.ts'
+import { KEY, load, parse, save, type Saved, shelf, shelfFor, type Shelf, written } from '../src/store.ts'
 import { initial, type Sandbox } from '../src/state.ts'
 import { STOPS } from '../src/tour.ts'
+import { openPage } from './dom.ts'
 
 /** A sandbox with the given fields changed, so a test can state only what it needs. */
 const sandbox = (fields: Partial<Sandbox> = {}): Sandbox => Object.assign(initial(), fields)
@@ -260,5 +261,38 @@ describe('shelf', () => {
     } finally {
       Reflect.deleteProperty(globalThis, 'window')
     }
+  })
+})
+
+/**
+ * Where a visit keeps what it does, which is the browser's own store unless it
+ * arrived on a share link. A visit from a link keeps what it does only while
+ * the page is open, so the reader's own sandbox from their last visit is still
+ * there when they next open the page without a link.
+ */
+describe('the shelf a visit keeps what it does on', () => {
+  test("keeps a visit from a link away from the browser's own store", () => {
+    const page = openPage()
+    shelf().setItem(KEY, 'what the last visit left')
+    const passing = shelfFor(true)
+    passing.setItem(KEY, 'what this visit did')
+    strictEqual(passing.getItem(KEY), 'what this visit did')
+    strictEqual(shelf().getItem(KEY), 'what the last visit left')
+    page.close()
+  })
+
+  test("keeps a visit with no link in the browser's own store", () => {
+    const page = openPage()
+    shelfFor(false).setItem(KEY, 'what this visit did')
+    strictEqual(shelf().getItem(KEY), 'what this visit did')
+    page.close()
+  })
+
+  /** A shelf that lasts only while the page is open holds nothing at first. */
+  test('starts a visit from a link with nothing on its shelf', () => {
+    const page = openPage()
+    shelf().setItem(KEY, 'what the last visit left')
+    strictEqual(shelfFor(true).getItem(KEY), null)
+    page.close()
   })
 })

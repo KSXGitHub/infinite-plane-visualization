@@ -16,6 +16,7 @@ import { Input } from './input.ts'
 import { drawMinimap } from './minimap.ts'
 import { drawNames, drawOverlay } from './overlay.ts'
 import { bindPanel, type Panel, refresh, speak } from './panel.ts'
+import { bindShare, openShare } from './sharing.ts'
 import { describe, type Item } from './readout.ts'
 import { Renderer } from './renderer.ts'
 import type { Sandbox } from './state.ts'
@@ -70,13 +71,27 @@ export class App {
   private readonly pace = new Pace()
   private frameNo = 0
   /** Where the sandbox is kept between visits. */
-  private readonly shelf: Shelf = shelf()
+  private readonly shelf: Shelf
+  /**
+   * What to do with the sandbox besides storing it, which is how a visit
+   * opened from a share link keeps the link in the address bar current.
+   */
+  private readonly alsoKeep: ((saved: Saved) => void) | null
   /** When the sandbox was last stored, by the frame clock. */
   private keptAt = 0
   /** The sandbox as it was last stored, so one that has not changed is not written again. */
   private keptText = ''
 
-  constructor(state: Sandbox, clock: number, pieces: Pieces, lang: Lang = 'auto') {
+  constructor(
+    state: Sandbox,
+    clock: number,
+    pieces: Pieces,
+    lang: Lang = 'auto',
+    keeping: Shelf = shelf(),
+    alsoKeep: ((saved: Saved) => void) | null = null,
+  ) {
+    this.shelf = keeping
+    this.alsoKeep = alsoKeep
     this.state = state
     this.clock = clock
     this.pieces = pieces
@@ -175,6 +190,13 @@ export class App {
       refresh: this.refresh,
       speak: this.speak,
     })
+    openShare(panel.share)
+    bindShare(panel.share, {
+      saved: () => ({ state: this.state, lang: this.lang }),
+      say: () => this.say,
+      here: () => window.location.href,
+      copy: text => navigator.clipboard.writeText(text),
+    })
     speak(panel.card.ownerDocument, this.say)
     this.input.bind(canvas, stick, this.state, {
       dirty: this.dirty,
@@ -242,6 +264,7 @@ export class App {
     if (text !== this.keptText) {
       this.keptText = text
       save(this.shelf, text)
+      this.alsoKeep?.(saved)
     }
   }
 
