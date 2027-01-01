@@ -119,21 +119,10 @@ export const FIXTURES: readonly Fixture[] = [
 ]
 
 /**
- * The corners of the painted square, in metres east and north.
- *
- * It is a square 10 m on a side on the ground, 13 m in front of where the
- * viewer starts, and what the frame makes of it is the claim the whole sandbox
- * is about.
- */
-export const SQUARE_CORNERS: readonly (readonly [x: number, z: number])[] = [
-  [-1, 13],
-  [9, 13],
-  [9, 23],
-  [-1, 23],
-]
-
-/**
  * Looking at the painted square from outside it, which the parallel views and
  * three tour stops start from.
+ *
+ * The square itself is painted by `src/shaders/ground.frag.glsl`, which is
+ * where its corners are written.
  */
 export const SQUARE_VIEW = { x: 4, z: 18, Fy: 0 } as const

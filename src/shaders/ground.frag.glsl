@@ -310,11 +310,20 @@ vec3 paint(vec2 ground, vec2 pixel, int origin) {
   colour = mix(colour, vec3(0.31, 0.18, 0.27), bed * line((ground.y + uNorthPhase[origin]) / 0.7, pixel.y / 0.7, 0.36));
   colour = mix(colour, vec3(0.97, 0.93, 0.93), max(strip(world.x, over.x, -6.79, -6.71), strip(world.x, over.x, -5.29, -5.21)));
 
-  // The painted square, and the inner square inside it.
+  // The painted square: 10 m on a side, 13 m in front of where the viewer
+  // starts, and what the frame makes of it is the claim the whole sandbox is
+  // about. Inside it is a second square, and round its edge a painted line.
+  // The line is paint on the ground rather than a shape drawn over the frame,
+  // so it follows whatever the light does, fades away where a pixel covers
+  // more ground than it does, and stands behind whatever stands on it. EDGE
+  // is how wide it is painted, as a line marked on a pitch is.
+  const float EDGE = 0.12;
   float square = strip(world.x, over.x, -1.0, 9.0) * strip(world.y, over.y, 13.0, 23.0);
   float inner = strip(world.x, over.x, 0.0, 8.0) * strip(world.y, over.y, 14.0, 22.0);
+  float within = strip(world.x, over.x, -1.0 + EDGE, 9.0 - EDGE) * strip(world.y, over.y, 13.0 + EDGE, 23.0 - EDGE);
   colour = mix(colour, vec3(1.0, 0.97, 0.93), square);
   colour = mix(colour, vec3(0.98, 0.80, 0.36), inner);
+  colour = mix(colour, vec3(0.165, 0.086, 0.212), square - within);
 
   if (uShow.y == 1 && abs(world.x) < 1e4) { // every train and car too far to model: endless rows, painted from above
     // How far north of the viewer this pixel is, which is what decides whether

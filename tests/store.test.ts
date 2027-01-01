@@ -141,8 +141,21 @@ describe('parse', () => {
     strictEqual(parse(storedText('D', '1e999')), null)
   })
 
+  /**
+   * A sandbox stored before the painted square's outline became paint still
+   * names the switch it had for it. A field the page no longer keeps is read
+   * past rather than held against the rest, since the rest is still a sandbox
+   * somebody chose.
+   */
+  test('reads back a sandbox naming a switch the page no longer has', () => {
+    const read = parse(stored({ sq: 1, x: 4321 }))
+    ok(read !== null, 'the stored sandbox was thrown away')
+    strictEqual(read.state.x, 4321)
+    strictEqual(Object.hasOwn(read.state, 'sq'), false, 'the switch came back with it')
+  })
+
   test('reads nothing where a switch is neither on nor off', () => {
-    for (const out of [{ eye: 2 }, { sq: true }, { move: '1' }, { auto: null }, { min: -1 }]) {
+    for (const out of [{ eye: 2 }, { ball: true }, { move: '1' }, { auto: null }, { min: -1 }]) {
       strictEqual(parse(stored(out)), null, JSON.stringify(out))
     }
   })
