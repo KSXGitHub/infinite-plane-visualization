@@ -350,13 +350,23 @@
         display: flex;
         gap: 4px;
       }
+      /* The fold button rides this row so that it keeps its place when the
+         map is folded and the two zoom buttons beside it go. */
       #mbar button {
+        display: flex;
         width: 24px;
+        height: 24px;
         min-height: 0;
-        padding: 4px 0;
+        padding: 0;
         font-size: 14px;
         line-height: 1;
         background: rgb(42 22 54/0.9);
+        align-items: center;
+        justify-content: center;
+      }
+      #mbar .ic {
+        width: 16px;
+        height: 16px;
       }
       #minibox.min #mzout,
       #minibox.min #mzin {
@@ -364,9 +374,6 @@
       }
       #minibox.min #mini {
         display: none;
-      }
-      #mmin {
-        background: rgb(42 22 54/0.9);
       }
       #stick {
         position: absolute;
@@ -414,11 +421,14 @@
       }
       @media (max-width: 680px) {
         /* The tour card fills the top of a narrow screen, so the map moves to
-           the bottom corner, and over the stick where there is one. */
+           the bottom corner, and over the stick where there is one. Held
+           there by its bottom edge, the row of buttons goes under the map, so
+           that folding the map away leaves the row where it was. */
         #minibox,
         body.shut #minibox {
           top: auto;
           bottom: calc(var(--rb, 78px) + 14px);
+          flex-direction: column-reverse;
         }
         #mini {
           width: 124px;
@@ -513,11 +523,11 @@
           >
             +
           </button>
+          <button class="fold" id="mmin" aria-expanded="true" aria-controls="mini">
+            <svg class="ic fold-up" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg
+            ><svg class="ic fold-down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+          </button>
         </div>
-        <button class="fold" id="mmin" aria-expanded="true" aria-controls="mini">
-          <svg class="ic fold-up" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg
-          ><svg class="ic fold-down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
-        </button>
         <canvas id="mini" data-say-attr="aria-label:minimap" aria-label="Map of where you are"></canvas>
       </div>
       <div id="stick" aria-hidden="true"><i></i></div>
