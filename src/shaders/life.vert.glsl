@@ -28,6 +28,11 @@ out vec2 vSquare;
 vec4 proj(vec3 at) {
   vStart = uStart.y;
   vHeight = at.y;
+  // Written here so that they are written on every way out. A vertex no sight
+  // line reaches leaves with a position off the frame, and a triangle with one
+  // such vertex is clipped rather than dropped, so the part of it that
+  // survives reads whatever these two were left holding.
+  vAlong = vAway = 0.0;
 
   // On a ball, a point is carried round the curve by its distance along it.
   if (uBall == 1) {
@@ -58,7 +63,7 @@ vec4 proj(vec3 at) {
     float upAhead = dot(uUp.xz, ahead);
     float above = uStart.y / fallRadius;
     float rise = at.y / fallRadius * (at.y / fallRadius + 2.0);
-    float onFrameX = sideways, onFrameY;
+    float onFrameX = sideways, onFrameY = 0.0;
 
     if (uOverDist == 0.0) {
       // Parallel: the path is a quadratic in the height on the frame, so it is
