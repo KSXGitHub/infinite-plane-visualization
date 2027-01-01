@@ -50,6 +50,11 @@ redistributed here under that licence. Positions are already rotated into the
 sandbox's axes, so the whole sky turns with the scene's light. The planets are
 as they stood on 30 December 2026.
 
+## Contributing
+
+[`CONTRIBUTING.md`](CONTRIBUTING.md) says what to install, what to run and what
+a reviewer looks for.
+
 ## Licence
 
 The code is [MIT](LICENSE.md). The two sky catalogues are CC BY-SA 4.0, as
