@@ -108,7 +108,7 @@ export const EN: Say = {
     gridLines: 'Lines',
     gridSquares: 'Squares',
     gridBoth: 'Both',
-    gridInk: 'How strongly',
+    gridInk: 'Strength',
     gridPlain: 'Plain',
     setGridPlain: 'Set to the strength the page draws the grid at',
     oneGravity: '1 g',
