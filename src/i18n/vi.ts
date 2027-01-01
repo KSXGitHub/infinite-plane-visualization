@@ -15,7 +15,7 @@ export const VI: Say = {
   ui: {
     title: 'Sân chơi mặt phẳng vô hạn',
     canvas:
-      'Khung nhìn 3D của mặt phẳng. Kéo để nhìn quanh, W A S D để di chuyển, Q và E để đổi độ cao, lăn chuột để phóng to thu nhỏ.',
+      'Khung nhìn 3D của mặt phẳng. Kéo để nhìn quanh, W A S D để di chuyển, Q và E để đổi độ cao, lăn chuột để phóng to thu nhỏ, P để dừng và chạy lại mọi chuyển động.',
     sphereOfView: 'Quả cầu thị giác của bạn',
     back: 'Quay lại',
     next: 'Tiếp theo',

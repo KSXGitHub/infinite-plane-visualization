@@ -13,7 +13,8 @@ export const EN: Say = {
 
   ui: {
     title: 'Infinite plane sandbox',
-    canvas: '3D view of the plane. Drag to look, W A S D to move, Q and E to change height, scroll to zoom.',
+    canvas:
+      '3D view of the plane. Drag to look, W A S D to move, Q and E to change height, scroll to zoom, P to stop and start everything that moves.',
     sphereOfView: 'Your sphere of view',
     back: 'Back',
     next: 'Next',

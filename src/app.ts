@@ -17,6 +17,7 @@ import { drawMinimap } from './minimap.ts'
 import { drawNames, drawOverlay } from './overlay.ts'
 import { bindPanel, type Panel, refresh, speak } from './panel.ts'
 import { bindPicture, boxOn, savePicture } from './picture.ts'
+import { bindPausing } from './pausing.ts'
 import { bindShare, openShare } from './sharing.ts'
 import { SHARED_BY_DEFAULT, type ShareGroup } from './share.ts'
 import { askedFor, bindViewing, browserViewing, forThePage, showViewing } from './viewing.ts'
@@ -223,6 +224,11 @@ export class App {
     })
     this.bindViewing(panel, canvas)
     bindPicture(panel.picture, this.askPicture)
+    const moves = panel.checks.get('move')
+    if (moves === undefined) {
+      throw new Error('the panel has no box for whether everything moves')
+    }
+    bindPausing(moves, window)
     openShare(panel.share, this.share)
     bindShare(panel.share, {
       saved: () => ({ state: this.state, lang: this.lang }),
