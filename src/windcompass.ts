@@ -106,10 +106,8 @@ export interface WindCompassPieces {
   readonly compass: HTMLElement
   /** The label for each direction, which sets the wind to blow from it. */
   readonly labels: ReadonlyMap<Cardinal, HTMLButtonElement>
-  /** The arrow's shaft, which carries the head at its point. */
+  /** The arrow's shaft, which carries the head at its point and the fletching at its root. */
   readonly shaft: Element
-  /** The dot at the arrow's root, which is where the wind comes from. */
-  readonly root: Element
 }
 
 /** A position in the compass's box, as the markup writes one. */
@@ -133,8 +131,6 @@ export const showWindCompass = (pieces: WindCompassPieces, state: WindState, val
   pieces.shaft.setAttribute('y1', units(arrow.root[1]))
   pieces.shaft.setAttribute('x2', units(arrow.point[0]))
   pieces.shaft.setAttribute('y2', units(arrow.point[1]))
-  pieces.root.setAttribute('cx', units(arrow.root[0]))
-  pieces.root.setAttribute('cy', units(arrow.root[1]))
   pieces.range.setAttribute('aria-valuetext', valueText)
 }
 

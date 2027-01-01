@@ -752,24 +752,25 @@ describe("the wind's compass", () => {
   test('draws the arrow from where the wind comes from', () => {
     const { panel, settle, page } = bound({ windFrom: 270, yaw: 0 })
     settle()
-    const { shaft, root } = panel.windCompass
+    const { shaft } = panel.windCompass
     ok(Number(shaft.getAttribute('x1')) < BOX / 2, `the root sits at ${shaft.getAttribute('x1')}`)
     ok(Number(shaft.getAttribute('x2')) > BOX / 2, `the point sits at ${shaft.getAttribute('x2')}`)
-    strictEqual(root.getAttribute('cx'), shaft.getAttribute('x1'), 'the disc is not at the root')
     page.close()
   })
 
   /**
-   * A shaft drawn the right way round with the head on its root end still
-   * reads as an arrow, and reads as a wind blowing back the way it came. So
-   * the head hangs off the end of the shaft the wind blows towards.
+   * An arrow drawn head for tail still reads as an arrow, and reads as a wind
+   * blowing back the way it came. Where the two ends of the shaft sit is
+   * right either way, so the head is held to the end the wind blows towards
+   * and the fletching to the end it comes from.
    */
-  test("carries the head at the arrow's point rather than at its root", () => {
+  test("carries the head at the arrow's point and the fletching at its root", () => {
     const { panel, page } = bound()
     const { shaft } = panel.windCompass
-    strictEqual(shaft.getAttribute('marker-start'), null, 'the head sits at the root')
     strictEqual(shaft.getAttribute('marker-end'), 'url(#wfhead)', 'the shaft carries no head at its point')
+    strictEqual(shaft.getAttribute('marker-start'), 'url(#wftail)', 'the shaft carries no fletching at its root')
     ok(page.doc.getElementById('wfhead'), 'the page holds no head for the shaft to carry')
+    ok(page.doc.getElementById('wftail'), 'the page holds no fletching for the shaft to carry')
     page.close()
   })
 
