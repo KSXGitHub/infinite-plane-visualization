@@ -4,13 +4,14 @@
  * A region is worked out from the ground itself, by the same `src/terrain.ts`
  * functions the shader paints it with, so a name cannot claim meadow where
  * the ground draws bare plain. A place is a fixed point instead: one thing
- * somebody built, standing where `src/world.ts` and the dock mesh put it.
+ * standing where `src/world.ts`, the dock mesh or `src/islands.ts` puts it.
  *
  * Two of the names carry a direction: the sea the Sun rose over, and the
  * wood it will set behind. Which way each of those is, `src/compass.ts`
  * settles.
  */
 
+import { ISLANDS, type IslandKey } from './islands.ts'
 import { forest, meadow } from './terrain.ts'
 
 /** A stretch of the plane wide enough to stand in. */
@@ -52,6 +53,7 @@ export type PlaceKey =
   | 'containerYard'
   | 'quayCranes'
   | 'beaconLine'
+  | IslandKey
 
 /** What a place is, which is what the minimap draws it as. */
 export type PlaceKind = 'start' | 'building' | 'way' | 'landmark'
@@ -70,7 +72,8 @@ export interface Place {
  *
  * A place sits where the thing it names is built: the square on the ground,
  * the line of poles the railway follows, the road, the quay and its sheds,
- * and the line of towers marching away to the north-north-west.
+ * and the line of towers marching away to the north-north-west. An island is
+ * named at its middle.
  */
 export const PLACES: readonly Place[] = [
   { x: 0, z: 0, key: 'datumPoint', kind: 'start' },
@@ -82,4 +85,5 @@ export const PLACES: readonly Place[] = [
   { x: 150, z: 140, key: 'longshoreDock', kind: 'landmark' },
   { x: 188, z: 140, key: 'quayCranes', kind: 'building' },
   { x: -160, z: 3000, key: 'beaconLine', kind: 'landmark' },
+  ...ISLANDS.map(isle => ({ x: isle.x, z: isle.z, key: isle.key, kind: 'landmark' }) as const),
 ]

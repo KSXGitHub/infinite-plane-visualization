@@ -23,6 +23,10 @@ import { asDegrees, type Degrees } from './angle.ts'
  * pointer happens without a browser.
  */
 export interface Viewing {
+  /** Whether the browser would give a page the screen at all. */
+  readonly fills: boolean
+  /** Whether the browser would give an element the pointer at all. */
+  readonly takes: boolean
   /** Whether the page fills the screen now. */
   readonly filling: () => boolean
   /** Ask to fill the screen, or to stop filling it. */
@@ -104,12 +108,19 @@ const mark = (button: HTMLButtonElement, on: boolean, word: string): void => {
  * is in, because that is what somebody reaching for it wants to know. The
  * symbol follows the same rule: the arrows point outwards where pressing would
  * fill the screen and inwards where it would leave.
+ *
+ * A button for a mode the browser does not have is taken off the page. Safari
+ * on iOS gives a page neither mode, and a device with no mouse or trackpad has
+ * no pointer to take, so leaving the button there offers a press that moves
+ * nothing and says nothing about why.
  */
 export const showViewing = (pieces: ViewingPieces, words: ViewingWords, viewing: Viewing): void => {
   const filling = viewing.filling()
   const taking = viewing.taking()
   mark(pieces.fill, filling, filling ? words.unfill : words.fill)
   mark(pieces.immerse, taking, taking ? words.emerge : words.immerse)
+  pieces.fill.hidden = !viewing.fills
+  pieces.immerse.hidden = !viewing.takes
 }
 
 /**
@@ -165,7 +176,17 @@ export const turnedBy = (moved: number, fov: Degrees, height: number): Degrees =
  */
 export const browserViewing = (canvas: HTMLCanvasElement): Viewing => {
   const doc = canvas.ownerDocument
+  const page = doc.defaultView
   return {
+    // What a browser will not do is asked of the browser rather than read off
+    // the user agent. `fullscreenEnabled` is false where the document may not
+    // have the screen, which is every document on an iPhone and one in a frame
+    // that was not allowed it. There is no such answer for the pointer, so the
+    // question is whether the browser has the call and whether the device has
+    // a pointer to take: a finger is not one, and no press of it could be the
+    // movement the mode reads.
+    fills: typeof doc.documentElement.requestFullscreen === 'function' && doc.fullscreenEnabled,
+    takes: typeof canvas.requestPointerLock === 'function' && Boolean(page?.matchMedia('(any-pointer: fine)').matches),
     // An element is always truthy, so this reports the screen filled only where
     // the browser named the element filling it. Asking whether it is not null
     // would report a browser that has no such property as filled for good.

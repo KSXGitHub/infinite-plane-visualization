@@ -12,7 +12,7 @@
  * report gives one: a northerly blows from the north, towards the south.
  */
 
-import { type Degrees, radiansOf } from './angle.ts'
+import { asDegrees, type Degrees, radiansOf } from './angle.ts'
 
 /**
  * The speeds the wind's slider is marked at, in metres a second.
@@ -41,6 +41,17 @@ export const STORM = 26.5
  * hurricane force, is off the end rather than inside the span.
  */
 export const WIND_TOP = 32.6
+
+/**
+ * The bearing the wind blows from when the sandbox opens, in degrees.
+ *
+ * `src/state.ts` starts the wind here, and the islands' shores are cut to it:
+ * each carries its cliff on the side that faces this bearing and its beach in
+ * the lee of it. The slider sets the wind of the moment, and moving it leaves
+ * the shores where they are, because a coast is cut by the weather of
+ * centuries rather than by this afternoon's.
+ */
+export const PREVAILING = asDegrees(241)
 
 /**
  * The wind as a velocity, in metres a second east and north.

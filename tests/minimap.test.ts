@@ -11,12 +11,14 @@ import {
   offMap,
   onMap,
   onScreen,
+  PAINT,
   reachFor,
   runs,
   wedgeHalfAngle,
   ZOOM_IN,
   ZOOM_OUT,
 } from '../src/minimap.ts'
+import { edgeAt, type Island, ISLANDS } from '../src/islands.ts'
 import { regionAt } from '../src/places.ts'
 import { initial, type Sandbox, type Setup } from '../src/state.ts'
 import { Recorder } from './recorder.ts'
@@ -361,6 +363,64 @@ describe('a map too small for its words', () => {
     }
     ok(placesOn(168).includes(EN.place.paintedSquare), 'the wide disc should name the square')
     deepStrictEqual(placesOn(80), [], 'the narrow disc named a place it cannot hold')
+  })
+})
+
+/** How wide the map every `draw` builds is, in pixels. */
+const WIDE = 160
+
+/** Every point a path was traced through, in the order the pen was given them. */
+const traced = (pen: Recorder): readonly (readonly [number, number])[] =>
+  pen.calls
+    .filter(([called]) => called === 'moveTo' || called === 'lineTo')
+    .map(([, x, y]) => [Number(x), Number(y)] as const)
+
+/** Where an island's waterline falls on the map drawn for a sandbox. */
+const outlineOn = (state: Sandbox, isle: Island): readonly (readonly [number, number])[] => {
+  const view: MapView = { x: state.x, z: state.z, yaw: state.yaw, reach: reachFor(state.h, state.mapZoom), size: WIDE }
+  return Array.from({ length: 28 }, (_, corner) => {
+    const way = (2 * Math.PI * corner) / 28
+    const edge = edgeAt(isle, way)
+    return onMap(view, isle.x + edge * Math.sin(way), isle.z + edge * Math.cos(way))
+  })
+}
+
+/** The map drawn for a sandbox, as the pen wrote it down. */
+const mapAt = (state: Sandbox): Recorder => {
+  const pen = new Recorder()
+  drawMinimap(pen, EN, state, { size: WIDE, aspect: 1.5, dpr: 2 })
+  return pen
+}
+
+/** How many corners of an island's outline the pen was asked to trace. */
+const cornersDrawn = (state: Sandbox, isle: Island): number => {
+  const drawn = traced(mapAt(state))
+  return outlineOn(state, isle).filter(([x, y]) => drawn.some(([mx, my]) => Math.hypot(mx - x, my - y) < 0.01)).length
+}
+
+describe('drawIslands', () => {
+  /**
+   * The outline is read from the same waterline the island's own mesh is built
+   * to, so the map draws land exactly where there is land to stand on.
+   */
+  test('traces the waterline of an island the map reaches', () => {
+    const isle = ISLANDS[0]
+    strictEqual(cornersDrawn(sandbox({ x: isle.x, z: isle.z }), isle), 28)
+  })
+
+  test('leaves off an island the map does not reach', () => {
+    strictEqual(cornersDrawn(sandbox({ x: 0, z: 0 }), ISLANDS[0]), 0)
+  })
+
+  /** An island that carries a wood is drawn as the wood, and a bare one as rock. */
+  test('draws a wooded island as a wood and a bare one as rock', () => {
+    const wooded = ISLANDS.find(isle => isle.wood !== null)
+    const bare = ISLANDS.find(isle => isle.wood === null)
+    ok(wooded !== undefined && bare !== undefined)
+    const over = sandbox({ x: wooded.x, z: wooded.z, h: 900 })
+    strictEqual(cornersDrawn(over, wooded), 28)
+    ok(mapAt(over).fills.includes(PAINT.wood), 'no wood was painted')
+    ok(mapAt(sandbox({ x: bare.x, z: bare.z })).fills.includes(PAINT.rock), 'no rock was painted')
   })
 })
 

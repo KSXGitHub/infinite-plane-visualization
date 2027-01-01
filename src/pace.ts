@@ -82,12 +82,34 @@ export const COARSEST = 0.4
 /** How much of each step shrinks or grows the drawing. */
 const STEP = 0.8
 
+/**
+ * The fraction of the display's pixels a frame starts out being drawn at.
+ *
+ * What a frame costs beyond its script follows the pixels it covers, and a
+ * handheld packs two or three of its own pixels into a CSS pixel and drives
+ * them from a weaker GPU than a desktop's. Starting at all of them there
+ * spends the first seconds of every visit shrinking the drawing, once for
+ * each step down, while the frames arrive late. One pixel of the display for
+ * each CSS pixel is what a desktop display usually gives, so it is where a
+ * handheld starts, and the pacer grows it from there on one that can afford
+ * more.
+ *
+ * A display that packs no more than one pixel into a CSS pixel already draws
+ * what a desktop draws, so nothing is taken off it.
+ */
+export const startingQuality = (ratio: number, coarse: boolean): number =>
+  coarse ? Math.min(1, Math.max(COARSEST, 1 / ratio)) : 1
+
 export class Pace {
   /** The frame rate, smoothed over the frames before it. */
   fps = 0
 
   /** The fraction of the display's pixels the frame is drawn at. */
-  quality = 1
+  quality: number
+
+  constructor(quality = 1) {
+    this.quality = quality
+  }
 
   private slow = 0
   private fast = 0

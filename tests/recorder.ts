@@ -16,6 +16,13 @@ export type Stroke = readonly [string, ...unknown[]]
  */
 export class Recorder implements MapPen {
   readonly calls: Stroke[] = []
+  /**
+   * The colour each `fill` was made with, in the order they were made.
+   *
+   * The colour is a property of the pen rather than an argument of the call,
+   * so it is lost as soon as the next fill sets another.
+   */
+  readonly fills: string[] = []
   font = ''
   fillStyle: string | CanvasGradient | CanvasPattern = ''
   strokeStyle: string | CanvasGradient | CanvasPattern = ''
@@ -73,6 +80,10 @@ export class Recorder implements MapPen {
     this.note('stroke', ...args)
   }
   fill(...args: unknown[]): void {
+    // A gradient and a pattern are the other two a canvas takes, and nothing
+    // here paints with either, so one that reached this would be a defect
+    // rather than a colour to write down.
+    this.fills.push(typeof this.fillStyle === 'string' ? this.fillStyle : '')
     this.note('fill', ...args)
   }
   fillRect(...args: unknown[]): void {

@@ -13,6 +13,7 @@ import { register as elephants } from './models/elephants.ts'
 import { register as fixtures } from './models/fixtures.ts'
 import { register as foam } from './models/foam.ts'
 import { register as grazers } from './models/grazers.ts'
+import { register as islands } from './models/islands.ts'
 import { register as plants } from './models/plants.ts'
 import { register as rail } from './models/rail.ts'
 import { register as road } from './models/road.ts'
@@ -37,6 +38,7 @@ export const buildMeshes = (): Catalogue => {
     shore,
     grazers,
     elephants,
+    islands,
   ]) {
     register(def)
   }

@@ -1,6 +1,6 @@
 import { ok, strictEqual } from 'node:assert/strict'
 import { describe, test } from 'node:test'
-import { COARSEST, FAST_RUN, Pace, SETBACK, SLOW_RUN } from '../src/pace.ts'
+import { COARSEST, FAST_RUN, Pace, SETBACK, SLOW_RUN, startingQuality } from '../src/pace.ts'
 
 /** How long a 60 Hz display leaves between frames, in ms. */
 const SIXTY = 1000 / 60
@@ -490,5 +490,42 @@ describe('the rate it reports', () => {
     pace.measure(20)
     pace.measure(10)
     strictEqual(pace.fps, Math.round(50 * 0.9 + 10))
+  })
+})
+
+/**
+ * Where a frame starts out being drawn, which is all of a display's pixels
+ * on a desktop and one for each CSS pixel on a handheld.
+ */
+describe('startingQuality', () => {
+  test('draws every pixel where the pointer is not a finger', () => {
+    strictEqual(startingQuality(2, false), 1)
+    strictEqual(startingQuality(1, false), 1)
+  })
+
+  /** One pixel of the display for each CSS pixel is what a desktop display gives. */
+  test('draws one pixel of the display per CSS pixel where the pointer is a finger', () => {
+    strictEqual(startingQuality(2, true), 0.5)
+  })
+
+  test('draws every pixel on a handheld whose display packs one into a CSS pixel', () => {
+    strictEqual(startingQuality(1, true), 1)
+  })
+
+  /** A start under the coarsest the pacer shrinks to is one it could never reach. */
+  test('starts no lower than the coarsest the pacer would shrink to', () => {
+    strictEqual(startingQuality(100, true), COARSEST)
+  })
+
+  /** A pacer started low is one the punctual frames grow, not one pinned there. */
+  test('grows back to every pixel where the frames arrive in time', () => {
+    const pace = new Pace(startingQuality(2, true))
+    strictEqual(pace.quality, 0.5)
+    feed(pace, SIXTY, FAST_RUN * 10)
+    strictEqual(pace.quality, 1)
+  })
+
+  test('starts a pacer given nothing at every pixel', () => {
+    strictEqual(new Pace().quality, 1)
   })
 })

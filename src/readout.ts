@@ -51,7 +51,18 @@ export interface Readout {
 const FIXTURE_NAMES = new Set<NameKey>(['person', 'ship', 'pole', 'tower'])
 
 /** The fixtures a living thing in front of them does not hide. */
-const SOLID = new Set<NameKey>(['containerStack', 'gantryCrane', 'person', 'pole', 'quay', 'slipwayShed', 'tower'])
+const SOLID = new Set<NameKey>([
+  'containerStack',
+  'gantryCrane',
+  'island',
+  'islet',
+  'person',
+  'pole',
+  'quay',
+  'seaStack',
+  'slipwayShed',
+  'tower',
+])
 
 /** Below this the shift is reported as true colour rather than as a ratio. */
 const TRUE_COLOUR = 5e-4

@@ -63,10 +63,17 @@ intended, the stored reference values move with it.
 
 ## 5. Chromium is not the target
 
-The target is Firefox 136, which has WebGL2 and no WebGPU. A screenshot from
-Chromium does not show what that version does with a recent CSS or GLSL
-feature, so pair it with a check of what Firefox 136 supports before relying on
-anything recent.
+The targets are Firefox 136 on a desktop, Safari 17 on iOS and Chrome 120 on
+Android, each with WebGL2 and no WebGPU. A screenshot from Chromium does not
+show what any of them does with a recent CSS or GLSL feature, so pair it with
+a check of what each supports before relying on anything recent. Emulating a
+phone draws the page at that size without running that browser's engine, so it
+shows the layout and nothing about the engine.
+
+Besides the desktop size, a change to the layout is shot at handheld sizes: a
+phone at 414 by 897 in both orientations and a tablet, with the controls open
+and shut. A phone turned on its side is about 414 CSS pixels tall, and a
+control built for a desktop column does not fit across it.
 
 ## 6. Report
 
