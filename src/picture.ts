@@ -1,15 +1,16 @@
 /**
  * Saving what the page draws as a picture the reader downloads.
  *
- * The plane is drawn with WebGL into one canvas, and `src/overlay.ts` draws
- * into a second canvas over it, so a picture of what the reader sees is the
- * two canvases stacked in that order.
+ * The page draws on more than one canvas: the plane with WebGL on the frame,
+ * `src/overlay.ts` on a canvas over the whole of it, and `src/minimap.ts` on
+ * one in a corner of it. A picture of what the reader sees is those canvases
+ * painted in that order, each landing on the pixels it covers on screen.
  *
  * The WebGL context is made without `preserveDrawingBuffer`, so the frame's
  * pixels are gone by the time a click on the button is read. They are read on
  * the frame that drew them instead: the click asks the loop in `src/app.ts`
  * for a frame at every pixel, and that frame calls `savePicture` once it has
- * written both canvases.
+ * written every canvas.
  */
 
 /**
@@ -28,34 +29,106 @@ export interface Extent {
   readonly height: number
 }
 
-/** How big a picture is, and which of the layers offered go into it. */
+/** A rectangle on the frame in CSS pixels, as left, top, width and height. */
+export type Box = readonly [number, number, number, number]
+
+/** What goes into a picture: a canvas, and where on the frame it is drawn. */
+export interface Layer<T> {
+  readonly of: T
+  /** Where it sits on the frame, or nothing where it covers the whole frame. */
+  readonly at: Box | null
+}
+
+/** One layer as the picture holds it, in the picture's own pixels. */
+export interface Placed<T> {
+  readonly of: T
+  readonly x: number
+  readonly y: number
+  readonly width: number
+  readonly height: number
+}
+
+/** How big a picture is, and where each of the layers offered goes in it. */
 export interface Layout<T> {
   readonly width: number
   readonly height: number
-  /** The layers that have pixels in them, in the order they are drawn. */
-  readonly layers: readonly T[]
+  /** The layers that have pixels to paint, in the order they are painted. */
+  readonly layers: readonly Placed<T>[]
+}
+
+/** The part of an element the picture measures, which a test hands in its own of. */
+export interface Measured {
+  getBoundingClientRect(): {
+    readonly left: number
+    readonly top: number
+    readonly width: number
+    readonly height: number
+  }
 }
 
 /**
- * How big the picture is and which layers go into it.
+ * Where a part of the page sits on the frame, in CSS pixels.
  *
- * Every layer covers the same part of the page, so the picture is as wide as
- * the widest layer and as tall as the tallest, and each layer is stretched
- * over the whole of it. A layer drawn at fewer pixels than another, which is
- * what a frame drawn at less than every pixel leaves, is stretched up to the
- * picture rather than setting how big the picture is for the rest.
- *
- * A layer of no pixels has nothing in it to draw and is left out. A picture
- * left with no layers at all is one pixel square, since a canvas of no pixels
- * is one a browser refuses to read back.
+ * A part the page is not showing, such as the map while it is folded away,
+ * measures as nothing, which is what leaves it out of the picture.
  */
-export const pictureLayout = <T extends Extent>(offered: readonly T[]): Layout<T> => {
-  const layers = offered.filter(layer => layer.width > 0 && layer.height > 0)
-  return {
-    width: Math.max(1, ...layers.map(layer => layer.width)),
-    height: Math.max(1, ...layers.map(layer => layer.height)),
-    layers,
+export const boxOn = (frame: Measured, part: Measured): Box => {
+  const over = part.getBoundingClientRect()
+  const under = frame.getBoundingClientRect()
+  return [over.left - under.left, over.top - under.top, over.width, over.height]
+}
+
+/**
+ * How big the picture is and where each layer goes in it.
+ *
+ * A layer covering the frame is painted over the whole picture, and the
+ * picture is as wide as the widest of those layers and as tall as the tallest.
+ * A layer drawn at fewer pixels than another, which is what a frame drawn at
+ * less than every pixel leaves, is stretched up to the picture rather than
+ * setting how big the picture is for the rest.
+ *
+ * A layer with a box of its own is placed where that box sits on the frame,
+ * scaled by as many pixels of the picture as the frame holds for one CSS
+ * pixel, so that it lands on the pixels it covers on screen rather than being
+ * stretched over them. Each of its edges is rounded, rather than its left edge and its width,
+ * because a browser measures a box in fractions of a CSS pixel and it is the
+ * edges that have to meet what is under them.
+ *
+ * A layer with no pixels to paint, in its canvas or in its box, is left out. A
+ * picture left with nothing covering the frame is one pixel square, since a
+ * canvas of no pixels is one a browser refuses to read back.
+ */
+export const pictureLayout = <T extends Extent>(frame: Extent, layers: readonly Layer<T>[]): Layout<T> => {
+  const covering = layers.filter(layer => layer.at === null).map(layer => layer.of)
+  const width = Math.max(1, ...covering.map(layer => layer.width))
+  const height = Math.max(1, ...covering.map(layer => layer.height))
+  // A frame of no size is one the page is not showing, and a scale of one
+  // leaves the boxes where they are rather than making them nothing at all.
+  const across = frame.width > 0 ? width / frame.width : 1
+  const down = frame.height > 0 ? height / frame.height : 1
+  const placed: Placed<T>[] = []
+  for (const { of, at } of layers) {
+    if (of.width <= 0 || of.height <= 0) {
+      continue
+    }
+    if (at === null) {
+      placed.push({ of, x: 0, y: 0, width, height })
+      continue
+    }
+    const x = Math.round(at[0] * across)
+    const y = Math.round(at[1] * down)
+    const box: Placed<T> = {
+      of,
+      x,
+      y,
+      width: Math.round((at[0] + at[2]) * across) - x,
+      height: Math.round((at[1] + at[3]) * down) - y,
+    }
+    if (box.width > 0 && box.height > 0) {
+      placed.push(box)
+    }
   }
+  return { width, height, layers: placed }
 }
 
 /**
@@ -69,19 +142,20 @@ export interface Brush<T> {
 }
 
 /**
- * Paint every layer over the whole picture, and say how it came out.
+ * Paint every layer where the layout puts it, and say how it came out.
  *
  * The canvas is asked for at the size the layout gives, before anything is
  * painted on it, because setting the size of a canvas clears it.
  */
 export const paintPicture = <T extends Extent>(
   open: (width: number, height: number) => Brush<T>,
-  offered: readonly T[],
+  frame: Extent,
+  layers: readonly Layer<T>[],
 ): Layout<T> => {
-  const layout = pictureLayout(offered)
+  const layout = pictureLayout(frame, layers)
   const brush = open(layout.width, layout.height)
-  for (const layer of layout.layers) {
-    brush.drawImage(layer, 0, 0, layout.width, layout.height)
+  for (const placed of layout.layers) {
+    brush.drawImage(placed.of, placed.x, placed.y, placed.width, placed.height)
   }
   return layout
 }
@@ -90,17 +164,25 @@ export const paintPicture = <T extends Extent>(
  * The layers painted into one canvas, or nothing where the browser would not
  * give a 2D context to paint them on.
  */
-export const pictureOf = (doc: Document, layers: readonly HTMLCanvasElement[]): HTMLCanvasElement | null => {
+export const pictureOf = (
+  doc: Document,
+  frame: Extent,
+  layers: readonly Layer<HTMLCanvasElement>[],
+): HTMLCanvasElement | null => {
   const picture = doc.createElement('canvas')
   const brush = picture.getContext('2d')
   if (!brush) {
     return null
   }
-  paintPicture<HTMLCanvasElement>((width, height) => {
-    picture.width = width
-    picture.height = height
-    return brush
-  }, layers)
+  paintPicture<HTMLCanvasElement>(
+    (width, height) => {
+      picture.width = width
+      picture.height = height
+      return brush
+    },
+    frame,
+    layers,
+  )
   return picture
 }
 
@@ -135,8 +217,8 @@ const FETCH_WITHIN = 60000
  * It has to be called on the frame that drew the pixels, since nothing keeps
  * the drawing buffer once the frame is shown.
  */
-export const savePicture = (doc: Document, layers: readonly HTMLCanvasElement[]): void => {
-  pictureOf(doc, layers)?.toBlob(blob => {
+export const savePicture = (doc: Document, frame: Extent, layers: readonly Layer<HTMLCanvasElement>[]): void => {
+  pictureOf(doc, frame, layers)?.toBlob(blob => {
     if (!blob) {
       return
     }

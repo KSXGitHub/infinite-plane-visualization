@@ -16,7 +16,7 @@ import { Input } from './input.ts'
 import { drawMinimap } from './minimap.ts'
 import { drawNames, drawOverlay } from './overlay.ts'
 import { bindPanel, type Panel, refresh, speak } from './panel.ts'
-import { bindPicture, savePicture } from './picture.ts'
+import { bindPicture, boxOn, savePicture } from './picture.ts'
 import { bindShare, openShare } from './sharing.ts'
 import { SHARED_BY_DEFAULT, type ShareGroup } from './share.ts'
 import { askedFor, bindViewing, browserViewing, forThePage, showViewing } from './viewing.ts'
@@ -380,11 +380,17 @@ export class App {
       }
       this.mapFrame(dpr)
     }
-    // Both canvases hold this frame now, and the browser has yet to show it,
-    // so this is the one point where its pixels can be read back.
+    // Every canvas holds this frame now, and the browser has yet to show it,
+    // so this is the one point where its pixels can be read back. The map is
+    // drawn in a corner of the frame rather than over the whole of it, so it
+    // is placed by where the page is showing it.
     if (fine && this.picture) {
       this.picture = false
-      savePicture(canvas.ownerDocument, [canvas, overlay])
+      savePicture(canvas.ownerDocument, { width: W, height: H2 }, [
+        { of: canvas, at: null },
+        { of: overlay, at: null },
+        { of: panel.map, at: boxOn(canvas, panel.map) },
+      ])
     }
     const items: Item[] = renderer.items.map(([thing, x, y, z, radius]) => ({
       name: thingName(this.say, thing),
