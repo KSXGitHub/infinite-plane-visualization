@@ -374,13 +374,21 @@ describe('elephants', () => {
     }
   })
 
-  /** The matriarch is the oldest of her family and so the largest cow in it. */
-  test('makes one cow of a family larger than the rest', () => {
-    const sizes = aFamily(atTheWood())
-      .map(placed => placed.size)
-      .sort((a, b) => b - a)
-    ok(sizes.length > 2, `only ${sizes.length} cows stood together`)
-    ok(sizes[0] > sizes[1], `the largest cow was ${sizes[0]} against ${sizes[1]}`)
+  /**
+   * The matriarch is the oldest of her family and so the largest cow in it.
+   * She is that size in every family, where her daughters each take a size of
+   * their own, so the largest size in a stretch of tree line is carried by one
+   * cow of each gathering and by no other.
+   */
+  test('gives each family one matriarch, larger than her daughters', () => {
+    const cows = atTheWood().filter(placed => placed.mesh === 'elephant')
+    const largest = Math.max(...cows.map(placed => placed.size))
+    const matriarchs = cows.filter(placed => placed.size === largest)
+    ok(matriarchs.length > 2, `only ${matriarchs.length} cows carried the largest size`)
+    for (const one of matriarchs) {
+      const beside = matriarchs.filter(other => Math.hypot(other.x - one.x, other.z - one.z) < 40)
+      strictEqual(beside.length, 1, 'two cows of one family carried the largest size')
+    }
   })
 
   /** Nothing is stepped from the frame before it, so one clock gives one scene. */
