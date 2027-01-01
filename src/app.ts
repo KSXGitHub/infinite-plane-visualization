@@ -8,8 +8,8 @@
  * back up once they do.
  */
 
-import { frame, setFrame } from './scales.ts'
-import { H } from './camera.ts'
+import { Pace } from './pace.ts'
+import { walk, zoomBy } from './walk.ts'
 import { type Lang, resolve } from './i18n/index.ts'
 import type { Say } from './i18n/say.ts'
 import { Input } from './input.ts'
@@ -25,38 +25,11 @@ import { go, type Travel } from './tour.ts'
 import { count } from './words.ts'
 import { FIXTURES } from './world.ts'
 
-/** How long a frame may take before the drawing is made smaller, in ms. */
-const SLOW = 26
-
-/** How short a frame has to be before the drawing grows again, in ms. */
-const FAST = 19
-
-/** How many slow frames in a row it takes to make the drawing smaller. */
-const SLOW_RUN = 8
-
-/** How many fast frames in a row it takes to make the drawing larger. */
-const FAST_RUN = 240
-
-/** The smallest fraction of the display's pixels the frame is drawn at. */
-const COARSEST = 0.4
-
 /** How many frames of rest it takes before the fine frame is drawn. */
 const REST = 8
 
 /** How often the readout is worked out again while only the life moves. */
 const READOUT_EVERY = 10
-
-/** How fast walking is, as a fraction of the height above the ground. */
-const WALK = 0.9
-
-/** The slowest walking speed, in metres a second. */
-const WALK_FLOOR = 4
-
-/** How much faster walking is with shift held. */
-const SPRINT = 6
-
-/** How fast Q and E climb, as a rate. */
-const CLIMB = 1.6
 
 /** How often at most the sandbox is stored while it is changing, in ms. */
 const KEEP_EVERY = 1000
@@ -94,10 +67,7 @@ export class App {
   private running = false
   private last = 0
   private idle = 0
-  private slow = 0
-  private fast = 0
-  private fps = 0
-  private quality = 1
+  private readonly pace = new Pace()
   private frameNo = 0
   /** Where the sandbox is kept between visits. */
   private readonly shelf: Shelf = shelf()
@@ -161,12 +131,7 @@ export class App {
 
   private zoom = (factor: number): void => {
     this.travel = null
-    const state = this.state
-    if (state.b) {
-      setFrame(state, frame(state) * factor)
-    } else {
-      state.fov = Math.min(115, Math.max(0.1, state.fov * factor))
-    }
+    zoomBy(this.state, factor)
     this.dirty()
   }
 
@@ -229,7 +194,7 @@ export class App {
   private tick = (t: number): void => {
     const dt = this.last ? Math.min(0.1, (t - this.last) / 1000) : 1 / 60
     if (this.last && this.idle === 0) {
-      this.measure(t - this.last)
+      this.pace.measure(t - this.last)
     }
     this.last = t
     if (this.travel) {
@@ -280,53 +245,10 @@ export class App {
   }
 
   /** Follow how long the frames are taking, and resize the drawing to suit. */
-  private measure(ms: number): void {
-    this.fps = Math.round(this.fps ? this.fps * 0.9 + 100 / ms : 1000 / ms)
-    if (ms > SLOW) {
-      this.fast = 0
-      if (++this.slow > SLOW_RUN && this.quality > COARSEST) {
-        this.quality *= 0.8
-        this.slow = 0
-      }
-    } else {
-      this.slow = 0
-      if (ms < FAST && ++this.fast > FAST_RUN && this.quality < 1) {
-        this.quality = Math.min(1, this.quality / 0.8)
-        this.fast = 0
-      }
-    }
-  }
-
   /** Walk, climb or push the frame, by however long the last frame took. */
   private move(dt: number): void {
-    const state = this.state
-    const keys = this.input.keys
-    const held = (...codes: readonly string[]): number => (codes.some(c => keys.has(c)) ? 1 : 0)
-    const mx = this.input.joy[0] + held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft')
-    const mz = -this.input.joy[1] + held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown')
-    const my = held('KeyE') - held('KeyQ')
-    if (!mx && !mz && !my) {
-      return
-    }
-    this.need = true
-    const speed =
-      (state.b ? frame(state) * 0.45 : Math.max(WALK_FLOOR, Math.abs(state.h) * WALK)) *
-      (held('ShiftLeft', 'ShiftRight') ? SPRINT : 1) *
-      dt
-    const y = (state.yaw * Math.PI) / 180
-    state.x += (mx * Math.cos(y) + mz * Math.sin(y)) * speed
-    state.z += (mz * Math.cos(y) - mx * Math.sin(y)) * speed
-    if (my) {
-      if (state.b) {
-        setFrame(state, frame(state) * Math.exp(my * dt * CLIMB))
-      } else {
-        state.h = Math.min(3e7, Math.max(-3e7, 0.5 * Math.sinh(Math.asinh(H(state) / 0.5) + my * dt * CLIMB)))
-        // Passing through the ground stops at a hand's breadth either side, so
-        // that the eye is never exactly in the surface.
-        if (Math.abs(state.h) < 0.05) {
-          state.h = my * 0.05
-        }
-      }
+    if (walk(this.state, this.input.keys, this.input.joy, dt)) {
+      this.need = true
     }
   }
 
@@ -343,7 +265,7 @@ export class App {
       overlay.width = ow
       overlay.height = oh
     }
-    const drawn = renderer.draw(this.say, state, this.clock, fine, same, this.quality, this.dirty)
+    const drawn = renderer.draw(this.say, state, this.clock, fine, same, this.pace.quality, this.dirty)
     // While only the life moves, the words and the panel are worked out every
     // tenth frame: nothing they say changes faster than that.
     if (same && ++this.frameNo % READOUT_EVERY) {
@@ -381,7 +303,7 @@ export class App {
     this.refresh()
     panel.perf.textContent = this.say.panel.performance(
       `${drawn.width} × ${drawn.height}`,
-      this.fps || null,
+      this.pace.fps || null,
       drawn.near ? count(this.say, drawn.parts) : null,
     )
   }
