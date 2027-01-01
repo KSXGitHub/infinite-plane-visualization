@@ -1,7 +1,7 @@
 /**
  * The depth value a distance is written to the depth buffer as.
  *
- * `zm` in `src/shaders/common.glsl` is the other copy. It writes the same
+ * `depthOf` in `src/shaders/common.glsl` is the other copy. It writes the same
  * value into the buffer's own range, which is this one through `.5 + .5 * z`,
  * the transform a clip-space depth already goes through. The ground writes
  * its depth on the GPU and a sprite carries one from here, so where the two

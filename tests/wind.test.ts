@@ -134,12 +134,14 @@ describe('the copy of the wind the GPU reads', () => {
    * back out of the shader rather than holding a third copy of them.
    */
   test('works the strength out the way the shader does', () => {
+    // The speed is read as whatever the shader calls it, so that renaming it
+    // leaves this test reading the formula rather than failing on the name.
     const found =
-      /\bfloat\s+windShow\s*\(\s*float\s+s\s*\)\s*\{\s*return\s+([\d.]+)\s*\*\s*s\s*\/\s*\(\s*s\s*\+\s*([\d.]+)\s*\)\s*;\s*\}/.exec(
+      /\bfloat\s+windShow\s*\(\s*float\s+(\w+)\s*\)\s*\{\s*return\s+([\d.]+)\s*\*\s*\1\s*\/\s*\(\s*\1\s*\+\s*([\d.]+)\s*\)\s*;\s*\}/.exec(
         GROUND_FRAGMENT,
       )
     ok(found, 'the shader should carry windShow in the shape this test reads')
-    const [grow, soften] = [Number(found[1]), Number(found[2])]
+    const [grow, soften] = [Number(found[2]), Number(found[3])]
     for (const speed of [0, 1, GENTLE_BREEZE, FRESH_BREEZE, STRONG_GALE, STORM, WIND_TOP]) {
       const asShader = (grow * speed) / (speed + soften)
       ok(Math.abs(asShader - windShow(speed)) < CLOSE, `at ${speed}: ${asShader} against ${windShow(speed)}`)

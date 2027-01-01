@@ -2,60 +2,62 @@
 precision highp float;
 precision highp int;
 
-in vec3 vC, vN;
-in float vT, vH, vS, vA, vR;
-in vec2 vQ;
-out vec4 o;
+in vec3 vColour, vNormal;
+in float vAlong, vHeight, vStart, vAlpha, vAway;
+in vec2 vSquare;
+out vec4 outColour;
 
-uniform vec3 uf, uS;
-uniform float uL, uAir, uShift, uK, uFlat;
+uniform vec3 uForward, uStart;
+uniform float uFallRadius, uAir, uShift, uOverDist, uFlat;
 uniform int uPass, uThin;
 
 //#common
 
 void main() {
-  gl_FragDepth = zm(vT - abs(vT) * uFlat);
+  gl_FragDepth = depthOf(vAlong - abs(vAlong) * uFlat);
 
   // How far the light travelled through air on its way here, which is the
   // distance itself where the air is even and less where it thins with height.
-  float q = max(uS.y, 0.0) / HA;
-  float av = q < 1e-3 ? 1.0 : (1.0 - exp(-q)) / q;
-  float T = uK == 0.0 && uL == 0.0 ? HA / max(abs(uf.y), 1e-3) : vR * av;
-  float fog = uAir > 0.0 ? exp(-uAir * T) : 1.0;
+  float up = max(uStart.y, 0.0) / SCALE_HEIGHT;
+  float thinner = up < 1e-3 ? 1.0 : (1.0 - exp(-up)) / up;
+  float thickness = uOverDist == 0.0 && uFallRadius == 0.0
+    ? SCALE_HEIGHT / max(abs(uForward.y), 1e-3)
+    : vAway * thinner;
+  float through = uAir > 0.0 ? exp(-uAir * thickness) : 1.0;
 
   // The shadow pass lays a flat patch on the ground rather than lighting anything.
   if (uPass == 1) {
-    float a = 0.36 * fog;
-    o = vec4(vec3(0.14, 0.07, 0.22) * a, a);
+    float alpha = 0.36 * through;
+    outColour = vec4(vec3(0.14, 0.07, 0.22) * alpha, alpha);
     return;
   }
 
-  vec3 n = normalize(vN), c = vC;
+  vec3 normal = normalize(vNormal), colour = vColour;
 
   // A dot is round, so the corners of its square are thrown away.
   if (uPass == 3) {
-    float r = length(vQ);
-    if (r > 1.0) {
+    float outFromMiddle = length(vSquare);
+    if (outFromMiddle > 1.0) {
       discard;
     }
-    float a = vA * (1.0 - r * r) * fog;
-    o = vec4(c * a, a);
+    float alpha = vAlpha * (1.0 - outFromMiddle * outFromMiddle) * through;
+    outColour = vec4(colour * alpha, alpha);
     return;
   }
 
   // A blade or a leaf is lit from both faces, since light reaches it through the other side.
-  float l = uThin == 1 ? 0.30 + 0.55 * abs(dot(n, SUN)) : max(dot(n, SUN), 0.0);
-  c *= 0.58 + 0.62 * l + 0.10 * max(n.y, 0.0);
+  float lit = uThin == 1 ? 0.30 + 0.55 * abs(dot(normal, SUN)) : max(dot(normal, SUN), 0.0);
+  colour *= 0.58 + 0.62 * lit + 0.10 * max(normal.y, 0.0);
 
-  if (uShift > 0.0 && uL > 0.0) {
-    c = shifted(c, (1.0 + vH / uL) / (1.0 + vS / uL));
+  if (uShift > 0.0 && uFallRadius > 0.0) {
+    colour = shifted(colour, (1.0 + vHeight / uFallRadius) / (1.0 + vStart / uFallRadius));
   }
 
   if (uPass == 2) {
-    float a = vA * fog;
-    o = vec4(c * a, a);
+    float alpha = vAlpha * through;
+    outColour = vec4(colour * alpha, alpha);
     return;
   }
 
-  o = vec4(mix(airc(0.0), c, fog), 1.0);
+  outColour = vec4(mix(airColour(0.0), colour, through), 1.0);
 }

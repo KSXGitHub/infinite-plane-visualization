@@ -33,7 +33,7 @@ export const AU = 1.495978707e11
 
 /**
  * The scale height of the air: the height over which its density falls by a
- * factor of e. `src/shaders/common.glsl` spells it `HA`.
+ * factor of e. `src/shaders/common.glsl` carries the same one for the GPU.
  */
 export const SCALE_HEIGHT = 8400
 

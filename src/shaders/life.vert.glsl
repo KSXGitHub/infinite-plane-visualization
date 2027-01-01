@@ -2,194 +2,230 @@
 precision highp float;
 precision highp int;
 
-layout(location = 0) in vec3 aP; // the vertex, in the mesh's own coordinates
-layout(location = 1) in vec3 aN; // its normal
-layout(location = 2) in vec3 aC; // its colour
-layout(location = 3) in float aW; // whatever the kind bends by: how far out along a wing, how far up a stem
+layout(location = 0) in vec3 aVertex; // the vertex, in the mesh's own coordinates
+layout(location = 1) in vec3 aNormal; // its normal
+layout(location = 2) in vec3 aColour; // its colour
+layout(location = 3) in float aBend; // whatever the kind bends by: how far out along a wing, how far up a stem
 
-layout(location = 4) in vec4 i0; // where this one stands, and how big it is
-layout(location = 5) in vec4 i1; // how it is turned, and its colour
-layout(location = 6) in vec4 i2; // a second colour, and how much of it to take
-layout(location = 7) in vec4 i3; // whatever else the kind needs
+layout(location = 4) in vec4 iPlace; // where this one stands, and how big it is
+layout(location = 5) in vec4 iTurn; // how it is turned, and its colour
+layout(location = 6) in vec4 iTint; // a second colour, and how much of it to take
+layout(location = 7) in vec4 iKind; // whatever else the kind needs
 
-uniform vec3 uf, ur, uu, uF, uS;
-uniform float uHalf, uK, uG, uL, uAsp, uTime, uSpan, uSway;
+uniform vec3 uForward, uRight, uUp, uFocus, uStart;
+uniform float uHalfFrame, uOverDist, uSpread, uFallRadius, uAsp, uTime, uSpan, uSway;
 uniform int uBall, uKind, uPass;
 uniform vec2 uPosW;
 
-out vec3 vC, vN;
-out float vT, vH, vS, vA, vR;
-out vec2 vQ;
+out vec3 vColour, vNormal;
+out float vAlong, vHeight, vStart, vAlpha, vAway;
+out vec2 vSquare;
 
 //#common
 
 // Where a point in the world lands on the frame, along whichever light path
 // the sandbox is set to.
-vec4 proj(vec3 P) {
-  vS = uS.y;
-  vH = P.y;
+vec4 proj(vec3 at) {
+  vStart = uStart.y;
+  vHeight = at.y;
 
   // On a ball, a point is carried round the curve by its distance along it.
   if (uBall == 1) {
-    float r = length(P.xz);
-    if (r > 1.0) {
-      float a = r / R, s = sin(0.5 * a), y = P.y;
-      P.xz *= (R + y) * sin(a) / r;
-      P.y = y * cos(a) - 2.0 * R * s * s;
+    float run = length(at.xz);
+    if (run > 1.0) {
+      float angle = run / EARTH_RADIUS, halfAngle = sin(0.5 * angle), height = at.y;
+      at.xz *= (EARTH_RADIUS + height) * sin(angle) / run;
+      at.y = height * cos(angle) - 2.0 * EARTH_RADIUS * halfAngle * halfAngle;
     }
   }
 
   // Falling light under a perspective camera: the point is moved to where
   // straight light would have to start to arrive along the curve it does.
-  if (uL > 0.0 && uG == 0.0) {
-    float h = uS.y, r = length(P.xz);
-    vT = vR = r;
-    P.y = h + (r * r / uL + P.y * (2.0 + P.y / uL) - h * (2.0 + h / uL)) / (2.0 * (1.0 + h / uL));
-  } else if (uL > 0.0 && length(uf.xz) > 1e-4) {
+  if (uFallRadius > 0.0 && uSpread == 0.0) {
+    float eye = uStart.y, run = length(at.xz);
+    vAlong = vAway = run;
+    at.y = eye
+      + (run * run / uFallRadius + at.y * (2.0 + at.y / uFallRadius) - eye * (2.0 + eye / uFallRadius))
+        / (2.0 * (1.0 + eye / uFallRadius));
+  } else if (uFallRadius > 0.0 && length(uForward.xz) > 1e-4) {
     // Falling light under a camera that is not purely perspective: the light
     // path is solved for rather than inverted, since there is no inverse.
-    vec3 q = P - uS;
-    float L = uL, m0 = length(uf.xz);
-    vec2 w = uf.xz / m0;
-    float Pr = dot(q.xz, ur.xz), Pw = dot(q.xz, w), uw = dot(uu.xz, w);
-    float e = uS.y / L, Y = P.y / L * (P.y / L + 2.0), qx = Pr, qy;
+    vec3 fromStart = at - uStart;
+    float fallRadius = uFallRadius, centreRun = length(uForward.xz);
+    vec2 ahead = uForward.xz / centreRun;
+    float sideways = dot(fromStart.xz, uRight.xz);
+    float forwards = dot(fromStart.xz, ahead);
+    float upAhead = dot(uUp.xz, ahead);
+    float above = uStart.y / fallRadius;
+    float rise = at.y / fallRadius * (at.y / fallRadius + 2.0);
+    float onFrameX = sideways, onFrameY;
 
-    if (uK == 0.0) {
+    if (uOverDist == 0.0) {
       // Parallel: the path is a quadratic in the height on the frame, so it is
       // solved rather than searched for. The root is written as c over the sum
       // rather than the difference of two nearly equal numbers.
-      float a0 = 1.0 + e, T = uf.y / m0, x = Pw / L;
-      float c = e * (e + 2.0) + 2.0 * T * a0 * x - x * x - Y;
-      float B = a0 / m0, s = B * B - c;
-      if (s < 0.0 || a0 <= 0.0) {
+      float start = 1.0 + above, slope = uForward.y / centreRun, reach = forwards / fallRadius;
+      float constant = above * (above + 2.0) + 2.0 * slope * start * reach - reach * reach - rise;
+      float linear = start / centreRun, root = linear * linear - constant;
+      if (root < 0.0 || start <= 0.0) {
         return vec4(9.0, 9.0, 0.0, 1.0);
       }
-      qy = -c / (B + sqrt(s)) * L;
-      vT = Pw - qy * uw;
+      onFrameY = -constant / (linear + sqrt(root)) * fallRadius;
+      vAlong = forwards - onFrameY * upAhead;
     } else {
       // Between perspective and parallel: the height on the frame is found by
       // halving the span it lies in, since nothing solves it.
-      float den = uG * m0 + uK * Pw, lo = -1.7 * uHalf, hi = 1.7 * uHalf, X = 0.0;
-      if (den <= 0.0) {
+      float spread = uSpread * centreRun + uOverDist * forwards;
+      float low = -1.7 * uHalfFrame, high = 1.7 * uHalfFrame, reach = 0.0;
+      if (spread <= 0.0) {
         return vec4(9.0, 9.0, 0.0, 1.0);
       }
-      for (int i = 0; i < 22; i++) {
-        qy = 0.5 * (lo + hi);
-        float mw = max(m0 + uK * qy * uw, 1e-5);
-        qx = Pr * mw / den;
-        float dr = uK * qx, m = length(vec2(mw, dr));
-        float b = (uS.y + uG * qy * uu.y) / L, T = (uf.y + uK * qy * uu.y) / m;
-        X = ((Pw - uG * qy * uw) * mw + (Pr - uG * qx) * dr) / m / L;
-        if (b * (b + 2.0) + 2.0 * (1.0 + b) * T * X - X * X - Y > 0.0) {
-          hi = qy;
+      for (int halving = 0; halving < 22; halving++) {
+        onFrameY = 0.5 * (low + high);
+        float run = max(centreRun + uOverDist * onFrameY * upAhead, 1e-5);
+        onFrameX = sideways * run / spread;
+        float sideRun = uOverDist * onFrameX, wholeRun = length(vec2(run, sideRun));
+        float start = (uStart.y + uSpread * onFrameY * uUp.y) / fallRadius;
+        float slope = (uForward.y + uOverDist * onFrameY * uUp.y) / wholeRun;
+        reach = ((forwards - uSpread * onFrameY * upAhead) * run
+          + (sideways - uSpread * onFrameX) * sideRun) / wholeRun / fallRadius;
+        if (start * (start + 2.0) + 2.0 * (1.0 + start) * slope * reach - reach * reach - rise > 0.0) {
+          high = onFrameY;
         } else {
-          lo = qy;
+          low = onFrameY;
         }
       }
-      vT = X * L;
+      vAlong = reach * fallRadius;
     }
 
-    vR = abs(vT);
-    vS = uS.y + uG * qy * uu.y;
-    return vec4(qx / uHalf / uAsp, qy / uHalf, 0.0, 1.0);
+    vAway = abs(vAlong);
+    vStart = uStart.y + uSpread * onFrameY * uUp.y;
+    return vec4(onFrameX / uHalfFrame / uAsp, onFrameY / uHalfFrame, 0.0, 1.0);
   } else {
-    vT = dot(P - uS, uf);
-    vR = length(P - uS);
+    vAlong = dot(at - uStart, uForward);
+    vAway = length(at - uStart);
   }
 
-  vec3 q = P - uF;
-  float w = 1.0 + uK * dot(q, uf);
-  return vec4(dot(q, ur) / (uHalf * uAsp), dot(q, uu) / uHalf, uK > 0.0 ? w - 0.24 * uK : 0.0, w);
+  vec3 fromFocus = at - uFocus;
+  float depth = 1.0 + uOverDist * dot(fromFocus, uForward);
+  return vec4(
+    dot(fromFocus, uRight) / (uHalfFrame * uAsp),
+    dot(fromFocus, uUp) / uHalfFrame,
+    uOverDist > 0.0 ? depth - 0.24 * uOverDist : 0.0,
+    depth
+  );
 }
 
 // Turn a direction by a yaw, a pitch and a roll, in that order.
-void turn(inout vec3 p, float yaw, float pitch, float roll) {
-  float a = sin(yaw), b = cos(yaw), c = sin(pitch), d = cos(pitch), e = sin(roll), f = cos(roll);
-  vec3 Fw = vec3(d * a, c, d * b), Rt = vec3(b, 0.0, -a), Up = vec3(-c * a, d, -c * b);
-  vec3 R2 = Rt * f - Up * e;
-  Up = Up * f + Rt * e;
-  p = p.x * R2 + p.y * Up + p.z * Fw;
+void turn(inout vec3 way, float yaw, float pitch, float roll) {
+  float sinYaw = sin(yaw), cosYaw = cos(yaw);
+  float sinPitch = sin(pitch), cosPitch = cos(pitch);
+  float sinRoll = sin(roll), cosRoll = cos(roll);
+  vec3 forward = vec3(cosPitch * sinYaw, sinPitch, cosPitch * cosYaw);
+  vec3 right = vec3(cosYaw, 0.0, -sinYaw);
+  vec3 up = vec3(-sinPitch * sinYaw, cosPitch, -sinPitch * cosYaw);
+  vec3 rolled = right * cosRoll - up * sinRoll;
+  up = up * cosRoll + right * sinRoll;
+  way = way.x * rolled + way.y * up + way.z * forward;
 }
 
 void main() {
-  vec3 p = aP, n = aN, c = aC, O;
-  vA = 1.0;
-  vQ = vec2(0.0);
+  vec3 vertex = aVertex, normal = aNormal, colour = aColour, stands;
+  vAlpha = 1.0;
+  vSquare = vec2(0.0);
 
-  if (uKind == 3) { // plants: i0 = world x, z, size, heading; i1.x = a random number for the colour
-    vec2 w = i0.xy;
-    float s = i0.z, y = i0.w;
-    vec4 h = vec4(fract(y * 7.31), 0.0, i1.x, 0.0);
-    p = vec3(p.x * cos(y) + p.z * sin(y), p.y, p.z * cos(y) - p.x * sin(y));
-    n = vec3(n.x * cos(y) + n.z * sin(y), n.y, n.z * cos(y) - n.x * sin(y));
+  if (uKind == 3) { // plants: iPlace = world x, z, size, heading; iTurn.x = a random number for the colour
+    vec2 world = iPlace.xy;
+    float size = iPlace.z, heading = iPlace.w;
+    float sway = fract(heading * 7.31), shade = iTurn.x;
+    vertex = vec3(
+      vertex.x * cos(heading) + vertex.z * sin(heading),
+      vertex.y,
+      vertex.z * cos(heading) - vertex.x * sin(heading)
+    );
+    normal = vec3(
+      normal.x * cos(heading) + normal.z * sin(heading),
+      normal.y,
+      normal.z * cos(heading) - normal.x * sin(heading)
+    );
 
     // The gusts travel downwind at the speed the wind blows, so a plant bends
     // after the one upwind of it rather than against it, and the bend is along
     // the way the wind goes.
     vec2 way = windWay();
-    float sp = windSpeed(), ph = dot(w, way);
-    float gust = sin(0.11 * (ph - sp * uTime)) + 0.5 * sin(0.9 * (ph - sp * uTime) + h.x * 6.0);
-    p *= s;
-    p.xz += aW * uSway * s * gust * windShow(sp) * way;
+    float speed = windSpeed(), phase = dot(world, way);
+    float gust = sin(0.11 * (phase - speed * uTime))
+      + 0.5 * sin(0.9 * (phase - speed * uTime) + sway * 6.0);
+    vertex *= size;
+    vertex.xz += aBend * uSway * size * gust * windShow(speed) * way;
 
     // A flower takes one of four colours; everything else is green, lighter or darker.
-    if (c.r > 1.5) {
-      c = h.z < 0.14
+    if (colour.r > 1.5) {
+      colour = shade < 0.14
         ? vec3(0.98, 0.80, 0.36)
-        : h.z < 0.28 ? vec3(0.98, 0.96, 0.94) : h.z < 0.42 ? vec3(0.72, 0.44, 0.86) : vec3(0.96, 0.40, 0.52);
+        : shade < 0.28
+          ? vec3(0.98, 0.96, 0.94)
+          : shade < 0.42 ? vec3(0.72, 0.44, 0.86) : vec3(0.96, 0.40, 0.52);
     } else {
-      c *= vec3(0.84, 0.88, 0.80) + vec3(0.30, 0.22, 0.20) * h.z;
+      colour *= vec3(0.84, 0.88, 0.80) + vec3(0.30, 0.22, 0.20) * shade;
     }
 
-    O = vec3(w.x - uPosW.x, 0.0, w.y - uPosW.y);
+    stands = vec3(world.x - uPosW.x, 0.0, world.y - uPosW.y);
   } else {
-    float s = i0.w;
-    O = i0.xyz;
-    vA = i3.w;
+    float size = iPlace.w;
+    stands = iPlace.xyz;
+    vAlpha = iKind.w;
 
     if (uKind == 1) { // birds: the inner and the outer wing beat with a lag, and a fold tucks them back for a dive
-      if (aW != 0.0) {
-        float q = abs(aW), g = sign(aW), h = 0.44 * uSpan;
-        float a1 = i3.x * sin(i1.w) + 0.10, a2 = i3.x * 1.15 * sin(i1.w - 0.95) - 0.13;
-        float i = min(q, h), o = max(q - h, 0.0);
-        float x = i * cos(a1) + o * cos(a1 + a2), y = i * sin(a1) + o * sin(a1 + a2);
-        p.x = g * x * mix(1.0, 0.20, i3.y);
-        p.y += y * (1.0 - 0.8 * i3.y);
-        p.z -= q * 0.72 * i3.y;
-        float a = q < h ? a1 : a1 + a2;
-        n = vec3(-g * sin(a), cos(a), 0.0);
+      if (aBend != 0.0) {
+        float outAlong = abs(aBend), side = sign(aBend), elbow = 0.44 * uSpan;
+        float innerAngle = iKind.x * sin(iTurn.w) + 0.10;
+        float outerAngle = iKind.x * 1.15 * sin(iTurn.w - 0.95) - 0.13;
+        float inner = min(outAlong, elbow), outer = max(outAlong - elbow, 0.0);
+        float across = inner * cos(innerAngle) + outer * cos(innerAngle + outerAngle);
+        float up = inner * sin(innerAngle) + outer * sin(innerAngle + outerAngle);
+        vertex.x = side * across * mix(1.0, 0.20, iKind.y);
+        vertex.y += up * (1.0 - 0.8 * iKind.y);
+        vertex.z -= outAlong * 0.72 * iKind.y;
+        float angle = outAlong < elbow ? innerAngle : innerAngle + outerAngle;
+        normal = vec3(-side * sin(angle), cos(angle), 0.0);
       }
     } else if (uKind == 2) { // swimmers: the back arches, the tail beats up and down
-      float z = p.z, k = i3.x, tail = pow(clamp((uSpan - z) / (2.0 * uSpan), 0.0, 1.0), 2.0);
-      p.y += i3.y * tail * sin(i1.w + z * 0.8);
-      if (abs(k) > 1e-4) {
-        float a = k * z, y = p.y;
-        p.y = (cos(a) - 1.0) / k + y * cos(a);
-        p.z = sin(a) / k + y * sin(a);
-        n = vec3(n.x, n.y * cos(a) - n.z * sin(a), n.z * cos(a) + n.y * sin(a));
+      float back = vertex.z, arch = iKind.x;
+      float tail = pow(clamp((uSpan - back) / (2.0 * uSpan), 0.0, 1.0), 2.0);
+      vertex.y += iKind.y * tail * sin(iTurn.w + back * 0.8);
+      if (abs(arch) > 1e-4) {
+        float angle = arch * back, height = vertex.y;
+        vertex.y = (cos(angle) - 1.0) / arch + height * cos(angle);
+        vertex.z = sin(angle) / arch + height * sin(angle);
+        normal = vec3(
+          normal.x,
+          normal.y * cos(angle) - normal.z * sin(angle),
+          normal.z * cos(angle) + normal.y * sin(angle)
+        );
       }
     } else {
-      p *= i3.xyz;
-      c = mix(c, i2.rgb, aW * i2.a);
+      vertex *= iKind.xyz;
+      colour = mix(colour, iTint.rgb, aBend * iTint.a);
       if (uPass == 2) {
-        vA *= aW;
+        vAlpha *= aBend;
       }
     }
 
-    p *= s;
-    turn(p, i1.x, i1.y, i1.z);
-    turn(n, i1.x, i1.y, i1.z);
+    vertex *= size;
+    turn(vertex, iTurn.x, iTurn.y, iTurn.z);
+    turn(normal, iTurn.x, iTurn.y, iTurn.z);
   }
 
-  p += O;
+  vertex += stands;
 
   // The shadow pass flattens the mesh onto the ground along the Sun's direction.
   if (uPass == 1) {
-    p.xz -= SUN.xz / SUN.y * max(p.y, 0.0);
-    p.y = 0.0;
+    vertex.xz -= SUN.xz / SUN.y * max(vertex.y, 0.0);
+    vertex.y = 0.0;
   }
 
-  vC = c;
-  vN = n;
-  gl_Position = proj(p);
+  vColour = colour;
+  vNormal = normal;
+  gl_Position = proj(vertex);
 }

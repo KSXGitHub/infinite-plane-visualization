@@ -276,26 +276,26 @@ export class Renderer {
         off.push(m(a[0]), m(a[1]))
       }
     }
-    gl.uniform3fv(u.at('uf'), v.f)
-    gl.uniform3fv(u.at('ur'), v.r)
-    gl.uniform3fv(u.at('uu'), v.u)
-    gl.uniform3fv(u.at('uF'), v.F)
+    gl.uniform3fv(u.at('uForward'), v.f)
+    gl.uniform3fv(u.at('uRight'), v.r)
+    gl.uniform3fv(u.at('uUp'), v.u)
+    gl.uniform3fv(u.at('uFocus'), v.F)
     gl.uniform3fv(u.at('uEye'), v.eye)
-    gl.uniform1f(u.at('uHalf'), v.half)
-    gl.uniform1f(u.at('uK'), v.k)
+    gl.uniform1f(u.at('uHalfFrame'), v.half)
+    gl.uniform1f(u.at('uOverDist'), v.k)
     gl.uniform1f(u.at('uAir'), extinction(state))
-    gl.uniform1i(u.at('uAA'), fine ? 4 : 1)
-    gl.uniform2fv(u.at('uOff'), off)
-    gl.uniform2fv(u.at('uPos'), at0.flat())
+    gl.uniform1i(u.at('uSamples'), fine ? 4 : 1)
+    gl.uniform2fv(u.at('uGridOffset'), off)
+    gl.uniform2fv(u.at('uWorldAt'), at0.flat())
     gl.uniform1fv(
-      u.at('uSl'),
+      u.at('uNorthPhase'),
       at0.map(a => ((a[1] % 8.4) + 8.4) % 8.4),
     )
-    gl.uniform1i(u.at('uRef'), c0 ? 1 : 0)
-    gl.uniform3fv(u.at('uS'), A)
-    gl.uniform1f(u.at('uG'), v.G)
-    gl.uniform1f(u.at('uLm'), v.lm)
-    gl.uniform1f(u.at('uD'), v.D)
+    gl.uniform1i(u.at('uFarFrame'), c0 ? 1 : 0)
+    gl.uniform3fv(u.at('uStart'), A)
+    gl.uniform1f(u.at('uSpread'), v.G)
+    gl.uniform1f(u.at('uNearLimit'), v.lm)
+    gl.uniform1f(u.at('uDist'), v.D)
 
     const real = Boolean(state.stars || state.planets || state.galaxies)
     const sun = PLANETS[0]
@@ -338,8 +338,8 @@ export class Renderer {
       life.update(clock, cam, state)
       const a = life.phases(clock, at0[0][1])
       const b = life.phases(clock, at0[1][1])
-      gl.uniform1fv(u.at('uTr'), [a[0], b[0]])
-      gl.uniform1fv(u.at('uCa'), [a[1], a[2], b[1], b[2]])
+      gl.uniform1fv(u.at('uTrainPhase'), [a[0], b[0]])
+      gl.uniform1fv(u.at('uCarPhase'), [a[1], a[2], b[1], b[2]])
       gl.useProgram(this.groundProgram)
       gl.bindVertexArray(this.cover)
     }
@@ -347,12 +347,12 @@ export class Renderer {
     gl.uniform2fv(u.at('uWind'), windVector(state.wind, state.windFrom))
     // The grid's lines are bit 0 of the choice and its squares bit 1.
     gl.uniform2f(u.at('uGrid'), state.grid & 1 ? state.gridInk : 0, state.grid & 2 ? state.gridInk : 0)
-    gl.uniform2f(u.at('uRg'), near ? cam.train : 0, near ? cam.cars : 0)
-    gl.uniform1f(u.at('uT'), clock % 3600)
+    gl.uniform2f(u.at('uSolid'), near ? cam.train : 0, near ? cam.cars : 0)
+    gl.uniform1f(u.at('uClock'), clock % 3600)
     gl.uniform2i(u.at('uBack'), state.stars ? 0 : 1, state.planets ? 0 : 1)
     gl.uniform1f(u.at('uNight'), real ? 1 : 0)
     gl.uniform1f(u.at('uShift'), state.shift)
-    gl.uniform3f(u.at('uSunP'), (sun.at[0] - state.x) / AU, sun.at[1] / AU, (sun.at[2] - state.z) / AU)
+    gl.uniform3f(u.at('uSunAt'), (sun.at[0] - state.x) / AU, sun.at[1] / AU, (sun.at[2] - state.z) / AU)
 
     if (!same) {
       this.aim = null
@@ -390,7 +390,7 @@ export class Renderer {
       gl.scissor(x, 0, pw, h)
       gl.uniform4f(u.at('uPane'), x, 0, pw, h)
       gl.uniform1i(u.at('uBall'), ball ? 1 : 0)
-      gl.uniform1f(u.at('uL'), ball ? 0 : g)
+      gl.uniform1f(u.at('uFallRadius'), ball ? 0 : g)
       gl.clearStencil(0)
       gl.clear(gl.STENCIL_BUFFER_BIT)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
@@ -448,7 +448,7 @@ export class Renderer {
       gl.scissor(x, y, n, n)
       gl.uniform1i(u.at('uMode'), 1)
       gl.uniform1i(u.at('uBall'), state.world === 1 ? 1 : 0)
-      gl.uniform1f(u.at('uL'), g)
+      gl.uniform1f(u.at('uFallRadius'), g)
       gl.uniform4f(u.at('uPane'), x, y, (state.world === 2 ? w / 2 : w) / h, n)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
       gl.disable(gl.BLEND)
