@@ -71,6 +71,27 @@ const towers: readonly (readonly [x: number, z: number])[] = [
   [-900, 30000],
 ]
 
+/**
+ * The dock, part by part, each with the box the crosshair tests against.
+ *
+ * The harbour is drawn as one mesh, so the crosshair has nothing to aim at
+ * there unless its parts stand here too. Every box is measured from what
+ * `src/life/models/dock.ts` builds.
+ */
+const dock: readonly Fixture[] = [
+  // The quay, a deck standing above the water along the shore.
+  { x: 153, z: 140, scale: 1, size: [83, 1.3, 6], mesh: 'quay' },
+  // Each gantry crane, measured over its legs, cab and mast. The boom out
+  // over the water is left out, so that a sight line passing under it on its
+  // way to the sea is not called a crane.
+  { x: 168, z: 137.8, scale: 1, size: [7.5, 18.6, 7.3], mesh: 'gantryCrane' },
+  { x: 208, z: 137.8, scale: 1, size: [7.5, 18.6, 7.3], mesh: 'gantryCrane' },
+  // The shed at the head of the slipway, up to the ridge of its roof.
+  { x: 55, z: 122, scale: 1, size: [5.4, 4.6, 9.4], mesh: 'slipwayShed' },
+  // The containers on the apron, stacked three high at the most.
+  { x: 62, z: 158.6, scale: 1, size: [5.1, 3.9, 12.5], mesh: 'containerStack' },
+]
+
 const place = (
   positions: readonly (readonly [number, number])[],
   bearings: boolean,
@@ -94,6 +115,7 @@ export const FIXTURES: readonly Fixture[] = [
     'pole',
   ),
   ...place(towers, false, TOWER, 'tower'),
+  ...dock,
 ]
 
 /**

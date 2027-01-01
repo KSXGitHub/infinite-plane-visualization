@@ -231,6 +231,39 @@ describe('pick', () => {
     strictEqual(k.under, true)
   })
 
+  /**
+   * The harbour is drawn as one mesh, so without a box for each of its parts
+   * the crosshair names the ground or the sea wherever it is aimed there.
+   * Each case stands where a reader would and aims at one part, and pins how
+   * far off it is as well as what it is called, since the parts sit in a row
+   * and a box of the wrong size is still hit by a sight line down that row.
+   */
+  test('names each part of the dock it is aimed at, and says how far', () => {
+    for (const [what, away, fields] of [
+      // The quay from the apron, from further back along it, and from the
+      // sea, which together pin its length, its height and its seaward edge.
+      ['quay', 9.6, { x: 120, z: 125, yaw: 20, pitch: -4 }],
+      ['quay', 34.02, { x: 120, z: 100, yaw: 0, pitch: -2 }],
+      ['quay', 29.13, { x: 140, z: 175, yaw: 185, pitch: -2 }],
+      // Each crane in turn, and one from high up, which pins the mast.
+      ['gantryCrane', 42.58, { x: 120, z: 125, yaw: 80, pitch: 15 }],
+      ['gantryCrane', 23.9, { x: 150, z: 125, yaw: 35, pitch: 40 }],
+      ['gantryCrane', 23.67, { x: 208, z: 110, yaw: 0, pitch: 30 }],
+      // The shed's wall and its roof.
+      ['slipwayShed', 13.43, { x: 72, z: 122, yaw: 240, pitch: -4 }],
+      ['slipwayShed', 11.9, { x: 72, z: 122, yaw: 265, pitch: 12 }],
+      // The containers from three sides, which pin the stack's whole footprint.
+      ['containerStack', 14.15, { x: 62, z: 185, yaw: 170, pitch: -4 }],
+      ['containerStack', 22.93, { x: 90, z: 158, yaw: 270, pitch: -3 }],
+      ['containerStack', 16.11, { x: 62, z: 130, yaw: 0, pitch: -2 }],
+    ] as const) {
+      const state = sandbox({ b: 0, h: 1.7, ...fields })
+      const k = pick(state, view(state), false, FIXTURES)
+      strictEqual(k.what, what, `from ${fields.x}, ${fields.z} at ${fields.yaw}°`)
+      ok(Math.abs(k.t - away) < 0.01, `${what} read ${k.t} away rather than ${away}`)
+    }
+  })
+
   /** On Earth the ball is what a sight line meets, and it has a far side. */
   test('finds the ball on the round Earth', () => {
     const state = sandbox({ b: 0, h: 1.7, yaw: 0, pitch: -5, world: 1 })
