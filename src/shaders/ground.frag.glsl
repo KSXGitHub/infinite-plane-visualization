@@ -194,10 +194,13 @@ float line(float at, float pixel, float width) {
     - floor(from) * width - min(fract(from), width)) / pixel;
 }
 
-// A box-filtered triangle wave of period 2, which fades out once a pixel
-// covers more than a whole period of it.
+// A box-filtered square wave of period 2, which is what a checkerboard is made
+// of. It is 0 once a pixel covers a whole period: the average over a whole
+// period is 0, and over more than one it is what the part period past it
+// leaves, which lands half a period out of step and so carries the wave's sign
+// turned round.
 float wave(float at, float pixel) {
-  if (pixel > 3.0) {
+  if (pixel > 2.0) {
     return 0.0;
   }
   pixel = max(pixel, 0.004);
