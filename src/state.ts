@@ -58,6 +58,8 @@ export interface Sandbox {
   sea: Flag
   plants: Flag
   move: Flag
+  /** Whether the map in the corner is folded down to its button. */
+  mapMin: Flag
   /** Whether the tour note is folded down to its title. */
   min: Flag
   /** Whether a tour stop switched the names on, so that leaving it switches them off. */
@@ -93,6 +95,7 @@ export const initial = (): Sandbox => ({
   sea: 1,
   plants: 1,
   move: 1,
+  mapMin: 0,
   min: 0,
   auto: 0,
 })

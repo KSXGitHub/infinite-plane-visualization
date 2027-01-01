@@ -310,6 +310,34 @@
       body.shut #open {
         display: block;
       }
+      #minibox {
+        position: absolute;
+        right: 16px;
+        top: 16px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 6px;
+      }
+      body.shut #minibox {
+        top: 66px;
+      }
+      #mini {
+        width: 168px;
+        height: 168px;
+        border-radius: 10px;
+        background: rgb(42 22 54/0.9);
+        outline: 1px solid rgb(255 255 255/0.2);
+        outline-offset: -1px;
+      }
+      #minibox.min #mini {
+        display: none;
+      }
+      #mmin {
+        font-size: 11px;
+        padding: 3px 8px;
+        background: rgb(42 22 54/0.9);
+      }
       #stick {
         position: absolute;
         right: 20px;
@@ -331,6 +359,12 @@
         border-radius: 50%;
         background: var(--ink);
       }
+      @media (pointer: coarse) and (max-width: 680px) {
+        #minibox,
+        body.shut #minibox {
+          bottom: calc(var(--rb, 78px) + 138px);
+        }
+      }
       @media (pointer: coarse) {
         #stick {
           display: block;
@@ -349,6 +383,17 @@
         display: none;
       }
       @media (max-width: 680px) {
+        /* The tour card fills the top of a narrow screen, so the map moves to
+           the bottom corner, and over the stick where there is one. */
+        #minibox,
+        body.shut #minibox {
+          top: auto;
+          bottom: calc(var(--rb, 78px) + 14px);
+        }
+        #mini {
+          width: 124px;
+          height: 124px;
+        }
         body {
           grid-template-columns: minmax(0, 1fr);
         }
@@ -418,6 +463,10 @@
         <button id="tmin" aria-expanded="true" aria-controls="sp">Minimize</button>
       </section>
       <button id="open" data-say="controls">Controls</button>
+      <div id="minibox">
+        <button id="mmin" aria-expanded="true" aria-controls="mini"></button>
+        <canvas id="mini" data-say-attr="aria-label:minimap" aria-label="Map of where you are"></canvas>
+      </div>
       <div id="stick" aria-hidden="true"><i></i></div>
       <dl id="read">
         <div>

@@ -94,6 +94,7 @@ const FLAGS = [
   'sea',
   'plants',
   'move',
+  'mapMin',
   'min',
   'auto',
 ] as const satisfies readonly (keyof Sandbox)[]

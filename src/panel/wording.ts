@@ -74,6 +74,9 @@ export interface Wording {
   /** What the minimise button says, and whether the card is open. */
   readonly minimise: string
   readonly expanded: boolean
+  /** What the map's own fold button says, and whether the map is open. */
+  readonly mapFold: string
+  readonly mapOpen: boolean
   readonly count: string
 }
 
@@ -141,6 +144,8 @@ export const wording = (say: Say, state: Sandbox, status: SkyStatus): Wording =>
     },
     minimise: state.min ? say.panel.expand : say.panel.minimize,
     expanded: !state.min,
+    mapFold: state.mapMin ? say.panel.expand : say.panel.minimize,
+    mapOpen: !state.mapMin,
     count: say.panel.ofStops(state.stop + 1, STOPS.length),
   }
 }

@@ -262,6 +262,8 @@ export interface Ui {
   readonly creditsGalaxies: string
   readonly creditsRest: string
   /** What the link to the repository is called, for a reader who cannot see it. */
+  /** What the map in the corner is called, for a reader who cannot see it. */
+  readonly minimap: string
   readonly source: string
   readonly language: string
   readonly languageAuto: string

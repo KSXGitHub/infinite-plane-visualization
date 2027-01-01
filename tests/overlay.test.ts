@@ -2,99 +2,13 @@ import { ok, strictEqual } from 'node:assert/strict'
 import { EN } from '../src/i18n/en.ts'
 import { describe, test } from 'node:test'
 import { view } from '../src/camera.ts'
-import { type Chrome, drawNames, drawOverlay, type Pen, tag } from '../src/overlay.ts'
+import { type Chrome, drawNames, drawOverlay, tag } from '../src/overlay.ts'
+import { Recorder } from './recorder.ts'
 import type { Label } from '../src/sky/bodies.ts'
 import { initial, type Sandbox } from '../src/state.ts'
 
 /** A sandbox with the given fields changed, so a test can state only what it needs. */
 const sandbox = (fields: Partial<Sandbox> = {}): Sandbox => Object.assign(initial(), fields)
-
-/** One call the overlay made, as its name and its arguments. */
-type Stroke = readonly [string, ...unknown[]]
-
-/**
- * A pen that writes down what it was asked to draw.
- *
- * Every letter is counted as 7 pixels wide, so a test can work out where a
- * name was placed without a font.
- */
-class Recorder implements Pen {
-  readonly calls: Stroke[] = []
-  font = ''
-  fillStyle: string | CanvasGradient | CanvasPattern = ''
-  strokeStyle: string | CanvasGradient | CanvasPattern = ''
-  lineWidth = 1
-  lineJoin: CanvasLineJoin = 'miter'
-  textAlign: CanvasTextAlign = 'start'
-  textBaseline: CanvasTextBaseline = 'alphabetic'
-
-  /** Every call of one name, as the arguments it was given. */
-  of(name: string): unknown[][] {
-    return this.calls.filter(([called]) => called === name).map(([, ...args]) => args)
-  }
-
-  /** The text of every `fillText` call. */
-  get written(): string[] {
-    return this.of('fillText').map(([text]) => String(text))
-  }
-
-  private note(name: string, ...args: unknown[]): void {
-    this.calls.push([name, ...args])
-  }
-
-  measureText(text: string): { readonly width: number } {
-    return { width: text.length * 7 }
-  }
-
-  setTransform(...args: unknown[]): void {
-    this.note('setTransform', ...args)
-  }
-  clearRect(...args: unknown[]): void {
-    this.note('clearRect', ...args)
-  }
-  save(): void {
-    this.note('save')
-  }
-  restore(): void {
-    this.note('restore')
-  }
-  beginPath(): void {
-    this.note('beginPath')
-  }
-  rect(...args: unknown[]): void {
-    this.note('rect', ...args)
-  }
-  clip(...args: unknown[]): void {
-    this.note('clip', ...args)
-  }
-  moveTo(x: number, y: number): void {
-    this.note('moveTo', x, y)
-  }
-  lineTo(x: number, y: number): void {
-    this.note('lineTo', x, y)
-  }
-  stroke(...args: unknown[]): void {
-    this.note('stroke', ...args)
-  }
-  fill(...args: unknown[]): void {
-    this.note('fill', ...args)
-  }
-  fillRect(...args: unknown[]): void {
-    this.note('fillRect', ...args)
-  }
-  fillText(text: string, x: number, y: number): void {
-    this.note('fillText', text, x, y)
-  }
-  strokeText(text: string, x: number, y: number): void {
-    this.note('strokeText', text, x, y)
-  }
-  roundRect(...args: unknown[]): void {
-    this.note('roundRect', ...args)
-  }
-  setLineDash(segments: readonly number[]): void {
-    this.note('setLineDash', [...segments])
-  }
-}
 
 /** A label the sky filled, by default 100 px right and 50 px up from the middle. */
 const label = (name: string, m: number, X = 100, Y = 50): Label => ({

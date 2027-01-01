@@ -6,8 +6,9 @@
  * the ground draws bare plain. A place is a fixed point instead: one thing
  * somebody built, standing where `src/world.ts` and the dock mesh put it.
  *
- * The two names that carry a direction, the sea the Sun rose over and the
- * wood it will set behind, are the ones `src/compass.ts` settles.
+ * Two of the names carry a direction: the sea the Sun rose over, and the
+ * wood it will set behind. Which way each of those is, `src/compass.ts`
+ * settles.
  */
 
 import { forest, meadow } from './terrain.ts'
@@ -65,11 +66,11 @@ export interface Place {
 }
 
 /**
- * Every named place, nearest the start first.
+ * Every named place, each at the point its name is written.
  *
- * Each sits where the thing it names is built: the square on the ground, the
- * line of poles the railway follows, the road, the quay and its sheds, and
- * the line of towers marching away to the north-north-west.
+ * A place sits where the thing it names is built: the square on the ground,
+ * the line of poles the railway follows, the road, the quay and its sheds,
+ * and the line of towers marching away to the north-north-west.
  */
 export const PLACES: readonly Place[] = [
   { x: 0, z: 0, key: 'datumPoint', kind: 'start' },

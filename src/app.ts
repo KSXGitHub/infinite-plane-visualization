@@ -13,6 +13,7 @@ import { H } from './camera.ts'
 import { type Lang, resolve } from './i18n/index.ts'
 import type { Say } from './i18n/say.ts'
 import { Input } from './input.ts'
+import { drawMinimap } from './minimap.ts'
 import { drawNames, drawOverlay } from './overlay.ts'
 import { bindPanel, type Panel, refresh, speak } from './panel.ts'
 import { describe, type Item } from './readout.ts'
@@ -84,6 +85,8 @@ export class App {
   private readonly pieces: Pieces
   private readonly input = new Input()
   private readonly cx: CanvasRenderingContext2D
+  /** The map in the corner, or nothing where the browser would not give one. */
+  private readonly mapCx: CanvasRenderingContext2D | null
   /** Seconds of life on the plane, which runs only while something moves. */
   private clock: number
   private travel: Travel | null = null
@@ -114,6 +117,32 @@ export class App {
       throw new Error('the browser would not give a 2D context for the overlay')
     }
     this.cx = cx
+    this.mapCx = pieces.panel.map.getContext('2d')
+  }
+
+  /**
+   * Draw the map in the corner, which follows the viewer rather than the
+   * clock, so it is redrawn only on a frame where the camera has moved.
+   */
+  private mapFrame(dpr: number): void {
+    const { map } = this.pieces.panel
+    if (!this.mapCx || this.state.mapMin) {
+      return
+    }
+    const size = map.clientWidth
+    if (!size) {
+      return
+    }
+    const pixels = Math.round(size * dpr)
+    if (map.width !== pixels) {
+      map.width = pixels
+      map.height = pixels
+    }
+    drawMinimap(this.mapCx, this.say, this.state, {
+      size,
+      aspect: this.pieces.canvas.clientWidth / Math.max(1, this.pieces.canvas.clientHeight),
+      dpr,
+    })
   }
 
   /** Ask for a frame, starting the loop if it has stopped. */
@@ -331,6 +360,7 @@ export class App {
           drawNames(this.cx, this.say, state, p.labels, p.x, p.w, H2, H2 - panel.read.offsetHeight, card)
         }
       }
+      this.mapFrame(dpr)
     }
     const items: Item[] = renderer.items.map(([thing, x, y, z, radius]) => ({
       name: thingName(this.say, thing),

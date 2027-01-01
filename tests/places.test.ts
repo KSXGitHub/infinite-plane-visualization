@@ -23,6 +23,12 @@ describe('regionAt', () => {
     strictEqual(regionAt(65, 400), 'longShore')
   })
 
+  /** Inland of 64 m the shore has not started, whatever is growing there. */
+  test('keeps the shore off the land behind it', () => {
+    strictEqual(regionAt(63, 0), 'barePlain')
+    strictEqual(regionAt(20, 400), 'greenMeadows')
+  })
+
   test('calls a point inside the forest the wood', () => {
     ok(forest(-540, 640) > 0, 'the middle of the forest is not inside it')
     strictEqual(regionAt(-540, 640), 'sunsetWood')

@@ -76,6 +76,10 @@ export interface Panel {
   readonly read: HTMLElement
   readonly card: HTMLElement
   readonly minimise: HTMLButtonElement
+  /** The map in the corner, its fold button, and the box holding both. */
+  readonly mapBox: HTMLElement
+  readonly mapFold: HTMLButtonElement
+  readonly map: HTMLCanvasElement
   readonly title: HTMLElement
   readonly note: HTMLElement
   readonly count: HTMLElement
@@ -128,6 +132,14 @@ const buttonById = (doc: Document, id: string): HTMLButtonElement => {
   const found = byId(doc, id)
   if (!(found instanceof HTMLButtonElement)) {
     throw new Error(`the element ${id} is not a button`)
+  }
+  return found
+}
+
+const canvasById = (doc: Document, id: string): HTMLCanvasElement => {
+  const found = byId(doc, id)
+  if (!(found instanceof HTMLCanvasElement)) {
+    throw new Error(`the element ${id} is not a canvas`)
   }
   return found
 }
@@ -185,6 +197,9 @@ export const findPanel = (doc: Document): Panel => {
     read: byId(doc, 'read'),
     card: byId(doc, 'card'),
     minimise: buttonById(doc, 'tmin'),
+    mapBox: byId(doc, 'minibox'),
+    mapFold: buttonById(doc, 'mmin'),
+    map: canvasById(doc, 'mini'),
     title: byId(doc, 'st'),
     note: byId(doc, 'sp'),
     count: byId(doc, 'sn'),
@@ -268,6 +283,9 @@ export const refresh = (panel: Panel, words: Say, state: Sandbox, status: Status
   panel.stage.style.setProperty('--rb', `${panel.read.offsetHeight}px`)
 
   panel.card.classList.toggle('min', Boolean(state.min))
+  panel.mapBox.classList.toggle('min', Boolean(state.mapMin))
+  panel.mapFold.textContent = say.mapFold
+  panel.mapFold.setAttribute('aria-expanded', String(say.mapOpen))
   panel.minimise.textContent = say.minimise
   panel.minimise.setAttribute('aria-expanded', String(say.expanded))
   const q = note(words, state)
@@ -419,6 +437,12 @@ export const bindPanel = (panel: Panel, state: Sandbox, on: Handlers): void => {
   panel.prev.addEventListener('click', () => on.go(state.stop - 1))
   panel.minimise.addEventListener('click', () => {
     state.min = state.min ? 0 : 1
+    on.refresh()
+    on.dirty()
+  })
+
+  panel.mapFold.addEventListener('click', () => {
+    state.mapMin = state.mapMin ? 0 : 1
     on.refresh()
     on.dirty()
   })
