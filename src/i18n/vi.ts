@@ -101,6 +101,7 @@ export const VI: Say = {
     windEast: 'Đông',
     windSouth: 'Nam',
     windWest: 'Tây',
+    setWindNorth: 'Đặt về gió từ hướng bắc',
     setWindEast: 'Đặt về gió từ hướng đông',
     setWindSouth: 'Đặt về gió từ hướng nam',
     setWindWest: 'Đặt về gió từ hướng tây',

@@ -318,13 +318,14 @@ export interface Ui {
   readonly setGale: string
   readonly stormMark: string
   readonly setStorm: string
-  /** What the slider for the bearing the wind blows from is called. */
+  /** What the control for the bearing the wind blows from is called. */
   readonly windFrom: string
-  /** The four directions as the wind's slider labels them, which a sentence does not. */
+  /** The four directions as the wind's compass labels them, which a sentence does not. */
   readonly windNorth: string
   readonly windEast: string
   readonly windSouth: string
   readonly windWest: string
+  readonly setWindNorth: string
   readonly setWindEast: string
   readonly setWindSouth: string
   readonly setWindWest: string

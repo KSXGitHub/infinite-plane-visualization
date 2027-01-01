@@ -100,6 +100,7 @@ export const EN: Say = {
     windEast: 'East',
     windSouth: 'South',
     windWest: 'West',
+    setWindNorth: 'Set to a wind from the north',
     setWindEast: 'Set to a wind from the east',
     setWindSouth: 'Set to a wind from the south',
     setWindWest: 'Set to a wind from the west',

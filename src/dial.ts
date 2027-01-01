@@ -1,10 +1,10 @@
 /**
  * Where a bearing sits on a circle drawn with the viewer's heading at the top.
  *
- * A disc the page turns with the viewer draws a bearing at the angle it makes
- * with that heading rather than at the angle it makes with north. Every such
- * disc reads its placement from here, so all of them put a direction in the
- * same place.
+ * A circle the page turns with the viewer draws a bearing at the angle it
+ * makes with that heading rather than at the angle it makes with north. Every
+ * such circle reads its placement from here, so all of them put a direction in
+ * the same place.
  *
  * A position is in pixels from the top left of the square the circle is drawn
  * in, which is how both a canvas and a box of the page measure one.
