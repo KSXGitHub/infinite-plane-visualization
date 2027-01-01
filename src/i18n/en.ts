@@ -101,7 +101,7 @@ export const EN: Say = {
     setGale: 'Set to a strong gale',
     stormMark: 'Storm',
     setStorm: 'Set to a storm',
-    windFrom: 'Blowing from',
+    windFrom: 'Source',
     windNorth: 'North',
     windEast: 'East',
     windSouth: 'South',

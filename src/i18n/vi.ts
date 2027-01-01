@@ -102,7 +102,7 @@ export const VI: Say = {
     setGale: 'Đặt về gió rất mạnh',
     stormMark: 'Bão',
     setStorm: 'Đặt về bão',
-    windFrom: 'Thổi từ hướng',
+    windFrom: 'Nguồn',
     windNorth: 'Bắc',
     windEast: 'Đông',
     windSouth: 'Nam',
