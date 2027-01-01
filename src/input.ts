@@ -9,6 +9,7 @@
 
 import { asDegrees, type Degrees } from './angle.ts'
 import type { Sandbox } from './state.ts'
+import { type Pressed, pressedSlider, putBack } from './sliding.ts'
 import { turnedBy } from './viewing.ts'
 
 /** What is being held down, which the loop reads once a frame. */
@@ -64,6 +65,8 @@ export class Input implements Motion {
   private restPitch: Degrees = asDegrees(0)
   /** Whether the pointer was the page's at the last move it reported. */
   private taken = false
+  /** The slider a press is on, and the value it had when the press landed. */
+  private pressed: Pressed | null = null
 
   /**
    * Wire the canvas, the window and the stick.
@@ -175,22 +178,26 @@ export class Input implements Motion {
     page.addEventListener(
       'pointerdown',
       e => {
-        this.dragging = e.target instanceof HTMLInputElement && e.target.type === 'range'
+        this.pressed = pressedSlider(e.target)
+        this.dragging = this.pressed !== null
       },
       true,
     )
-    for (const n of ['pointerup', 'pointercancel'] as const) {
-      page.addEventListener(
-        n,
-        () => {
-          if (this.dragging) {
-            this.dragging = false
-            on.refresh()
-          }
-        },
-        true,
-      )
+    // The browser taking the pointer back is what says the press became a
+    // scroll of the panel rather than a drag along the slider, and the press
+    // had moved the slider before either was known.
+    const ended = (taken: boolean): void => {
+      if (this.pressed && taken) {
+        putBack(this.pressed)
+      }
+      this.pressed = null
+      if (this.dragging) {
+        this.dragging = false
+        on.refresh()
+      }
     }
+    page.addEventListener('pointerup', () => ended(false), true)
+    page.addEventListener('pointercancel', () => ended(true), true)
 
     const push = (e: PointerEvent): void => {
       const b = stick.getBoundingClientRect()

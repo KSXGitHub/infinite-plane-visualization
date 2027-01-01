@@ -254,6 +254,60 @@ describe('dragging a slider', () => {
     strictEqual(calls.refresh, 0)
     page.close()
   })
+
+  /**
+   * A press moves a slider to where the finger landed before the browser says
+   * whether the gesture was a scroll of the panel, and taking the pointer
+   * back is what says it was.
+   */
+  test('puts a slider back where a taken pointer found it', () => {
+    const { page } = wired()
+    const slider = elementIn(page, 'fov', HTMLInputElement)
+    slider.value = '0.4'
+    slider.dispatchEvent(at('pointerdown', 0, 0))
+    slider.value = '0.9'
+    page.doc.body.dispatchEvent(at('pointercancel', 0, 0))
+    strictEqual(slider.value, '0.4')
+    page.close()
+  })
+
+  test('leaves a slider where a drag that ran to its end left it', () => {
+    const { page } = wired()
+    const slider = elementIn(page, 'fov', HTMLInputElement)
+    slider.value = '0.4'
+    slider.dispatchEvent(at('pointerdown', 0, 0))
+    slider.value = '0.9'
+    page.doc.body.dispatchEvent(at('pointerup', 0, 0))
+    strictEqual(slider.value, '0.9')
+    page.close()
+  })
+
+  /** A pointer taken from anything else has no slider to put back. */
+  test('puts nothing back where the press was on no slider', () => {
+    const { page } = wired()
+    const slider = elementIn(page, 'fov', HTMLInputElement)
+    slider.value = '0.4'
+    page.doc.body.dispatchEvent(at('pointerdown', 0, 0))
+    slider.value = '0.9'
+    page.doc.body.dispatchEvent(at('pointercancel', 0, 0))
+    strictEqual(slider.value, '0.9')
+    page.close()
+  })
+
+  /** A press reads the value the slider has then, not one an earlier press read. */
+  test('puts back the value the latest press found', () => {
+    const { page } = wired()
+    const slider = elementIn(page, 'fov', HTMLInputElement)
+    slider.value = '0.4'
+    slider.dispatchEvent(at('pointerdown', 0, 0))
+    page.doc.body.dispatchEvent(at('pointerup', 0, 0))
+    slider.value = '0.6'
+    slider.dispatchEvent(at('pointerdown', 0, 0))
+    slider.value = '0.9'
+    page.doc.body.dispatchEvent(at('pointercancel', 0, 0))
+    strictEqual(slider.value, '0.6')
+    page.close()
+  })
 })
 
 describe('the stick', () => {
