@@ -56,9 +56,17 @@ vec4 proj(vec3 at) {
     at.y = eye
       + (run * run / uFallRadius + (at.y - eye) * (2.0 + (at.y + eye) / uFallRadius))
         / (2.0 * (1.0 + eye / uFallRadius));
-  } else if (uFallRadius > 0.0 && length(uForward.xz) > 1e-4) {
+  } else if (uFallRadius > 0.0 && length(uForward.xz) > 1e-30) {
     // Falling light under a camera that is not purely perspective: the light
     // path is solved for rather than inverted, since there is no inverse.
+    //
+    // A centre line pointing straight up or down is solved like any other,
+    // because the frame's own sight lines still lean away from it along the
+    // ground. Giving up on it instead would hand the vertex to the straight
+    // light, which measures depth along the view axis while the ground shader
+    // measures it by horizontal distance. The test is against a length of
+    // zero, which would leave `ahead` undefined, and which no pitch the panel
+    // reaches gives.
     vec3 fromStart = at - uStart;
     float fallRadius = uFallRadius, centreRun = length(uForward.xz);
     vec2 ahead = uForward.xz / centreRun;

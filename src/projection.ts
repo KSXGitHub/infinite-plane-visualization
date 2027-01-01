@@ -8,6 +8,9 @@
  * Straight light inverts in closed form. Falling light does not, so `bend`
  * asks the opposite question instead, which sight line passes through this
  * point, and bisects for it.
+ *
+ * `src/shaders/life.vert.glsl` answers the same question for the GPU, and a
+ * label parts company with the creature it names where the two disagree.
  */
 
 import { EARTH_RADIUS } from './constants.ts'
@@ -114,7 +117,11 @@ export const project = (state: Sandbox, view: View, point: Vec3, ball: boolean):
     x /= r
     z /= r
     y = A[1] + (X * X - C) / (2 * X * (1 + e))
-  } else if (g && Math.hypot(view.f[0], view.f[2]) > 1e-4) {
+  } else if (g && Math.hypot(view.f[0], view.f[2]) > 1e-30) {
+    // A centre line pointing straight up or down is bisected like any other,
+    // because the frame's own sight lines still lean away from it along the
+    // ground. The test is against a length of zero, which would leave `bend`
+    // without a direction to measure along.
     return bend(view, x, y, z, g)
   }
   const w: Vec3 = [x - view.F[0], y - view.F[1], z - view.F[2]]
