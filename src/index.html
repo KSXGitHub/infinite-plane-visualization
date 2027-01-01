@@ -299,11 +299,19 @@
       .fold.above[aria-expanded='false'] .fold-up {
         display: block;
       }
-      #close,
-      #setupclose {
+      /* A button that holds a symbol and nothing else is a square with the
+         symbol in the middle of it, centred by the grid rather than by a
+         padding worked out from the symbol's size. The class sits on the
+         button, so a dialog added later carries its own square instead of
+         being remembered in a list of ids here. `min-height` is zero because
+         a minimum height overrides the height beside it. */
+      .sym {
+        display: grid;
+        place-items: center;
+        width: 35px;
+        height: 35px;
         min-height: 0;
-        padding: 8px;
-        line-height: 0;
+        padding: 0;
       }
       /* Folded, the tour is its own button and nothing else, so that it
          covers as little of the plane as a control can. */
@@ -1124,7 +1132,7 @@
     <aside id="panel" data-say-attr="aria-label:controls" aria-label="Controls">
       <header>
         <h2 data-say="controls">Controls</h2>
-        <button id="close" data-say-attr="aria-label:hide title:hide" aria-label="Hide">
+        <button id="close" class="sym" data-say-attr="aria-label:hide title:hide" aria-label="Hide">
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
       </header>
@@ -1449,7 +1457,13 @@
     <dialog id="setupbox" aria-labelledby="setuptitle">
       <header>
         <h2 id="setuptitle" data-say="share">Share</h2>
-        <button id="setupclose" type="button" data-say-attr="aria-label:close title:close" aria-label="Close">
+        <button
+          id="setupclose"
+          class="sym"
+          type="button"
+          data-say-attr="aria-label:close title:close"
+          aria-label="Close"
+        >
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
       </header>
@@ -1493,7 +1507,13 @@
     <dialog id="picturebox" aria-labelledby="picturetitle">
       <header>
         <h2 id="picturetitle" data-say="picture">Picture</h2>
-        <button id="pictureclose" type="button" data-say-attr="aria-label:close title:close" aria-label="Close">
+        <button
+          id="pictureclose"
+          class="sym"
+          type="button"
+          data-say-attr="aria-label:close title:close"
+          aria-label="Close"
+        >
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
       </header>
