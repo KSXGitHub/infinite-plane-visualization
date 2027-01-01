@@ -6,7 +6,6 @@ import {
   clampZoom,
   clash,
   drawMinimap,
-  halfAngle,
   type MapView,
   northAt,
   offMap,
@@ -14,6 +13,7 @@ import {
   onScreen,
   reachFor,
   runs,
+  wedgeHalfAngle,
   ZOOM_IN,
   ZOOM_OUT,
 } from '../src/minimap.ts'
@@ -167,19 +167,63 @@ describe('onScreen', () => {
   })
 })
 
-describe('halfAngle', () => {
+describe('wedgeHalfAngle', () => {
   /** A square frame is as wide as it is tall, so it spans half the field of view each way. */
-  test('gives half the field of view across a square frame', () => {
-    ok(Math.abs(halfAngle(sandbox({ fov: 60 }), 1) - 30) < 1e-9)
+  test('gives half the field of view across a square frame at the horizon', () => {
+    ok(Math.abs(wedgeHalfAngle(sandbox({ fov: 60, pitch: 0 }), 1) - 30) < 1e-9)
   })
 
   test('spans wider across a wider frame', () => {
-    ok(halfAngle(sandbox({ fov: 60 }), 2) > halfAngle(sandbox({ fov: 60 }), 1))
+    const square = sandbox({ fov: 60, pitch: 0 })
+    ok(wedgeHalfAngle(square, 2) > wedgeHalfAngle(square, 1))
   })
 
-  /** However wide the frame, a viewer never sees behind themselves. */
-  test('never reaches a half turn', () => {
-    ok(halfAngle(sandbox({ fov: 114 }), 40) < 90)
+  /**
+   * Looking down 30 degrees through a 60-degree square frame puts the bottom
+   * corners of the frame 45 degrees off the heading, worked out by rotating
+   * the corner ray by hand. A wedge drawn from the frame's own half-angle
+   * alone would claim 30 and leave the rest of the ground in view unmarked.
+   */
+  test('reaches the corners of a frame tilted off the horizon', () => {
+    ok(Math.abs(wedgeHalfAngle(sandbox({ fov: 60, pitch: -30 }), 1) - 45) < 1e-9)
+  })
+
+  /**
+   * Light that falls brings down the rays above the horizon as surely as
+   * those below it, so a frame tilted up reaches as far round as one tilted
+   * down by as much.
+   */
+  test('treats a frame tilted up like one tilted down where light falls', () => {
+    const down = wedgeHalfAngle(sandbox({ fov: 60, pitch: -20, g: 1 }), 1)
+    const up = wedgeHalfAngle(sandbox({ fov: 60, pitch: 20, g: 1 }), 1)
+    ok(Math.abs(down - up) < 1e-9, `down spans ${down} and up spans ${up}`)
+    ok(down > wedgeHalfAngle(sandbox({ fov: 60, pitch: 0, g: 1 }), 1))
+  })
+
+  /**
+   * Under straight light only the part of the frame below the horizon reaches
+   * the ground, and that part sits near the middle of the frame, where the
+   * rays are closest to the heading.
+   */
+  test('narrows where straight light leaves only the frame below the horizon', () => {
+    const level = wedgeHalfAngle(sandbox({ fov: 60, pitch: 0, g: 0 }), 1)
+    ok(wedgeHalfAngle(sandbox({ fov: 60, pitch: 20, g: 0 }), 1) < level)
+  })
+
+  /** Straight light above the horizon reaches the sky, so such a frame holds no ground. */
+  test('gives no wedge where straight light shows only sky', () => {
+    strictEqual(wedgeHalfAngle(sandbox({ fov: 60, pitch: 31, g: 0 }), 1), 0)
+    ok(wedgeHalfAngle(sandbox({ fov: 60, pitch: 29, g: 0 }), 1) > 0)
+  })
+
+  /** A camera pointed far enough down has ground in every direction around it. */
+  test('covers every way round for a camera pointed far enough down', () => {
+    strictEqual(wedgeHalfAngle(sandbox({ fov: 60, pitch: -70 }), 1), 180)
+  })
+
+  /** However wide the frame, a viewer looking at the horizon never sees behind themselves. */
+  test('never reaches a half turn from the horizon', () => {
+    ok(wedgeHalfAngle(sandbox({ fov: 114, pitch: 0 }), 40) < 90)
   })
 })
 
@@ -237,6 +281,9 @@ describe('runs', () => {
     }
   })
 })
+
+/** How many paths the map closed, of which the wedge and the band are each one. */
+const closings = (pen: Recorder): number => pen.of('closePath').length
 
 /** A place and the viewer are drawn as arcs too, so the wedge is the wide one. */
 const wedges = (pen: Recorder): unknown[][] => pen.of('arc').filter(([, , radius]) => Number(radius) > 100)
@@ -338,6 +385,26 @@ describe('drawMinimap', () => {
 
   test('spreads a wedge from the viewer while the camera is at the eye', () => {
     strictEqual(wedges(draw({ b: 0 })).length, 1)
+  })
+
+  /**
+   * Straight light above the horizon reaches the sky, so a camera aimed there
+   * has no ground in the frame and the map draws no wedge over it.
+   */
+  test('draws no wedge where straight light shows only sky', () => {
+    strictEqual(wedges(draw({ b: 0, g: 0, pitch: 80 })).length, 0)
+    // The band is closed before it is filled, so a parallel frame holding no
+    // ground closes one path fewer than the same frame aimed at the horizon.
+    strictEqual(closings(draw({ b: 1, D: 1e4, g: 0, pitch: 80 })), closings(draw({ b: 1, D: 1e4, g: 0, pitch: 0 })) - 1)
+  })
+
+  /**
+   * Light that falls brings the rays above the horizon back down, so the same
+   * camera that shows only sky under straight light has ground in its frame
+   * once the light bends.
+   */
+  test('draws the wedge over sky once the light falls', () => {
+    strictEqual(wedges(draw({ b: 0, g: 1, pitch: 80 })).length, 1)
   })
 
   /** A frame a metre or two tall is thinner than a pixel of the map. */

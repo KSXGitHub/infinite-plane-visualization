@@ -17,6 +17,7 @@
  * without a canvas.
  */
 
+import { L } from './camera.ts'
 import { cardinal } from './compass.ts'
 import { RADIANS } from './constants.ts'
 import type { Say } from './i18n/say.ts'
@@ -101,13 +102,39 @@ export const onScreen = (view: MapView, x: number, z: number, margin = 0): boole
 }
 
 /**
- * Half the angle the viewer sees across the frame, in degrees.
+ * Half the angle the frame reaches across the ground, in degrees, which is
+ * the width of the map's wedge.
  *
- * The sandbox states a field of view up the frame, so the width it covers
- * depends on how wide the frame is drawn.
+ * Gravity here is uniform and straight down, so a sight line keeps the
+ * horizontal direction it left with and its track across the ground is a
+ * straight line out from the viewer. The wedge is therefore straight-sided
+ * however hard the light falls, and its width is the one thing to get right.
+ *
+ * That width is not the frame's own half-angle except when looking at the
+ * horizon. Tilting the camera away from the horizon swings the corners of
+ * the frame further round than its middle, so the ground in view reaches
+ * wider, and a camera pointed far enough down sees ground every way at once,
+ * which is 180. Under straight light the rays above the horizon reach the
+ * sky rather than the ground, so only the part of the frame below it counts,
+ * and a camera pointed above the horizon by more than half its field of view
+ * shows no ground at all, which is 0.
  */
-export const halfAngle = (state: Sandbox, aspect: number): number =>
-  Math.atan(Math.tan((state.fov * RADIANS) / 2) * aspect) / RADIANS
+export const wedgeHalfAngle = (state: Sandbox, aspect: number): number => {
+  const up = Math.tan((state.fov * RADIANS) / 2)
+  const side = up * aspect
+  const pitch = state.pitch * RADIANS
+  // How far up the frame a ray may sit and still reach the ground. Light that
+  // falls brings every ray down, so the whole frame counts.
+  const top = L(state) > 0 ? up : Math.min(up, -Math.tan(pitch))
+  if (top < -up) {
+    return 0
+  }
+  // How far ahead the ray that swings furthest round still points. The frame
+  // tilts about the viewer, so that ray sits at whichever end of the frame
+  // the tilt carries away from the heading.
+  const ahead = Math.cos(pitch) - (Math.sin(pitch) > 0 ? top : -up) * Math.sin(pitch)
+  return ahead <= 0 ? 180 : Math.atan(side / ahead) / RADIANS
+}
 
 /** How wide the view is where the camera has pulled back to parallel, in metres. */
 export const bandWidth = (state: Sandbox, aspect: number): number => frame(state) * aspect
@@ -342,6 +369,12 @@ const drawWedge = (pen: MapPen, state: Sandbox, on: MapFrame, view: MapView): vo
   const far = view.size * 1.5
   pen.fillStyle = 'rgb(255 255 255/.17)'
   if (state.b === 1) {
+    if (L(state) === 0 && state.pitch > 0) {
+      // Every ray of a parallel frame runs along the view axis, so one aimed
+      // above the horizon under straight light reaches the sky rather than
+      // the ground and leaves no band to draw.
+      return
+    }
     const half = ((bandWidth(state, on.aspect) / 2) * view.size) / (2 * view.reach)
     if (half < 1) {
       // A frame a metre or two tall is thinner than the map can draw, so what
@@ -361,7 +394,10 @@ const drawWedge = (pen: MapPen, state: Sandbox, on: MapFrame, view: MapView): vo
     pen.lineTo(mid - half, mid - far)
   } else {
     // The canvas measures its angles from east, and the map draws ahead up.
-    const half = halfAngle(state, on.aspect) * RADIANS
+    const half = wedgeHalfAngle(state, on.aspect) * RADIANS
+    if (half === 0) {
+      return
+    }
     pen.beginPath()
     pen.moveTo(mid, mid)
     pen.arc(mid, mid, far, -Math.PI / 2 - half, -Math.PI / 2 + half)
