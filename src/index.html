@@ -487,7 +487,7 @@
       }
       #stick {
         position: absolute;
-        right: calc(20px + var(--safe-r));
+        right: calc(16px + var(--safe-r));
         bottom: calc(var(--rb, 78px) + 20px);
         width: 104px;
         height: 104px;
@@ -529,6 +529,7 @@
         #setupask,
         #globe,
         #src {
+          display: flex;
           width: 44px;
           height: 44px;
           padding: 0;
@@ -537,6 +538,12 @@
         }
         #open {
           min-height: 44px;
+        }
+        /* Every control that rides the frame stands the same distance in from
+           the edge of the screen. The row of chrome stands nearer on a wide
+           frame, where it sits beside the readings rather than under them. */
+        #chrome {
+          right: calc(16px + var(--safe-r));
         }
       }
       #fail {
@@ -584,12 +591,12 @@
           display: none;
         }
         #mini {
-          width: 124px;
-          height: 124px;
+          width: 140px;
+          height: 140px;
         }
         #stick {
           right: auto;
-          left: calc(20px + var(--safe-l));
+          left: calc(16px + var(--safe-l));
         }
       }
       /* The tour card fills the top of a narrow frame, so the map moves to
@@ -604,8 +611,8 @@
           flex-direction: column-reverse;
         }
         #mini {
-          width: 124px;
-          height: 124px;
+          width: 140px;
+          height: 140px;
         }
         #card p {
           font-size: 14px;
@@ -623,17 +630,19 @@
           left: calc(16px + var(--safe-l));
         }
         body.shut #ballbox {
-          bottom: calc(var(--rb, 78px) + 66px);
-          width: 120px;
+          bottom: calc(var(--rb, 78px) + 64px);
+          width: 140px;
+          align-items: flex-start;
+          text-align: start;
         }
         body.shut #ball {
-          height: 120px;
+          height: 140px;
         }
         /* The readings and the row of chrome do not fit across a frame this
            narrow side by side, so the chrome takes a row of its own along the
            bottom of the band and both readings have the whole width. */
         #read {
-          --held: 12px;
+          --held: 16px;
           padding-top: 8px;
           padding-bottom: calc(8px + 44px + var(--safe-b));
           gap: 10px;
@@ -644,7 +653,7 @@
         }
         #chrome {
           height: calc(44px + var(--safe-b));
-          right: calc(12px + var(--safe-r));
+          right: calc(16px + var(--safe-r));
         }
       }
       /* On a short frame the stick has the bottom left of the frame, so the
