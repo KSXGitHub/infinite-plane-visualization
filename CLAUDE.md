@@ -150,14 +150,15 @@ written twice or exported sideways.
 
 ### The frame's controls are laid out by the frame, not by the window
 
-The panel sits beside the frame on a wide window and over the bottom of the
-frame on a narrow or a short one, so the frame is not as wide as the window
-whenever the panel is beside it. A control that rides the frame is placed by a
+The panel sits beside the frame on a wide window and over the whole screen on
+a narrow or a short one, so the frame is not as wide as the window whenever
+the panel is beside it. A control that rides the frame is placed by a
 container query on the stage rather than by a media query on the viewport, and
 the rules that decide where the panel itself goes are the only ones that read
-the viewport's own size. `src/boot.ts` decides whether a first visit opens with
-the panel hidden, and the sizes it decides at are the sizes the panel turns
-into a sheet at.
+the viewport's own size. `src/boot.ts` decides whether a visit opens with the
+panel hidden, and the sizes it decides at are the sizes the panel turns into a
+sheet at. A sheet covers the plane, so it is a thing the reader opens and
+leaves rather than a part of the sandbox that is kept between visits.
 
 The page is as tall as the viewport that can be seen rather than as tall as
 the viewport becomes once the browser's own bars move away, because the bottom

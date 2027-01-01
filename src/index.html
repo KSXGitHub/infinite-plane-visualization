@@ -559,15 +559,19 @@
         body {
           grid-template-columns: minmax(0, 1fr);
         }
+        /* A sheet over part of the frame leaves the controls too little of
+           the screen to be worked in, so it takes the whole of it. The frame
+           goes, and with it the readings and the page's own chrome, which a
+           sheet of any height already covered. Closing the sheet brings all
+           three back. */
         #panel {
           position: absolute;
           left: 0;
           right: 0;
-          bottom: 0;
-          max-height: 56%;
-          border-radius: 16px 16px 0 0;
+          top: 0;
+          height: 100%;
+          height: 100dvh;
           z-index: 2;
-          padding-bottom: calc(18px + var(--safe-b));
         }
       }
       /* A frame this short has no room for the sphere of view, and none for
@@ -856,6 +860,25 @@
       }
       body.shut #panel {
         display: none;
+      }
+      /* The sheet covers the screen, so the button that closes it would
+         scroll out of reach. The header rides the top of the panel instead,
+         and carries the panel's own background and the room the screen's
+         shape takes off the top edge. The panel keeps no top padding of its
+         own, since a band of it over the header is a band the controls would
+         scroll through. */
+      @media (max-width: 680px), (max-height: 480px) {
+        #panel {
+          padding-top: 0;
+        }
+        #panel > header {
+          position: sticky;
+          top: 0;
+          z-index: 1;
+          margin: 0 calc(-16px - var(--safe-r)) 0 -16px;
+          padding: calc(14px + var(--safe-t)) calc(16px + var(--safe-r)) 14px 16px;
+          background: var(--plum);
+        }
       }
       #panel header,
       dialog header {
