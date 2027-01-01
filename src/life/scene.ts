@@ -273,6 +273,9 @@ export class Scene {
   private ashore(T: number, cam: Camera, show: Sandbox): void {
     const reach = ASHORE * Math.min(12, Math.max(1, cam.zoom))
     for (const isle of ISLANDS) {
+      // Whether one thing is in reach is settled where it is placed. This is
+      // the same question asked of the island, which saves walking its few
+      // hundred points only to turn each of them down one at a time.
       if (Math.hypot(isle.x - this.X, isle.z - this.Z) > reach + 1.2 * isle.r) {
         continue
       }
