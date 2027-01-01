@@ -78,6 +78,8 @@ export const VI: Say = {
     creditsRest:
       ', cả hai đều theo CC BY-SA 4.0. Vị trí các hành tinh tính cho ngày 30 tháng 12 năm 2026. Phần lớn khoảng cách tới thiên hà được ước lượng từ dịch chuyển đỏ, và các thiên hà được vẽ sáng hơn mức mắt thường nhìn thấy.',
     minimap: 'Bản đồ nơi bạn đang đứng',
+    mapIn: 'Thu hẹp tầm bản đồ',
+    mapOut: 'Mở rộng tầm bản đồ',
     source: 'Mã nguồn trên GitHub',
     language: 'Ngôn ngữ',
     languageAuto: 'Tự động',

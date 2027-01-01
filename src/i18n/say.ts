@@ -264,6 +264,9 @@ export interface Ui {
   /** What the link to the repository is called, for a reader who cannot see it. */
   /** What the map in the corner is called, for a reader who cannot see it. */
   readonly minimap: string
+  /** What the map's zoom buttons do, for a reader who cannot see them. */
+  readonly mapIn: string
+  readonly mapOut: string
   readonly source: string
   readonly language: string
   readonly languageAuto: string

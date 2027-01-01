@@ -10,6 +10,8 @@
  * sandbox nobody chose.
  */
 
+import { ZOOM_IN, ZOOM_OUT } from './minimap.ts'
+
 import { type Flag, initial, type Sandbox, type World } from './state.ts'
 import { isLang, type Lang } from './i18n/index.ts'
 import { STOPS } from './tour.ts'
@@ -76,6 +78,7 @@ const NUMBERS = [
   ['D', Number.MIN_VALUE, Infinity],
   ['g', 0, Infinity],
   ['air', 0, 1],
+  ['mapZoom', ZOOM_OUT, ZOOM_IN],
 ] as const satisfies readonly (readonly [keyof Sandbox, number, number])[]
 
 /** The switches, each of which is stored as the number the shaders are given. */

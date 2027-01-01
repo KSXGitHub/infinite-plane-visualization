@@ -325,17 +325,31 @@
       #mini {
         width: 168px;
         height: 168px;
-        border-radius: 10px;
+        border-radius: 50%;
         background: rgb(42 22 54/0.9);
-        outline: 1px solid rgb(255 255 255/0.2);
-        outline-offset: -1px;
+        /* The disc is drawn on the canvas, so the page must not square it off. */
+        touch-action: none;
+      }
+      #mbar {
+        display: flex;
+        gap: 4px;
+      }
+      #mbar button {
+        width: 24px;
+        min-height: 0;
+        padding: 4px 0;
+        font-size: 14px;
+        line-height: 1;
+        background: rgb(42 22 54/0.9);
+      }
+      #minibox.min #mzout,
+      #minibox.min #mzin {
+        display: none;
       }
       #minibox.min #mini {
         display: none;
       }
       #mmin {
-        font-size: 11px;
-        padding: 3px 8px;
         background: rgb(42 22 54/0.9);
       }
       #stick {
@@ -464,6 +478,23 @@
       </section>
       <button id="open" data-say="controls">Controls</button>
       <div id="minibox">
+        <div id="mbar">
+          <button
+            id="mzout"
+            data-say-attr="aria-label:mapOut title:mapOut"
+            aria-label="Show more ground"
+            title="Show more ground"
+          >
+            &#8722;</button
+          ><button
+            id="mzin"
+            data-say-attr="aria-label:mapIn title:mapIn"
+            aria-label="Show less ground"
+            title="Show less ground"
+          >
+            +
+          </button>
+        </div>
         <button id="mmin" aria-expanded="true" aria-controls="mini"></button>
         <canvas id="mini" data-say-attr="aria-label:minimap" aria-label="Map of where you are"></canvas>
       </div>

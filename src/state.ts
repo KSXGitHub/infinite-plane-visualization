@@ -58,6 +58,8 @@ export interface Sandbox {
   sea: Flag
   plants: Flag
   move: Flag
+  /** How far the map in the corner is zoomed, each step halving what it covers. */
+  mapZoom: number
   /** Whether the map in the corner is folded down to its button. */
   mapMin: Flag
   /** Whether the tour note is folded down to its title. */
@@ -95,6 +97,7 @@ export const initial = (): Sandbox => ({
   sea: 1,
   plants: 1,
   move: 1,
+  mapZoom: 0,
   mapMin: 0,
   min: 0,
   auto: 0,

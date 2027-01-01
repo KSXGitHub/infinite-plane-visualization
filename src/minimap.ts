@@ -1,11 +1,16 @@
 /**
- * The map in the corner, centred on the viewer and drawn north up.
+ * The map in the corner, a disc centred on the viewer and turned to face the
+ * way they are looking.
  *
- * It shows a square of the plane around wherever the viewer stands: the sea,
- * the wood, the ways across the land, the named places, the fixed things, and
- * the wedge of it the viewer is looking into. The plane has no edge, so the
- * map has no edge either, and how much of it a map holds follows the eye
- * height, which `reachFor` works out.
+ * It shows the ground around wherever the viewer stands: the sea, the wood,
+ * the ways across the land, the named places, the fixed things, and the wedge
+ * of it the viewer is looking into. The plane has no edge, so the map has no
+ * edge either, and how much of it a map holds follows the eye height, which
+ * `reachFor` works out, and the zoom the viewer has set.
+ *
+ * What is ahead is at the top, so the wedge never moves and the mark for
+ * north rides around the rim instead. That is the way a map reads while
+ * walking, where the question is what is in front rather than what is north.
  *
  * Everything is drawn through a `Pen`, which a test stands in for, and every
  * position passes through `onMap`, so what the map claims can be checked
@@ -24,11 +29,13 @@ import { FIXTURES } from './world.ts'
 /** The part of a canvas the map draws through. */
 export type MapPen = Pen & Pick<CanvasRenderingContext2D, 'arc' | 'closePath'>
 
-/** Where the map is centred and how much of the plane it covers. */
+/** Where the map is centred, which way it is turned, and how much it covers. */
 export interface MapView {
   /** Where the viewer stands, in metres east and north of where they started. */
   readonly x: number
   readonly z: number
+  /** The bearing drawn at the top of the map, in degrees clockwise from north. */
+  readonly yaw: number
   /** How far the map reaches from its middle, in metres. */
   readonly reach: number
   /** How wide the map is drawn, in CSS pixels. */
@@ -44,25 +51,53 @@ const PER_ROOT = 60
 /** The furthest the map ever reaches, in metres, which is a quarter of Earth. */
 const FURTHEST = 1e7
 
+/** The closest and furthest the zoom is allowed to take the map. */
+export const ZOOM_IN = 4
+export const ZOOM_OUT = -4
+
 /**
  * How far the map reaches from the viewer, in metres.
  *
  * It grows with the square root of the eye height, so that walking keeps the
  * painted square and the railway legible while climbing brings the dock, the
  * wood and the line of towers in without the near ground collapsing to a dot.
+ * Each step of zoom halves or doubles that.
  */
-export const reachFor = (h: number): number => Math.min(FURTHEST, NEAR + PER_ROOT * Math.sqrt(Math.abs(h)))
+export const reachFor = (h: number, zoom = 0): number =>
+  Math.min(FURTHEST, NEAR + PER_ROOT * Math.sqrt(Math.abs(h))) * 2 ** -clampZoom(zoom)
+
+/** A zoom held to the steps the map can be turned to. */
+export const clampZoom = (zoom: number): number => Math.min(ZOOM_IN, Math.max(ZOOM_OUT, Math.round(zoom)))
 
 /** Where a point on the ground falls on the map, in pixels from its top left. */
 export const onMap = (view: MapView, x: number, z: number): readonly [number, number] => {
   const k = view.size / (2 * view.reach)
-  return [view.size / 2 + (x - view.x) * k, view.size / 2 - (z - view.z) * k]
+  const turn = view.yaw * RADIANS
+  const cos = Math.cos(turn)
+  const sin = Math.sin(turn)
+  const east = x - view.x
+  const north = z - view.z
+  const mid = view.size / 2
+  return [mid + (east * cos - north * sin) * k, mid - (north * cos + east * sin) * k]
 }
 
-/** Whether a point is inside the map's square, with `margin` pixels to spare. */
+/** Which point of the ground a pixel of the map falls on, which `onMap` undoes. */
+export const offMap = (view: MapView, mx: number, my: number): readonly [number, number] => {
+  const k = (2 * view.reach) / view.size
+  const mid = view.size / 2
+  const across = (mx - mid) * k
+  const down = (my - mid) * k
+  const turn = view.yaw * RADIANS
+  const cos = Math.cos(turn)
+  const sin = Math.sin(turn)
+  return [view.x + across * cos - down * sin, view.z - across * sin - down * cos]
+}
+
+/** Whether a point falls inside the map's disc, with `margin` pixels to spare. */
 export const onScreen = (view: MapView, x: number, z: number, margin = 0): boolean => {
+  const mid = view.size / 2
   const [mx, my] = onMap(view, x, z)
-  return mx >= -margin && my >= -margin && mx <= view.size + margin && my <= view.size + margin
+  return Math.hypot(mx - mid, my - mid) <= mid + margin
 }
 
 /**
@@ -114,20 +149,22 @@ export interface Run {
  *
  * Both are worked out by noise rather than by outline, so the map asks the
  * ground itself, cell by cell, through the same `regionAt` its caption reads.
- * A cell takes the cover at its middle, which is why the edges are ragged at
- * the width of a cell rather than smooth.
+ * A cell takes the cover under its middle, which is why the edges are ragged
+ * at the width of a cell rather than smooth.
+ *
+ * The cells are rows of the drawn map rather than rows of the plane, so that
+ * a turned map still fills with upright rectangles; `offMap` is what says
+ * which piece of ground each one sits over.
  */
 export const runs = (view: MapView): Run[] => {
   const found: Run[] = []
   const cells = Math.max(1, Math.round(view.size / CELL))
   const wide = view.size / cells
-  const metres = (2 * view.reach) / cells
   for (let row = 0; row < cells; row++) {
-    const z = view.z + view.reach - (row + 0.5) * metres
     let cover: Cover | null = null
     let from = 0
     for (let col = 0; col <= cells; col++) {
-      const here = col === cells ? null : growth(view.x - view.reach + (col + 0.5) * metres, z)
+      const here = col === cells ? null : growth(view, (col + 0.5) * wide, (row + 0.5) * wide)
       if (here !== cover) {
         if (cover) {
           found.push({ cover, x: from * wide, y: row * wide, w: (col - from) * wide, h: wide })
@@ -140,13 +177,19 @@ export const runs = (view: MapView): Run[] => {
   return found
 }
 
-/** What grows at a point, or nothing where the ground is bare, paved or wet. */
-const growth = (x: number, z: number): Cover | null => {
+/** What grows under a pixel, or nothing where the ground is bare, paved or wet. */
+const growth = (view: MapView, mx: number, my: number): Cover | null => {
+  const [x, z] = offMap(view, mx, my)
   const region = regionAt(x, z)
   return region === 'sunsetWood' || region === 'greenMeadows' ? region : null
 }
 
-/** Fill the part of the map a world rectangle covers. */
+/**
+ * Fill the part of the map a world rectangle covers.
+ *
+ * A turned map draws it as a slanted quadrilateral, which is what projecting
+ * all four of its corners gives, rather than as an upright rectangle.
+ */
 const patch = (
   pen: MapPen,
   view: MapView,
@@ -155,13 +198,20 @@ const patch = (
   east: number,
   south: number,
   north: number,
-  round = 0,
 ): void => {
-  const [x0, y1] = onMap(view, west, south)
-  const [x1, y0] = onMap(view, east, north)
+  const corners = [
+    onMap(view, west, south),
+    onMap(view, east, south),
+    onMap(view, east, north),
+    onMap(view, west, north),
+  ]
   pen.fillStyle = colour
   pen.beginPath()
-  pen.roundRect(x0, y0, x1 - x0, y1 - y0, round)
+  pen.moveTo(corners[0][0], corners[0][1])
+  for (const [mx, my] of corners.slice(1)) {
+    pen.lineTo(mx, my)
+  }
+  pen.closePath()
   pen.fill()
 }
 
@@ -172,11 +222,22 @@ type Box = readonly [number, number, number, number]
 export const clash = (a: Box, b: Box): boolean =>
   a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3]
 
-/** Where a name would sit beside the point it belongs to, kept inside the map. */
-const nameBox = (pen: MapPen, view: MapView, text: string, mx: number, my: number): Box => {
+/**
+ * Where a name would sit beside the point it belongs to, or nothing where the
+ * disc is too narrow at that height to hold it.
+ *
+ * The disc narrows towards the top and the bottom, so the room a name has is
+ * the width of the chord across it rather than the width of the map.
+ */
+const nameBox = (pen: MapPen, view: MapView, text: string, mx: number, my: number): Box | null => {
   pen.font = FONT
   const wide = pen.measureText(text).width + 6
-  return [Math.min(Math.max(2, mx - wide / 2), view.size - wide - 2), my - 6, wide, 12]
+  const mid = view.size / 2
+  const chord = Math.sqrt(Math.max(0, mid * mid - (my - mid) ** 2)) - 3
+  if (wide > 2 * chord) {
+    return null
+  }
+  return [Math.min(Math.max(mid - chord, mx - wide / 2), mid + chord - wide), my - 6, wide, 12]
 }
 
 /** Write a name in the box worked out for it. */
@@ -209,25 +270,33 @@ export interface MapFrame {
  */
 export const drawMinimap = (pen: MapPen, say: Say, state: Sandbox, on: MapFrame): void => {
   const { size } = on
-  const view: MapView = { x: state.x, z: state.z, reach: reachFor(state.h), size }
+  const mid = size / 2
+  const view: MapView = {
+    x: state.x,
+    z: state.z,
+    yaw: state.yaw,
+    reach: reachFor(state.h, state.mapZoom),
+    size,
+  }
   pen.setTransform(on.dpr, 0, 0, on.dpr, 0, 0)
   pen.clearRect(0, 0, size, size)
   pen.save()
   pen.beginPath()
-  pen.rect(0, 0, size, size)
+  pen.arc(mid, mid, mid, 0, Math.PI * 2)
   pen.clip()
 
   pen.fillStyle = PAINT.plain
   pen.fillRect(0, 0, size, size)
-  patch(pen, view, PAINT.sea, WATER, view.x + view.reach * 2, view.z - view.reach * 2, view.z + view.reach * 2)
+  const out = view.reach * 3
+  patch(pen, view, PAINT.sea, WATER, view.x + out + WATER, view.z - out, view.z + out)
   for (const run of runs(view)) {
     pen.fillStyle = run.cover === 'sunsetWood' ? PAINT.wood : PAINT.meadow
     pen.fillRect(run.x, run.y, run.w + 0.5, run.h + 0.5)
   }
 
   // The ways across the land, as the ground shader paints them.
-  patch(pen, view, PAINT.rail, -7.7, -4.3, view.z - view.reach * 2, view.z + view.reach * 2)
-  patch(pen, view, PAINT.paved, 35.8, 44.2, view.z - view.reach * 2, view.z + view.reach * 2)
+  patch(pen, view, PAINT.rail, -7.7, -4.3, view.z - out, view.z + out)
+  patch(pen, view, PAINT.paved, 35.8, 44.2, view.z - out, view.z + out)
   patch(pen, view, PAINT.paved, 46, 74, 110, 174)
   patch(pen, view, PAINT.paved, 44, 72, 136.6, 143.4)
   patch(pen, view, PAINT.paved, 70, 236, 134, 146)
@@ -242,8 +311,9 @@ export const drawMinimap = (pen: MapPen, say: Say, state: Sandbox, on: MapFrame)
     marks.map(mark => mark.box),
   )
   drawViewer(pen, size)
-  pen.restore()
   drawEdge(pen, marks)
+  pen.restore()
+  drawRim(pen, size)
 }
 
 /** Draw every fixed thing the map reaches, as a dot each. */
@@ -261,7 +331,7 @@ const drawFixtures = (pen: MapPen, view: MapView): void => {
 }
 
 /**
- * Pick out what the viewer is looking into.
+ * Pick out what the viewer is looking into, which the map draws straight up.
  *
  * With the camera at the eye that is a wedge, which is what a field of view
  * covers. Pulled all the way back to parallel there is no point to spread
@@ -270,8 +340,6 @@ const drawFixtures = (pen: MapPen, view: MapView): void => {
 const drawWedge = (pen: MapPen, state: Sandbox, on: MapFrame, view: MapView): void => {
   const mid = view.size / 2
   const far = view.size * 1.5
-  const yaw = state.yaw * RADIANS
-  const along = [Math.sin(yaw) * far, -Math.cos(yaw) * far] as const
   pen.fillStyle = 'rgb(255 255 255/.17)'
   if (state.b === 1) {
     const half = ((bandWidth(state, on.aspect) / 2) * view.size) / (2 * view.reach)
@@ -282,23 +350,21 @@ const drawWedge = (pen: MapPen, state: Sandbox, on: MapFrame, view: MapView): vo
       pen.lineWidth = 1.2
       pen.beginPath()
       pen.moveTo(mid, mid)
-      pen.lineTo(mid + along[0], mid + along[1])
+      pen.lineTo(mid, mid - far)
       pen.stroke()
       return
     }
-    const across = [Math.cos(yaw) * half, Math.sin(yaw) * half] as const
     pen.beginPath()
-    pen.moveTo(mid - across[0], mid - across[1])
-    pen.lineTo(mid + across[0], mid + across[1])
-    pen.lineTo(mid + across[0] + along[0], mid + across[1] + along[1])
-    pen.lineTo(mid - across[0] + along[0], mid - across[1] + along[1])
+    pen.moveTo(mid - half, mid)
+    pen.lineTo(mid + half, mid)
+    pen.lineTo(mid + half, mid - far)
+    pen.lineTo(mid - half, mid - far)
   } else {
-    // The canvas measures its angles from east, the sandbox its yaw from north.
+    // The canvas measures its angles from east, and the map draws ahead up.
     const half = halfAngle(state, on.aspect) * RADIANS
-    const from = yaw - Math.PI / 2 - half
     pen.beginPath()
     pen.moveTo(mid, mid)
-    pen.arc(mid, mid, far, from, from + 2 * half)
+    pen.arc(mid, mid, far, -Math.PI / 2 - half, -Math.PI / 2 + half)
   }
   pen.closePath()
   pen.fill()
@@ -323,7 +389,7 @@ const drawPlaces = (pen: MapPen, say: Say, view: MapView, reserved: readonly Box
     pen.arc(at[0], at[1], place.kind === 'building' ? 2 : 2.8, 0, Math.PI * 2)
     pen.fill()
     const box = nameBox(pen, view, say.place[place.key], at[0], at[1] - 9)
-    if (taken.every(other => !clash(other, box))) {
+    if (box && taken.every(other => !clash(other, box))) {
       write(pen, say.place[place.key], box)
       taken.push(box)
     }
@@ -342,40 +408,95 @@ const drawViewer = (pen: MapPen, size: number): void => {
   pen.stroke()
 }
 
+/** How far in from the rim the mark for north rides, in pixels. */
+const RIM = 9
+
+/** Where the mark for north sits, as the map is turned away from it. */
+export const northAt = (size: number, yaw: number): readonly [number, number] => {
+  const mid = size / 2
+  const turn = yaw * RADIANS
+  return [mid - Math.sin(turn) * (mid - RIM), mid - Math.cos(turn) * (mid - RIM)]
+}
+
 /**
- * The marks around the ground: which way is north, what the viewer is
- * standing in, and which way they face.
+ * How far from the middle a caption of that width can sit, in pixels, or
+ * `null` where the disc is too narrow to hold it anywhere.
  *
- * North is up, so the mark at the top edge says which way that is without
- * the map having to turn.
+ * The disc narrows away from its middle, so a caption pushed as far out as
+ * `want` is pulled back in until the chord across the disc holds it. The
+ * chord is measured against a rim drawn in by `EDGE`, which leaves room for
+ * the half of the line that falls below the chord.
+ */
+const capAt = (mid: number, wide: number, want: number): number | null => {
+  const room = mid - EDGE
+  return wide / 2 > room ? null : Math.min(want, Math.sqrt(room * room - (wide / 2) ** 2))
+}
+
+/** How far in from the rim the chord for a caption is measured, in pixels. */
+const EDGE = 8
+
+/** How far in from the rim a caption is kept, in pixels. */
+const INSET = 12
+
+/**
+ * The marks over the ground: which way is north, which way the viewer faces,
+ * and what they are standing in.
+ *
+ * The map is turned to face the way the viewer is looking, so the mark for
+ * north rides the rim and the word for the way they face sits at the top,
+ * where the ground they are looking at is. The word for the way they face is
+ * held well inside the rim so that the mark for north can pass over the top
+ * without landing on it.
  */
 const edgeMarks = (pen: MapPen, say: Say, state: Sandbox, size: number): readonly Mark[] => {
   pen.font = FONT
+  const mid = size / 2
   const wide = (text: string): number => pen.measureText(text).width
   const north = say.compassMark.north
-  const here = say.region[regionAt(state.x, state.z)]
+  const [nx, ny] = northAt(size, state.yaw)
   const facing = say.compass[cardinal(state.yaw)]
-  const at: readonly (readonly [string, number, number])[] = [
-    [north, (size - wide(north)) / 2, 3],
-    [here, 4, size - 15],
-    [facing, size - 4 - wide(facing), size - 15],
+  const here = say.region[regionAt(state.x, state.z)]
+  const down = capAt(mid, wide(here), mid - INSET)
+  const up = capAt(mid, wide(facing), mid - 2 * RIM - INSET)
+  const at: readonly (readonly [string, number, number] | null)[] = [
+    [north, nx - wide(north) / 2, ny - 6],
+    up === null ? null : [facing, (size - wide(facing)) / 2, mid - up - 6],
+    down === null ? null : [here, (size - wide(here)) / 2, mid + down - 6],
   ]
-  return at.map(([text, x, y]) => ({ text, box: [x - 2, y - 1, wide(text) + 4, 14] }))
+  return at.filter(mark => mark !== null).map(([text, x, y]) => ({ text, box: [x - 2, y - 1, wide(text) + 4, 14] }))
 }
 
-/** One of the marks around the ground, with the room it takes. */
+/** One of the marks over the ground, with the room it takes. */
 interface Mark {
   readonly text: string
   readonly box: Box
 }
 
-/** Write the marks around the ground. */
+/** Write the marks over the ground. */
 const drawEdge = (pen: MapPen, marks: readonly Mark[]): void => {
   pen.font = FONT
-  pen.fillStyle = '#fff6f1'
   pen.textAlign = 'left'
   pen.textBaseline = 'top'
+  pen.strokeStyle = 'rgb(42 22 54/.85)'
+  pen.lineWidth = 2.5
+  pen.lineJoin = 'round'
+  for (const mark of marks) {
+    // Each mark is outlined rather than boxed, so that none of them hides the
+    // ground the way a name's backing does.
+    pen.strokeText(mark.text, mark.box[0] + 2, mark.box[1] + 1)
+  }
+  pen.fillStyle = '#fff6f1'
   for (const mark of marks) {
     pen.fillText(mark.text, mark.box[0] + 2, mark.box[1] + 1)
   }
+}
+
+/** Draw the rim, which is what makes the map read as a disc rather than a hole. */
+const drawRim = (pen: MapPen, size: number): void => {
+  const mid = size / 2
+  pen.strokeStyle = 'rgb(255 255 255/.22)'
+  pen.lineWidth = 1
+  pen.beginPath()
+  pen.arc(mid, mid, mid - 0.5, 0, Math.PI * 2)
+  pen.stroke()
 }

@@ -27,6 +27,7 @@ import {
   STANDING,
 } from './scales.ts'
 import { latch, setB } from './camera.ts'
+import { clampZoom } from './minimap.ts'
 import { type Flag, flag, type Sandbox, type World } from './state.ts'
 import { SQUARE_VIEW } from './world.ts'
 import { applySay } from './i18n/apply.ts'
@@ -79,6 +80,8 @@ export interface Panel {
   /** The map in the corner, its fold button, and the box holding both. */
   readonly mapBox: HTMLElement
   readonly mapFold: HTMLButtonElement
+  readonly mapIn: HTMLButtonElement
+  readonly mapOut: HTMLButtonElement
   readonly map: HTMLCanvasElement
   readonly title: HTMLElement
   readonly note: HTMLElement
@@ -199,6 +202,8 @@ export const findPanel = (doc: Document): Panel => {
     minimise: buttonById(doc, 'tmin'),
     mapBox: byId(doc, 'minibox'),
     mapFold: buttonById(doc, 'mmin'),
+    mapIn: buttonById(doc, 'mzin'),
+    mapOut: buttonById(doc, 'mzout'),
     map: canvasById(doc, 'mini'),
     title: byId(doc, 'st'),
     note: byId(doc, 'sp'),
@@ -446,6 +451,26 @@ export const bindPanel = (panel: Panel, state: Sandbox, on: Handlers): void => {
     on.refresh()
     on.dirty()
   })
+
+  const zoomMap = (by: number): void => {
+    const was = state.mapZoom
+    state.mapZoom = clampZoom(state.mapZoom + by)
+    if (state.mapZoom !== was) {
+      on.dirty()
+    }
+  }
+  panel.mapIn.addEventListener('click', () => zoomMap(1))
+  panel.mapOut.addEventListener('click', () => zoomMap(-1))
+  // The frame's own wheel listener sits on the frame, so a wheel over the map
+  // reaches only this one.
+  panel.map.addEventListener(
+    'wheel',
+    (e: WheelEvent) => {
+      e.preventDefault()
+      zoomMap(e.deltaY < 0 ? 1 : -1)
+    },
+    { passive: false },
+  )
   const shut = (v: boolean): void => {
     panel.card.ownerDocument.body.classList.toggle('shut', v)
     on.dirty()

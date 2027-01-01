@@ -3,14 +3,19 @@ import { describe, test } from 'node:test'
 import { EN } from '../src/i18n/en.ts'
 import {
   bandWidth,
+  clampZoom,
   clash,
   drawMinimap,
   halfAngle,
   type MapView,
+  northAt,
+  offMap,
   onMap,
   onScreen,
   reachFor,
   runs,
+  ZOOM_IN,
+  ZOOM_OUT,
 } from '../src/minimap.ts'
 import { regionAt } from '../src/places.ts'
 import { initial, type Sandbox } from '../src/state.ts'
@@ -20,7 +25,7 @@ import { Recorder } from './recorder.ts'
 const sandbox = (fields: Partial<Sandbox> = {}): Sandbox => Object.assign(initial(), fields)
 
 /** A map 200 px across reaching 100 m, so that one metre is one pixel. */
-const METRE: MapView = { x: 0, z: 0, reach: 100, size: 200 }
+const METRE: MapView = { x: 0, z: 0, yaw: 0, reach: 100, size: 200 }
 
 /** Draw the map for a sandbox, and hand back what the pen was asked to do. */
 const draw = (fields: Partial<Sandbox> = {}): Recorder => {
@@ -67,10 +72,92 @@ describe('onMap', () => {
   })
 })
 
+describe('onMap with the map turned', () => {
+  /** Ahead is up, so facing east puts the ground to the east at the top. */
+  test('draws what is ahead at the top', () => {
+    const [mx, my] = onMap({ ...METRE, yaw: 90 }, 40, 0)
+    ok(Math.abs(mx - 100) < 1e-9)
+    ok(Math.abs(my - 60) < 1e-9)
+  })
+
+  test('draws what is behind at the bottom', () => {
+    const [, my] = onMap({ ...METRE, yaw: 90 }, -40, 0)
+    ok(Math.abs(my - 140) < 1e-9)
+  })
+
+  /** Facing east puts north on the left, which is what a walker expects. */
+  test('puts north on the left of a viewer facing east', () => {
+    const [mx] = onMap({ ...METRE, yaw: 90 }, 0, 40)
+    ok(Math.abs(mx - 60) < 1e-9)
+  })
+
+  test('puts the viewer in the middle however the map is turned', () => {
+    for (const yaw of [0, 37, 90, 180, 300]) {
+      const [mx, my] = onMap({ ...METRE, yaw }, 0, 0)
+      ok(Math.abs(mx - 100) < 1e-9 && Math.abs(my - 100) < 1e-9, `the middle moved at yaw ${yaw}`)
+    }
+  })
+})
+
+describe('offMap', () => {
+  test('undoes onMap however the map is turned', () => {
+    for (const yaw of [0, 37, 90, 180, 300]) {
+      const view = { ...METRE, x: 12, z: -34, yaw }
+      for (const [x, z] of [
+        [0, 0],
+        [40, -15],
+        [-70, 60],
+      ]) {
+        const [mx, my] = onMap(view, x, z)
+        const [back, there] = offMap(view, mx, my)
+        ok(Math.abs(back - x) < 1e-9 && Math.abs(there - z) < 1e-9, `(${x}, ${z}) did not come back at yaw ${yaw}`)
+      }
+    }
+  })
+})
+
+describe('northAt', () => {
+  test('rides the rim as the map turns away from north', () => {
+    const [topX, topY] = northAt(200, 0)
+    ok(Math.abs(topX - 100) < 1e-9 && topY < 100, 'north is not at the top of a map facing north')
+    const [leftX, leftY] = northAt(200, 90)
+    ok(leftX < 100 && Math.abs(leftY - 100) < 1e-9, 'north is not on the left of a map facing east')
+    const [, downY] = northAt(200, 180)
+    ok(downY > 100, 'north is not at the bottom of a map facing south')
+  })
+
+  test('keeps the mark inside the disc', () => {
+    for (const yaw of [0, 45, 90, 137, 180, 270]) {
+      const [mx, my] = northAt(200, yaw)
+      ok(Math.hypot(mx - 100, my - 100) < 100, `the mark left the disc at yaw ${yaw}`)
+    }
+  })
+})
+
+describe('zoom', () => {
+  test('halves what the map covers for each step in', () => {
+    ok(Math.abs(reachFor(1.7, 1) * 2 - reachFor(1.7, 0)) < 1e-9)
+    ok(Math.abs(reachFor(1.7, -1) / 2 - reachFor(1.7, 0)) < 1e-9)
+  })
+
+  test('goes no further than the steps it allows', () => {
+    strictEqual(reachFor(1.7, ZOOM_IN + 5), reachFor(1.7, ZOOM_IN))
+    strictEqual(reachFor(1.7, ZOOM_OUT - 5), reachFor(1.7, ZOOM_OUT))
+  })
+
+  test('clampZoom rounds to a step and holds it between the two ends', () => {
+    strictEqual(clampZoom(1.4), 1)
+    strictEqual(clampZoom(99), ZOOM_IN)
+    strictEqual(clampZoom(-99), ZOOM_OUT)
+  })
+})
+
 describe('onScreen', () => {
-  test('keeps what falls inside the map and drops what falls outside', () => {
-    ok(onScreen(METRE, 90, 90))
+  /** The map is a disc, so a corner of its square falls outside it. */
+  test('keeps what falls inside the disc and drops what falls outside', () => {
+    ok(onScreen(METRE, 90, 0))
     ok(!onScreen(METRE, 110, 0))
+    ok(!onScreen(METRE, 90, 90))
   })
 
   /** A negative margin holds a name clear of the edge it would hang over. */
@@ -120,17 +207,17 @@ describe('clash', () => {
 describe('runs', () => {
   /** Out at sea nothing grows, so the map paints no cover at all. */
   test('finds nothing growing on the water', () => {
-    deepStrictEqual(runs({ x: 4000, z: 0, reach: 500, size: 160 }), [])
+    deepStrictEqual(runs({ x: 4000, z: 0, yaw: 0, reach: 500, size: 160 }), [])
   })
 
   test('finds wood in the wood and meadow in the meadows', () => {
-    const covers = new Set(runs({ x: -540, z: 640, reach: 900, size: 160 }).map(found => found.cover))
+    const covers = new Set(runs({ x: -540, z: 640, yaw: 0, reach: 900, size: 160 }).map(found => found.cover))
     ok(covers.has('sunsetWood'), 'the wood is not painted over the wood')
     ok(covers.has('greenMeadows'), 'no meadow is painted around the wood')
   })
 
   test('keeps every run inside the map', () => {
-    for (const found of runs({ x: 0, z: 400, reach: 600, size: 160 })) {
+    for (const found of runs({ x: 0, z: 400, yaw: 0, reach: 600, size: 160 })) {
       ok(found.x >= 0 && found.y >= 0, 'a run starts outside the map')
       ok(found.x + found.w <= 160.001 && found.y + found.h <= 160.001, 'a run runs past the map')
     }
@@ -138,7 +225,7 @@ describe('runs', () => {
 
   /** What the map paints and what its caption says come from the one function. */
   test('paints what regionAt names at the middle of a cell', () => {
-    const view: MapView = { x: 0, z: 400, reach: 600, size: 160 }
+    const view: MapView = { x: 0, z: 400, yaw: 0, reach: 600, size: 160 }
     const cells = Math.round(view.size / 4)
     const wide = view.size / cells
     for (const found of runs(view)) {
@@ -153,6 +240,79 @@ describe('runs', () => {
 
 /** A place and the viewer are drawn as arcs too, so the wedge is the wide one. */
 const wedges = (pen: Recorder): unknown[][] => pen.of('arc').filter(([, , radius]) => Number(radius) > 100)
+
+/**
+ * The straight path drawn last, which is the wedge.
+ *
+ * The ground's sea and ways are drawn as straight paths too, and all of them
+ * are drawn before the wedge, so the last one begins at the final `moveTo`.
+ */
+const lastPath = (pen: Recorder): unknown[][] => {
+  const from = pen.calls.map(([called]) => called).lastIndexOf('moveTo')
+  return pen.calls
+    .slice(from)
+    .filter(([called]) => called === 'moveTo' || called === 'lineTo')
+    .map(([, ...args]) => args)
+}
+
+describe('the captions over the ground', () => {
+  /**
+   * The disc narrows away from its middle, so a caption written near the rim
+   * would run out over the edge. Every one of them is held inside instead.
+   */
+  test('keeps every word inside the disc', () => {
+    const pen = new Recorder()
+    drawMinimap(pen, EN, { ...initial(), x: 0, z: 60, yaw: 90 }, { size: 168, aspect: 1.3, dpr: 1 })
+    const mid = 84
+    for (const [text, left, top] of pen.of('fillText')) {
+      const wide = String(text).length * 7
+      const x = Number(left)
+      const y = Number(top)
+      for (const [cx, cy] of [
+        [x, y],
+        [x + wide, y],
+        [x, y + 11],
+        [x + wide, y + 11],
+      ] as const) {
+        ok(Math.hypot(cx - mid, cy - mid) <= mid, `${String(text)} runs outside the disc`)
+      }
+    }
+  })
+})
+
+describe('a map too small for its words', () => {
+  /**
+   * A word wider than the disc cannot be written anywhere inside it, so it is
+   * left out rather than drawn over the rim.
+   */
+  test('leaves out a caption the disc cannot hold', () => {
+    const pen = new Recorder()
+    drawMinimap(pen, EN, sandbox({ x: 0, z: 60, yaw: 90 }), { size: 40, aspect: 1.3, dpr: 1 })
+    const written = pen.of('fillText').map(([text]) => String(text))
+    ok(!written.includes(EN.region.greenMeadows), 'the region caption was written anyway')
+    ok(!written.includes(EN.compass.east), 'the facing caption was written anyway')
+    ok(written.includes(EN.compassMark.north), 'the north mark should still fit')
+  })
+
+  /**
+   * A place name is written beside its dot only where the chord across the
+   * disc at that height holds it, so the same spot names the painted square
+   * on a disc of 168 pixels and names nothing at all on one of 80.
+   */
+  test('leaves out a place name the disc cannot hold', () => {
+    const names = new Set(Object.values(EN.place))
+    const placesOn = (size: number): string[] => {
+      const pen = new Recorder()
+      drawMinimap(pen, EN, sandbox({ x: 62, z: 120, yaw: 0 }), { size, aspect: 1.3, dpr: 1 })
+      return pen
+        .of('fillText')
+        .map(([text]) => String(text))
+        .filter(text => names.has(text))
+    }
+    ok(placesOn(168).includes(EN.place.paintedSquare), 'the wide disc should name the square')
+    deepStrictEqual(placesOn(80), [], 'the narrow disc named a place it cannot hold')
+  })
+})
 
 describe('drawMinimap', () => {
   test('writes which way is north, what the viewer stands in, and which way they face', () => {
@@ -184,14 +344,25 @@ describe('drawMinimap', () => {
   test('narrows the wedge to a line of sight once the camera is parallel', () => {
     const pen = draw({ b: 1, D: 1 })
     strictEqual(wedges(pen).length, 0)
-    deepStrictEqual(pen.of('moveTo'), [[80, 80]])
-    strictEqual(pen.of('lineTo').length, 1)
+    deepStrictEqual(lastPath(pen), [
+      [80, 80],
+      [80, 80 - 240],
+    ])
   })
 
   test('draws the band itself once the frame is wide enough to see', () => {
     const pen = draw({ b: 1, D: 1e4 })
     strictEqual(wedges(pen).length, 0)
-    strictEqual(pen.of('lineTo').length, 3)
+    // The band runs straight up the map, so its two sides share each x.
+    const path = lastPath(pen)
+    strictEqual(path.length, 4)
+    for (const [, y] of path.slice(0, 2)) {
+      strictEqual(y, 80)
+    }
+    for (const [, y] of path.slice(2)) {
+      strictEqual(y, 80 - 240)
+    }
+    ok(Number(path[0][0]) < 80 && Number(path[1][0]) > 80, 'the band is not spread across the middle')
   })
 
   test('clears the whole map before drawing it', () => {
