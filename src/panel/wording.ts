@@ -57,6 +57,8 @@ export interface Wording {
   readonly size: number
   /** Whether the height slider's marks are hidden, which they are once it sets the frame height. */
   readonly marksHidden: boolean
+  /** How strongly the grid is drawn, as a multiple of what the page draws it at. */
+  readonly gridInkOut: string
   readonly fovOut: string
   readonly fov: number
   /** Whether the field of view is a control the viewer can reach. */
@@ -121,6 +123,7 @@ export const wording = (say: Say, state: Sandbox, status: SkyStatus): Wording =>
     sizeOut: retreated ? dist(say, frame(state)) : h < 0 ? say.panel.belowGround(dist(say, -h)) : dist(say, h),
     size: retreated ? frameTo(frame(state)) : heightTo(h),
     marksHidden: retreated,
+    gridInkOut: state.grid === 0 ? say.panel.off : `${sig(say, state.gridInk, 2)}×`,
     fovOut: retreated ? '' : deg(say, state.fov),
     fov: fovTo(state.fov),
     fovDisabled: retreated,

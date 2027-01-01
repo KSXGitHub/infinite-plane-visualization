@@ -343,6 +343,8 @@ export class Renderer {
       gl.bindVertexArray(this.cover)
     }
     gl.uniform2i(u.at('uShow'), state.plants, state.traffic)
+    // The grid's lines are bit 0 of the choice and its squares bit 1.
+    gl.uniform2f(u.at('uGrid'), state.grid & 1 ? state.gridInk : 0, state.grid & 2 ? state.gridInk : 0)
     gl.uniform2f(u.at('uRg'), near ? cam.train : 0, near ? cam.cars : 0)
     gl.uniform1f(u.at('uT'), clock % 3600)
     gl.uniform2i(u.at('uBack'), state.stars ? 0 : 1, state.planets ? 0 : 1)

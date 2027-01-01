@@ -20,6 +20,18 @@ export type Flag = 0 | 1
 /** Which ground the panes show: the plane, Earth, or one of each. */
 export type World = 0 | 1 | 2
 
+/**
+ * What the grid on the ground draws: nothing, its lines, its squares, or both.
+ *
+ * The grid is one pattern at every decade of size, from centimetres out, so
+ * the lines and the shaded squares are drawn from the same decades and the
+ * choice is which of the two reaches the pixel.
+ */
+export type Grid = 0 | 1 | 2 | 3
+
+/** Whether a number is one of the grids the page draws. */
+export const isGrid = (value: unknown): value is Grid => value === 0 || value === 1 || value === 2 || value === 3
+
 export interface Sandbox {
   /** Where the viewer stands, in metres east and north of where they started. */
   x: number
@@ -38,6 +50,10 @@ export interface Sandbox {
   /** The height of the focus point, in metres. */
   Fy: number
   world: World
+  /** What the grid on the ground draws. */
+  grid: Grid
+  /** How strongly the grid is drawn, as a multiple of what the page draws it at. */
+  gridInk: number
   /** Gravity in multiples of one standard gravity, 0 for straight light. */
   g: number
   /** How much air there is, from 0 to 1. */
@@ -84,6 +100,8 @@ export const initial = (): Sandbox => ({
   D: 1,
   Fy: 0,
   world: 0,
+  grid: 3,
+  gridInk: 1,
   g: 0,
   air: 0,
   stop: 0,

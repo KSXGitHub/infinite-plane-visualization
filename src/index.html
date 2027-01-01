@@ -861,6 +861,28 @@
           ><button data-v="1" data-say="earth">Earth</button>
         </div>
       </details>
+      <details class="sec" id="s-grid" open>
+        <summary class="lab"><span data-say="grid">Grid on the ground</span></summary>
+        <div class="seg" id="grid">
+          <button data-v="0" data-say="gridOff">Off</button><button data-v="1" data-say="gridLines">Lines</button
+          ><button data-v="2" data-say="gridSquares">Squares</button
+          ><button data-v="3" data-say="gridBoth">Both</button>
+        </div>
+        <label class="lab" for="gink" style="margin-top: 10px"
+          ><span data-say="gridInk">How strongly</span><output id="ginko"></output></label
+        ><input id="gink" type="range" min="0" max="1" step="0.002" />
+        <div class="marks">
+          <button
+            class="bar"
+            id="ginkp"
+            data-say="gridPlain"
+            data-say-attr="aria-label:setGridPlain"
+            aria-label="Set to the strength the page draws the grid at"
+          >
+            Plain
+          </button>
+        </div>
+      </details>
       <details class="sec" id="s-height" open>
         <summary class="lab"><span id="sizel">Eye height</span><output id="sizeo"></output></summary>
         <input id="size" aria-labelledby="sizel" type="range" min="0" max="1" step="0.001" />

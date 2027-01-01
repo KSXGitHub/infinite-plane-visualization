@@ -14,6 +14,7 @@ uniform float uNight;uniform vec3 uSunP; // real sky on, and where the real Sun 
 float gz;bool gh;             // depth of this pixel, and whether it shows the ground
 uniform float uD,uT;          // D = 1/k in perspective, and the clock
 uniform ivec2 uShow;          // plants, traffic
+uniform vec2 uGrid;           // how strongly the grid's lines and its squares are drawn
 uniform vec2 uRg;             // how far trains and cars are drawn as solid objects; beyond that they are painted
 uniform float uTr[2],uCa[4];  // phase of the timetable and of the two lanes, for both pattern origins
 uniform vec2 uOff[68],uPos[2]; // pattern offsets and world position of: 0 the viewer, 1 where the centre sight line lands
@@ -64,13 +65,14 @@ vec3 paint(vec2 g,vec2 f,int r){
   vec2 w=g+uPos[r];f=max(f,vec2(1e-5));
   float sea=strip(w.x,f.x,80.,1e37);
   vec3 c=mix(vec3(.92,.48,.42),vec3(.06,.42,.47),sea),ln=mix(vec3(1.,.93,.87),vec3(.62,.88,.86),sea);
-  int k0=int(clamp(floor(log(min(f.x,f.y))/2.302585),0.,32.));
-  for(int i=0;i<9;i++){
-    int k=k0+i;if(k>33)break;float P=P10[k];
-    vec2 u=mod((g+uOff[34*r+k])/P,2.),q=f/P;
-    c*=1.+.035*wave(u.x,q.x)*wave(u.y,q.y);
-    float l=max(line(u.x,q.x,.012),line(u.y,q.y,.012));
-    c=mix(c,ln,l*(k==0?.3:k==1?.55:.8));}
+  if(uGrid.x>0.||uGrid.y>0.){ // the decades of the grid, skipped whole where none is drawn
+    int k0=int(clamp(floor(log(min(f.x,f.y))/2.302585),0.,32.));
+    for(int i=0;i<9;i++){
+      int k=k0+i;if(k>33)break;float P=P10[k];
+      vec2 u=mod((g+uOff[34*r+k])/P,2.),q=f/P;
+      c*=1.+.035*uGrid.y*wave(u.x,q.x)*wave(u.y,q.y);
+      float l=max(line(u.x,q.x,.012),line(u.y,q.y,.012));
+      c=mix(c,ln,min(1.,uGrid.x*l*(k==0?.3:k==1?.55:.8)));}}
   float f0=max(f.x,f.y);
   if(mx(w)<6e4){
     if(uShow.x==1&&w.x<90.){

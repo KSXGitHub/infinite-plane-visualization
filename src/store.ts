@@ -11,9 +11,10 @@
  */
 
 import { ZOOM_IN, ZOOM_OUT } from './minimap.ts'
+import { GRID_INK } from './scales.ts'
 import { readFolded } from './sections.ts'
 
-import { type Flag, initial, type Sandbox, type World } from './state.ts'
+import { type Flag, initial, isGrid, type Sandbox, type World } from './state.ts'
 import { isLang, type Lang } from './i18n/index.ts'
 import { STOPS } from './tour.ts'
 
@@ -80,6 +81,7 @@ const NUMBERS = [
   ['g', 0, Infinity],
   ['air', 0, 1],
   ['mapZoom', ZOOM_OUT, ZOOM_IN],
+  ['gridInk', GRID_INK[0], GRID_INK[1]],
 ] as const satisfies readonly (readonly [keyof Sandbox, number, number])[]
 
 /** The switches, each of which is stored as the number the shaders are given. */
@@ -114,13 +116,17 @@ const takeSandbox = (from: Record<string, unknown>): Sandbox | null => {
     }
     state[key] = value
   }
-  const { world, stop, folded } = from
+  const { world, stop, folded, grid } = from
   if (!isWorld(world) || !Number.isInteger(stop) || !isNumber(stop) || stop < 0 || stop >= STOPS.length) {
     return null
   }
   if (typeof folded !== 'string' || readFolded(folded) === null) {
     return null
   }
+  if (!isGrid(grid)) {
+    return null
+  }
+  state.grid = grid
   state.world = world
   state.stop = stop
   state.folded = folded

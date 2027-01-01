@@ -234,6 +234,16 @@ export interface Ui {
   readonly fallingLight: string
   readonly gravityOff: string
   readonly oneGravity: string
+  /** The title of the section holding the grid on the ground. */
+  readonly grid: string
+  readonly gridOff: string
+  readonly gridLines: string
+  readonly gridSquares: string
+  readonly gridBoth: string
+  /** What the slider for how strongly the grid is drawn is called. */
+  readonly gridInk: string
+  readonly gridPlain: string
+  readonly setGridPlain: string
   readonly setOneGravity: string
   /** What the mark for a solar-mass horizon on the gravity slider reads. */
   readonly solarHorizon: string

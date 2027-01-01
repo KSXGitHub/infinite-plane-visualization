@@ -10,6 +10,7 @@
 /** The sections, in the order the panel draws them. */
 export const SECTIONS = [
   'ground',
+  'grid',
   'height',
   'fov',
   'camera',

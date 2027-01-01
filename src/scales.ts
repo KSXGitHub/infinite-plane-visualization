@@ -134,3 +134,15 @@ export const HEAVY_MIST = airTo(2e3)
  * `uAir`. Zero where there is no air, so the whole haze path is skipped.
  */
 export const extinction = (state: Sandbox): number => (state.air > 0 ? 3.9 / visibility(state) : 0)
+
+/** The faintest and the strongest the grid is drawn, as a multiple of the page's own. */
+export const GRID_INK = [0.25, 3] as const
+
+/** How strongly the grid is drawn at a position along its slider. */
+export const gridInkAt = (at: number): number => GRID_INK[0] * (GRID_INK[1] / GRID_INK[0]) ** at
+
+/** Where a strength sits along the grid's slider. */
+export const gridInkTo = (ink: number): number => Math.log(ink / GRID_INK[0]) / Math.log(GRID_INK[1] / GRID_INK[0])
+
+/** Where the strength the page draws the grid at sits along its slider. */
+export const GRID_PLAIN = gridInkTo(1)

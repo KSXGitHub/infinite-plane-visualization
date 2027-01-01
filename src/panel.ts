@@ -24,6 +24,9 @@ import {
   naturalFov,
   offGround,
   ON_GROUND,
+  GRID_PLAIN,
+  gridInkAt,
+  gridInkTo,
   HORIZON,
   HORIZON_GRAVITY,
   ONE_G,
@@ -34,7 +37,7 @@ import { latch, setB } from './camera.ts'
 import { STANDING_HEIGHT } from './constants.ts'
 import { clampZoom } from './minimap.ts'
 import { readFolded, type Section, SECTIONS, writeFolded } from './sections.ts'
-import { type Flag, flag, type Sandbox, type World } from './state.ts'
+import { type Flag, flag, isGrid, type Sandbox, type World } from './state.ts'
 import { SQUARE_VIEW } from './world.ts'
 import { applySay } from './i18n/apply.ts'
 import { isLang, type Lang } from './i18n/index.ts'
@@ -76,6 +79,10 @@ export interface Panel {
   readonly air: HTMLInputElement
   readonly airOut: HTMLOutputElement
   readonly world: HTMLElement
+  readonly grid: HTMLElement
+  readonly gridInk: HTMLInputElement
+  readonly gridInkOut: HTMLOutputElement
+  readonly gridPlain: HTMLButtonElement
   readonly views: HTMLElement
   readonly langs: HTMLElement
   /** The menu the language buttons sit in, which closes once one is chosen. */
@@ -222,6 +229,10 @@ export const findPanel = (doc: Document): Panel => {
     air: inputById(doc, 'air'),
     airOut: outputById(doc, 'airo'),
     world: byId(doc, 'world'),
+    grid: byId(doc, 'grid'),
+    gridInk: inputById(doc, 'gink'),
+    gridInkOut: outputById(doc, 'ginko'),
+    gridPlain: buttonById(doc, 'ginkp'),
     views: byId(doc, 'views'),
     langs: byId(doc, 'langs'),
     pick: detailsById(doc, 'pick'),
@@ -303,6 +314,13 @@ export const refresh = (panel: Panel, words: Say, state: Sandbox, status: Status
   panel.airOut.value = say.airOut
   set(panel.air, state.air)
 
+  for (const b of panel.grid.querySelectorAll('button')) {
+    b.setAttribute('aria-pressed', String(Number(b.dataset.v) === state.grid))
+  }
+  panel.gridInkOut.value = say.gridInkOut
+  set(panel.gridInk, gridInkTo(state.gridInk))
+  panel.gridInk.disabled = state.grid === 0
+  panel.gridPlain.disabled = state.grid === 0
   for (const b of panel.world.querySelectorAll('button')) {
     b.setAttribute('aria-pressed', String(Number(b.dataset.v) === state.world))
   }
@@ -432,6 +450,7 @@ export const bindPanel = (panel: Panel, state: Sandbox, on: Handlers): void => {
   // reading a reader wants is a press rather than a drag to the right pixel.
   for (const [mark, set] of [
     [panel.horizonMark, (): void => void (state.g = HORIZON_GRAVITY)],
+    [panel.gridPlain, (): void => void (state.gridInk = 1)],
     [panel.groundMark, (): void => void (state.h = 0)],
     [panel.standingMark, (): void => void (state.h = STANDING_HEIGHT)],
     [panel.naturalMark, (): void => void (state.fov = naturalFov(frameAspect(panel)))],
@@ -449,6 +468,7 @@ export const bindPanel = (panel: Panel, state: Sandbox, on: Handlers): void => {
   for (const [mark, at] of [
     [panel.oneG, ONE_G],
     [panel.horizonMark, HORIZON],
+    [panel.gridPlain, GRID_PLAIN],
     [panel.groundMark, ON_GROUND],
     [panel.standingMark, STANDING],
     [panel.clearMark, CLEAR],
@@ -474,6 +494,17 @@ export const bindPanel = (panel: Panel, state: Sandbox, on: Handlers): void => {
     }
   })
 
+  panel.grid.addEventListener('click', e => {
+    const grid = Number(buttonOf(e)?.dataset.v)
+    if (isGrid(grid)) {
+      state.grid = grid
+      on.refresh()
+      on.dirty()
+    }
+  })
+  slider(panel.gridInk, v => {
+    state.gridInk = gridInkAt(v)
+  })
   panel.world.addEventListener('click', e => {
     const world = Number(buttonOf(e)?.dataset.v)
     if (isWorld(world)) {

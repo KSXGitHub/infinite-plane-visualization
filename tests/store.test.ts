@@ -145,6 +145,13 @@ describe('parse', () => {
     }
   })
 
+  /** The grid is read back against the ones the page draws. */
+  test('reads nothing where the grid is not one the page draws', () => {
+    for (const out of [{ grid: 4 }, { grid: -1 }, { grid: '3' }, { grid: 1.5 }, { grid: null }]) {
+      strictEqual(parse(stored(out)), null, JSON.stringify(out))
+    }
+  })
+
   /** A folded list is read back against the sections the panel draws. */
   test('reads nothing where the folded list names anything else', () => {
     for (const out of [

@@ -599,4 +599,36 @@ describe('the language menu', () => {
     )
     page.close()
   })
+
+  test('picks the grid from its buttons', () => {
+    const { panel, state, page } = bound()
+    for (const [v, grid] of [
+      ['0', 0],
+      ['1', 1],
+      ['2', 2],
+      ['3', 3],
+    ] as const) {
+      const button = panel.grid.querySelector(`button[data-v="${v}"]`)
+      ok(button, `the panel should offer a grid button for ${v}`)
+      button.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      strictEqual(state.grid, grid)
+    }
+    page.close()
+  })
+
+  /** Nothing is drawn to make stronger where the grid is off. */
+  test('stops the strength being set where the grid is off', () => {
+    const { panel, settle, page } = bound({ grid: 0 })
+    settle()
+    strictEqual(panel.gridInk.disabled, true)
+    strictEqual(panel.gridPlain.disabled, true)
+    page.close()
+  })
+
+  test('sets the strength the page draws the grid at from its mark', () => {
+    const { panel, state, page } = bound({ gridInk: 2.5 })
+    panel.gridPlain.click()
+    strictEqual(state.gridInk, 1)
+    page.close()
+  })
 })

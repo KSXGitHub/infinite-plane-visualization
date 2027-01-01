@@ -8,6 +8,10 @@ import {
   frameAt,
   frameTo,
   gravityAt,
+  GRID_INK,
+  gridInkAt,
+  gridInkTo,
+  GRID_PLAIN,
   gravityTo,
   heightAt,
   HORIZON,
@@ -235,5 +239,24 @@ describe('the strength that makes the plane a horizon', () => {
   test('puts the mark inside the slider', () => {
     ok(HORIZON > 0 && HORIZON < 1, `the mark is at ${HORIZON}`)
     ok(HORIZON > ONE_G, 'a horizon should pull harder than one standard gravity')
+  })
+})
+
+describe('how strongly the grid is drawn', () => {
+  test('reaches the faintest and the strongest at the ends of its slider', () => {
+    strictEqual(gridInkAt(0), GRID_INK[0])
+    strictEqual(gridInkAt(1), GRID_INK[1])
+  })
+
+  test('reads back the position it gives a strength', () => {
+    for (const at of [0, 0.17, 0.5, GRID_PLAIN, 1]) {
+      ok(Math.abs(gridInkTo(gridInkAt(at)) - at) < 1e-12, `${at}`)
+    }
+  })
+
+  /** The strength the page draws the grid at is inside the slider's span. */
+  test('puts the strength the page draws at inside the slider', () => {
+    ok(GRID_PLAIN > 0 && GRID_PLAIN < 1, `${GRID_PLAIN}`)
+    ok(Math.abs(gridInkAt(GRID_PLAIN) - 1) < 1e-12, `${gridInkAt(GRID_PLAIN)}`)
   })
 })
