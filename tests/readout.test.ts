@@ -3,7 +3,7 @@ import { EARTH_RADIUS } from '../src/constants.ts'
 import { EN } from '../src/i18n/en.ts'
 import { describe as group, test } from 'node:test'
 import { view } from '../src/camera.ts'
-import type { Frame, Vec3 } from '../src/math.ts'
+import type { Vec3 } from '../src/math.ts'
 import { describe, type Item, type Scene } from '../src/readout.ts'
 import { initial, type Sandbox } from '../src/state.ts'
 import { FIXTURES } from '../src/world.ts'
@@ -21,8 +21,6 @@ const scene = (state: Sandbox, fields: Partial<Scene> = {}): Scene =>
       aim: null,
       items: [] as readonly Item[],
       fixtures: FIXTURES,
-      corners: [null, null, null, null] as readonly (Frame | null)[],
-      asp: 1.6,
       height: 700,
     },
     fields,
@@ -217,23 +215,6 @@ test('reports both worlds in parallel projection', () => {
 test('reports the Earth alone where the plane is not shown', () => {
   const r = describe(scene(sandbox({ b: 1, D: 4000, Fy: 0, pitch: -35, world: 1 })))
   strictEqual(r.horizon, 'Earth: the edge of the ball')
-})
-
-group('what the painted square looks like', () => {
-  /** The readout hands the overlay's own corners to the shape naming. */
-  test('names the shape from the corners it was given', () => {
-    const corners: readonly Frame[] = [
-      [-0.5, -0.5],
-      [0.5, -0.5],
-      [0.5, 0.5],
-      [-0.5, 0.5],
-    ]
-    strictEqual(describe(scene(sandbox({ b: 0 }), { corners })).square, 'A square')
-  })
-
-  test('says the square is behind the viewer where no corner lands', () => {
-    strictEqual(describe(scene(sandbox({ b: 0 }))).square, 'Behind you')
-  })
 })
 
 group('what the sky reported', () => {

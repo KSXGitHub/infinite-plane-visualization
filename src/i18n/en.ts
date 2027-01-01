@@ -21,7 +21,6 @@ export const EN: Say = {
     hide: 'Hide',
     crosshair: 'Crosshair',
     horizon: 'Horizon',
-    squareLooks: 'The painted square looks like',
     webglFailed:
       'This page needs WebGL2, and the browser did not provide it. In Firefox, check that hardware acceleration is on in Settings, then reload.',
     shaderRejected: reason => `The graphics driver rejected the shader: ${reason}`,
@@ -98,20 +97,6 @@ export const EN: Say = {
     gravity: 'g',
     lightYearShort: 'ly',
     underAngle: 'under 0.0001°',
-  },
-
-  shape: {
-    behind: 'Behind you',
-    partlyBehind: 'Partly behind you',
-    outOfView: 'Out of view',
-    speck: 'A speck, too small to tell',
-    line: 'A line',
-    square: 'A square',
-    rhombus: 'A rhombus',
-    rectangle: 'A rectangle',
-    parallelogram: 'A parallelogram',
-    trapezium: 'A trapezium',
-    lopsided: 'A lopsided four-sided shape, no sides parallel',
   },
 
   readout: {

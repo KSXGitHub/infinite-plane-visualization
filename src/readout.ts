@@ -1,6 +1,6 @@
 /**
  * The three sentences under the frame: what the crosshair points at, where
- * the horizon is, and what the painted square looks like.
+ * the horizon is.
  *
  * Every sentence is worked out from the state and the view alone and handed
  * back as text, so what the page claims can be checked without drawing it.
@@ -8,13 +8,13 @@
 
 import { EARTH_RADIUS, RADIANS } from './constants.ts'
 import type { NameKey, Say } from './i18n/say.ts'
-import type { Frame, Vec3 } from './math.ts'
+import type { Vec3 } from './math.ts'
 import type { View } from './camera.ts'
 import { L } from './camera.ts'
 import { project } from './projection.ts'
 import { pick } from './projection.ts'
 import type { Sandbox } from './state.ts'
-import { deg, dist, shape, sig, sup } from './words.ts'
+import { deg, dist, sig, sup } from './words.ts'
 import type { Aim } from './sky/bodies.ts'
 import type { Fixture } from './world.ts'
 
@@ -35,10 +35,6 @@ export interface Scene {
   readonly aim: Aim | null
   readonly items: readonly Item[]
   readonly fixtures: readonly Fixture[]
-  /** The painted square's corners on the frame, as the overlay drew them. */
-  readonly corners: readonly (Frame | null)[]
-  /** The pane's width in half-frames. */
-  readonly asp: number
   /** The pane's height in CSS pixels. */
   readonly height: number
 }
@@ -48,8 +44,6 @@ export interface Readout {
   readonly aimed: string
   /** Where the horizon is. */
   readonly horizon: string
-  /** What the painted square looks like. */
-  readonly square: string
 }
 
 /** The things the crosshair reports by name rather than by what is nearest. */
@@ -79,7 +73,7 @@ const hue = (say: Say, state: Sandbox, g: number, k: number): string | null => {
 }
 
 export const describe = (scene: Scene): Readout => {
-  const { say, state, view, items, fixtures, corners, asp, height } = scene
+  const { say, state, view, items, fixtures, height } = scene
   const ball = state.world === 1
   const k = pick(state, view, ball, fixtures)
   const par = state.b === 1
@@ -194,5 +188,5 @@ export const describe = (scene: Scene): Readout => {
           ? say.horizon.bothInPerspective(earth, say.horizon.plane(plane))
           : plane
 
-  return { aimed, horizon, square: shape(say, corners, asp, height) }
+  return { aimed, horizon }
 }

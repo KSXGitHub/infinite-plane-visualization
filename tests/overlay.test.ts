@@ -114,10 +114,10 @@ const label = (name: string, m: number, X = 100, Y = 50): Label => ({
 const CHROME: Chrome = { readHeight: 60, card: [0, 0, 0, 0] }
 
 /** Draw the overlay over a 1,400 by 875 canvas. */
-const draw = (state: Sandbox, chrome: Chrome = CHROME): { pen: Recorder; corners: ReturnType<typeof drawOverlay> } => {
+const draw = (state: Sandbox, chrome: Chrome = CHROME): { pen: Recorder } => {
   const pen = new Recorder()
-  const corners = drawOverlay(pen, EN, state, view(state), 1400, 875, 2, chrome)
-  return { pen, corners }
+  drawOverlay(pen, EN, state, view(state), 1400, 875, 2, chrome)
+  return { pen }
 }
 
 describe('tag', () => {
@@ -171,16 +171,6 @@ describe('drawOverlay', () => {
       .of('moveTo')
       .filter(([x, y]) => Math.abs(Number(x) - 700) < 13 && Math.abs(Number(y) - 437.5) < 13)
     strictEqual(middles.length, 4)
-  })
-
-  /** The square's own corners are handed back for the readout to describe. */
-  test('gives back the painted square corners', () => {
-    const { corners } = draw(sandbox({ b: 0, h: 1.7, yaw: 8, pitch: -6 }))
-    strictEqual(corners.length, 4)
-    ok(
-      corners.some(c => c !== null),
-      'no corner was projected',
-    )
   })
 
   /**
@@ -258,13 +248,6 @@ describe('drawOverlay', () => {
     const { pen } = draw(sandbox({ world: 0, eye: 0, sq: 0 }))
     strictEqual(pen.of('clip').length, 1)
     strictEqual(pen.of('fillRect').length, 0)
-  })
-
-  /** The corners come from the leftmost pane, which the readout describes. */
-  test('takes the corners from the leftmost pane', () => {
-    const both = draw(sandbox({ world: 2, b: 0, h: 1.7, yaw: 8, pitch: -6 })).corners
-    const plane = draw(sandbox({ world: 0, b: 0, h: 1.7, yaw: 8, pitch: -6 })).corners
-    strictEqual(JSON.stringify(both), JSON.stringify(plane))
   })
 })
 

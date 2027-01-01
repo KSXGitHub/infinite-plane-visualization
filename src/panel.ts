@@ -84,7 +84,6 @@ export interface Panel {
   readonly perf: HTMLElement
   readonly r1: HTMLElement
   readonly r2: HTMLElement
-  readonly r3: HTMLElement
   /** The overlay switches and the life and sky switches, by the field they set. */
   readonly checks: ReadonlyMap<FlagKey, HTMLInputElement>
 }
@@ -185,7 +184,6 @@ export const findPanel = (doc: Document): Panel => {
     perf: byId(doc, 'perf'),
     r1: byId(doc, 'r1'),
     r2: byId(doc, 'r2'),
-    r3: byId(doc, 'r3'),
     checks,
   }
 }

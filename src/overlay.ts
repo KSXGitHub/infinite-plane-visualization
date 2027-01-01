@@ -11,7 +11,6 @@ import { dist } from './words.ts'
 import type { View } from './camera.ts'
 import type { Say } from './i18n/say.ts'
 import { project } from './projection.ts'
-import type { Frame } from './math.ts'
 import type { Sandbox } from './state.ts'
 import { SQUARE_CORNERS } from './world.ts'
 import type { Label } from './sky/bodies.ts'
@@ -85,11 +84,10 @@ export const tag = (cx: Pen, s: string, x: number, y: number, align: 'left' | 'c
 }
 
 /**
- * Draw the overlay, and give back the painted square's corners.
+ * Draw the overlay.
  *
- * The corners come from the leftmost pane, which is the one the readout
- * describes. `W` and `H` are the canvas in CSS pixels and `dpr` how many
- * device pixels each of those is.
+ * `W` and `H` are the canvas in CSS pixels and `dpr` how many device pixels
+ * each of those is.
  */
 export const drawOverlay = (
   cx: Pen,
@@ -100,7 +98,7 @@ export const drawOverlay = (
   H: number,
   dpr: number,
   chrome: Chrome,
-): (Frame | null)[] => {
+): void => {
   cx.setTransform(dpr, 0, 0, dpr, 0, 0)
   cx.clearRect(0, 0, W, H)
   const panes: (readonly [x0: number, w: number, ball: number])[] =
@@ -110,7 +108,6 @@ export const drawOverlay = (
           [W / 2, W / 2, 1],
         ]
       : [[0, W, state.world]]
-  let corner: (Frame | null)[] | null = null
   const low = H - chrome.readHeight
   const cardR = chrome.card[0] + chrome.card[2]
   const cardB = chrome.card[1] + chrome.card[3]
@@ -139,8 +136,6 @@ export const drawOverlay = (
         }
       }
     }
-    const c = SQUARE_CORNERS.map(p => project(state, view, [p[0] - state.x, 0, p[1] - state.z], ball))
-    corner ||= c
     if (state.sq) {
       cx.lineWidth = 2.5
       cx.strokeStyle = '#2a1636'
@@ -198,7 +193,6 @@ export const drawOverlay = (
     cx.fillStyle = '#fff6f1'
     cx.fillRect(W / 2 - 1.5, 0, 3, low)
   }
-  return corner ?? []
 }
 
 /**

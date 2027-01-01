@@ -23,7 +23,6 @@ import { thingName } from './thing.ts'
 import { go, type Travel } from './tour.ts'
 import { count } from './words.ts'
 import { FIXTURES } from './world.ts'
-import type { Frame } from './math.ts'
 
 /** How long a frame may take before the drawing is made smaller, in ms. */
 const SLOW = 26
@@ -97,7 +96,6 @@ export class App {
   private fps = 0
   private quality = 1
   private frameNo = 0
-  private corners: readonly (Frame | null)[] = []
   /** Where the sandbox is kept between visits. */
   private readonly shelf: Shelf = shelf()
   /** When the sandbox was last stored, by the frame clock. */
@@ -324,7 +322,7 @@ export class App {
     }
     const card = box(panel.card)
     if (!same) {
-      this.corners = drawOverlay(this.cx, this.say, state, drawn.view, W, H2, dpr, {
+      drawOverlay(this.cx, this.say, state, drawn.view, W, H2, dpr, {
         readHeight: panel.read.offsetHeight,
         card,
       })
@@ -346,13 +344,10 @@ export class App {
       aim: drawn.aim,
       items,
       fixtures: FIXTURES,
-      corners: this.corners,
-      asp: (state.world === 2 ? W / 2 : W) / H2,
       height: H2,
     })
     panel.r1.textContent = words.aimed
     panel.r2.textContent = words.horizon
-    panel.r3.textContent = words.square
     this.refresh()
     panel.perf.textContent = this.say.panel.performance(
       `${drawn.width} × ${drawn.height}`,

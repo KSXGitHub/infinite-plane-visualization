@@ -23,7 +23,6 @@ export const VI: Say = {
     hide: 'Ẩn',
     crosshair: 'Tâm ngắm',
     horizon: 'Đường chân trời',
-    squareLooks: 'Hình vuông sơn trên mặt đất trông giống',
     webglFailed:
       'Trang này cần WebGL2 mà trình duyệt lại không cung cấp. Trong Firefox, hãy kiểm tra xem tăng tốc phần cứng đã bật trong phần Cài đặt chưa, rồi tải lại trang.',
     shaderRejected: reason => `Trình điều khiển đồ họa đã từ chối shader: ${reason}`,
@@ -101,20 +100,6 @@ export const VI: Say = {
     gravity: 'g',
     lightYearShort: 'ly',
     underAngle: 'dưới 0,0001°',
-  },
-
-  shape: {
-    behind: 'Ở phía sau bạn',
-    partlyBehind: 'Một phần ở phía sau bạn',
-    outOfView: 'Ngoài khung hình',
-    speck: 'Một chấm nhỏ, quá bé để nhận ra',
-    line: 'Một đường thẳng',
-    square: 'Một hình vuông',
-    rhombus: 'Một hình thoi',
-    rectangle: 'Một hình chữ nhật',
-    parallelogram: 'Một hình bình hành',
-    trapezium: 'Một hình thang',
-    lopsided: 'Một tứ giác lệch, không có cạnh nào song song',
   },
 
   readout: {

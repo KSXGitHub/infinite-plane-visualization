@@ -86,21 +86,6 @@ export interface Units {
   readonly underAngle: string
 }
 
-/** The shapes the painted square can be seen as. */
-export interface Shapes {
-  readonly behind: string
-  readonly partlyBehind: string
-  readonly outOfView: string
-  readonly speck: string
-  readonly line: string
-  readonly square: string
-  readonly rhombus: string
-  readonly rectangle: string
-  readonly parallelogram: string
-  readonly trapezium: string
-  readonly lopsided: string
-}
-
 /** What the crosshair reports, and where the horizon is. */
 export interface ReadoutWords {
   /** A thing and what is worth saying about it, as one sentence. */
@@ -215,7 +200,6 @@ export interface Ui {
   readonly hide: string
   readonly crosshair: string
   readonly horizon: string
-  readonly squareLooks: string
   readonly webglFailed: string
   /** What the page says where the driver refused one of the shaders. */
   readonly shaderRejected: (reason: string) => string
@@ -293,7 +277,6 @@ export interface Say {
   readonly tag: string
   readonly ui: Ui
   readonly unit: Units
-  readonly shape: Shapes
   readonly readout: ReadoutWords
   readonly horizon: HorizonWords
   readonly panel: PanelWords
