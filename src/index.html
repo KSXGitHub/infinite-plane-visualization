@@ -971,13 +971,7 @@
         stroke: var(--line);
         stroke-width: 1;
       }
-      .shaft {
-        stroke: var(--coral);
-        stroke-width: 2.2;
-      }
-      /* Fill is inherited, so each end takes its colour through its marker. */
-      .head,
-      .tail {
+      .arrow {
         fill: var(--coral);
       }
       /* A label rides the rim at the direction it names, so it is placed by
@@ -1336,46 +1330,8 @@
           <input id="wfrom" type="range" min="0" max="360" step="1" />
           <div class="compass" id="wfc">
             <svg viewBox="0 0 100 100" aria-hidden="true">
-              <defs>
-                <marker
-                  id="wfhead"
-                  class="head"
-                  viewBox="0 0 13 10"
-                  refX="13"
-                  refY="5"
-                  markerWidth="13"
-                  markerHeight="10"
-                  markerUnits="userSpaceOnUse"
-                  orient="auto"
-                >
-                  <path d="M0 0L13 5L0 10L4.2 5z" />
-                </marker>
-                <marker
-                  id="wftail"
-                  class="tail"
-                  viewBox="0 0 14 12"
-                  refX="0"
-                  refY="6"
-                  markerWidth="14"
-                  markerHeight="12"
-                  markerUnits="userSpaceOnUse"
-                  orient="auto"
-                >
-                  <path d="M14 6C9 6 5 4 0 0L7 0C10 2.6 11.5 5 14 6z" />
-                  <path d="M14 6C9 6 5 8 0 12L7 12C10 9.4 11.5 7 14 6z" />
-                </marker>
-              </defs>
               <circle class="rim" cx="50" cy="50" r="49" />
-              <line
-                class="shaft"
-                id="wfshaft"
-                x1="50"
-                y1="50"
-                x2="50"
-                y2="50"
-                marker-start="url(#wftail)"
-                marker-end="url(#wfhead)"
-              />
+              <path class="arrow" id="wfarrow" d="" />
             </svg>
             <button
               class="label"

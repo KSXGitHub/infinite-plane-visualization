@@ -1,7 +1,7 @@
 import { ok, strictEqual } from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import { CARDINALS } from '../src/compass.ts'
-import { arrowOf, draggedTo, grabbed, labelAt } from '../src/windcompass.ts'
+import { type Arrow, arrowOf, arrowOutline, draggedTo, grabbed, labelAt } from '../src/windcompass.ts'
 
 /** The compass these tests place pieces on, whose middle is at 100, 100. */
 const SIZE = 200
@@ -61,6 +61,69 @@ describe('arrowOf', () => {
       const { root, point } = arrowOf(SIZE, windFrom, 31)
       ok(Math.abs(root[0] + point[0] - 200) < CLOSE, `the ends are not opposite across at ${windFrom}`)
       ok(Math.abs(root[1] + point[1] - 200) < CLOSE, `the ends are not opposite down at ${windFrom}`)
+    }
+  })
+})
+
+/** How far a corner of the arrow sits from the line the arrow runs along. */
+const offsetOf = (arrow: Arrow, corner: readonly [number, number]): number => {
+  const across = arrow.point[0] - arrow.root[0]
+  const down = arrow.point[1] - arrow.root[1]
+  return Math.abs((corner[0] - arrow.root[0]) * down - (corner[1] - arrow.root[1]) * across) / Math.hypot(across, down)
+}
+
+/** How far along the arrow a corner of it sits, as a fraction of its length. */
+const alongOf = (arrow: Arrow, corner: readonly [number, number]): number => {
+  const across = arrow.point[0] - arrow.root[0]
+  const down = arrow.point[1] - arrow.root[1]
+  return ((corner[0] - arrow.root[0]) * across + (corner[1] - arrow.root[1]) * down) / (across * across + down * down)
+}
+
+describe('arrowOutline', () => {
+  test("starts at the arrow's point", () => {
+    const arrow = arrowOf(SIZE, 241, 17)
+    const [tip] = arrowOutline(arrow)
+    ok(tip, 'the outline has no corners')
+    ok(Math.hypot(tip[0] - arrow.point[0], tip[1] - arrow.point[1]) < CLOSE, `the outline starts at ${tip.join(', ')}`)
+  })
+
+  /**
+   * An arrow is not a shape with two like ends: the end that flies is a point
+   * and the end that trails is the widest of it. So the fletching's corners,
+   * which stand furthest out from the line the arrow runs along, sit back at
+   * the root rather than forward at the point.
+   */
+  test('spreads its widest corners at the root, not at the point', () => {
+    const arrow = arrowOf(SIZE, 241, 17)
+    const corners = arrowOutline(arrow)
+    const widest = [...corners].sort((a, b) => offsetOf(arrow, b) - offsetOf(arrow, a)).slice(0, 2)
+    for (const corner of widest) {
+      ok(alongOf(arrow, corner) < 0.5, `a widest corner sits ${alongOf(arrow, corner)} along the arrow`)
+    }
+  })
+
+  test('keeps every corner between the root and the point', () => {
+    const arrow = arrowOf(SIZE, 241, 17)
+    for (const corner of arrowOutline(arrow)) {
+      const along = alongOf(arrow, corner)
+      ok(along >= -CLOSE && along <= 1 + CLOSE, `a corner sits ${along} along the arrow`)
+    }
+  })
+
+  /**
+   * A wind from the east at a heading of north lies straight across the
+   * compass, so the two sides of the arrow are a reflection in the line down
+   * the middle of it, and a corner on one side has its match on the other.
+   */
+  test('draws both sides of the arrow alike', () => {
+    const corners = arrowOutline(arrowOf(SIZE, 90, 0))
+    for (const corner of corners) {
+      ok(
+        corners.some(
+          other => Math.abs(other[0] - corner[0]) < CLOSE && Math.abs(other[1] - (SIZE - corner[1])) < CLOSE,
+        ),
+        `the corner at ${corner.join(', ')} has no match across the arrow`,
+      )
     }
   })
 })

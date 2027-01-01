@@ -334,7 +334,7 @@ export const findPanel = (doc: Document): Panel => {
       range: inputById(doc, 'wfrom'),
       compass: byId(doc, 'wfc'),
       labels: new Map(CARDINALS.map(which => [which, buttonById(doc, WIND_LABELS[which])])),
-      shaft: shapeById(doc, 'wfshaft'),
+      arrow: shapeById(doc, 'wfarrow'),
     },
     grid: byId(doc, 'grid'),
     gridInk: inputById(doc, 'gink'),

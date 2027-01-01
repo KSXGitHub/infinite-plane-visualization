@@ -550,7 +550,7 @@ describe('reading the markup', () => {
    * viewer presses it.
    */
   test('says which element is missing', () => {
-    for (const id of ['fov', 'wfshaft']) {
+    for (const id of ['fov', 'wfarrow']) {
       const page = openPage()
       page.doc.getElementById(id)?.remove()
       throws(() => findPanel(page.doc), new RegExp(`no element with the id ${id}`))
@@ -748,29 +748,19 @@ describe('the language menu', () => {
 })
 
 describe("the wind's compass", () => {
-  /** The arrow runs away from the source, so a wind from the west points east. */
+  /**
+   * The arrow runs away from the source, so a wind from the west points east.
+   * The outline starts at the arrow's own point, which is what the first
+   * corner of the path the page draws is.
+   */
   test('draws the arrow from where the wind comes from', () => {
     const { panel, settle, page } = bound({ windFrom: 270, yaw: 0 })
     settle()
-    const { shaft } = panel.windCompass
-    ok(Number(shaft.getAttribute('x1')) < BOX / 2, `the root sits at ${shaft.getAttribute('x1')}`)
-    ok(Number(shaft.getAttribute('x2')) > BOX / 2, `the point sits at ${shaft.getAttribute('x2')}`)
-    page.close()
-  })
-
-  /**
-   * An arrow drawn head for tail still reads as an arrow, and reads as a wind
-   * blowing back the way it came. Where the two ends of the shaft sit is
-   * right either way, so the head is held to the end the wind blows towards
-   * and the fletching to the end it comes from.
-   */
-  test("carries the head at the arrow's point and the fletching at its root", () => {
-    const { panel, page } = bound()
-    const { shaft } = panel.windCompass
-    strictEqual(shaft.getAttribute('marker-end'), 'url(#wfhead)', 'the shaft carries no head at its point')
-    strictEqual(shaft.getAttribute('marker-start'), 'url(#wftail)', 'the shaft carries no fletching at its root')
-    ok(page.doc.getElementById('wfhead'), 'the page holds no head for the shaft to carry')
-    ok(page.doc.getElementById('wftail'), 'the page holds no fletching for the shaft to carry')
+    const drawn = panel.windCompass.arrow.getAttribute('d') ?? ''
+    const tip = /^M(?<x>[\d.]+) (?<y>[\d.]+)L/.exec(drawn)?.groups
+    ok(tip, `the page drew ${drawn}`)
+    ok(Number(tip['x']) > BOX / 2, `the arrow points at ${tip['x']}`)
+    ok(Math.abs(Number(tip['y']) - BOX / 2) < 0.01, `the arrow points at ${tip['y']} down`)
     page.close()
   })
 

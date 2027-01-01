@@ -68,6 +68,70 @@ export const arrowOf = (size: number, windFrom: number, yaw: number): Arrow => {
   }
 }
 
+/**
+ * The arrow's shape, each measured as a fraction of its own length.
+ *
+ * The shaft meets the head at the notch between its barbs rather than running
+ * on to the point, which is left to the head alone: a shaft that reached the
+ * point would be wider than the head is there, and would end the arrow in a
+ * flat edge rather than in a point.
+ *
+ * The fletching is cut the same way round: it spreads from the shaft to the
+ * two corners at the root, and the nock is a notch cut forward between them.
+ */
+/** How much of the arrow's length the head takes. */
+const HEAD = 0.22
+
+/** How far the head's barbs stand out from the line the arrow runs along. */
+const HEAD_HALF = 0.086
+
+/** How far forward of the barbs the notch between them cuts. */
+const BARB = 0.072
+
+/** Half the width of the shaft. */
+const SHAFT_HALF = 0.021
+
+/** How far forward of the root the fletching leaves the shaft. */
+const VANE = 0.32
+
+/** How far the fletching's corners stand out from the line the arrow runs along. */
+const VANE_HALF = 0.1
+
+/** How far forward of the root the nock is cut between the fletching's corners. */
+const NOCK = 0.17
+
+/**
+ * The corners of the arrow's outline, starting at its point.
+ *
+ * It is one outline rather than a shaft with a head and a tail hung off its
+ * ends, so nothing can overshoot the point, nothing can leave a seam where
+ * two pieces meet, and what is drawn at any bearing is what is worked out
+ * here.
+ */
+export const arrowOutline = (arrow: Arrow): readonly (readonly [number, number])[] => {
+  const across = arrow.point[0] - arrow.root[0]
+  const down = arrow.point[1] - arrow.root[1]
+  // Where a point that far along the arrow and that far out to its side falls.
+  const at = (along: number, side: number): readonly [number, number] => [
+    arrow.root[0] + across * along - down * side,
+    arrow.root[1] + down * along + across * side,
+  ]
+  // The walk runs from the point down one side to the nock and back up the
+  // other, so the two sides are a mirror of each other in what is written.
+  return [
+    at(1, 0),
+    at(1 - HEAD, -HEAD_HALF),
+    at(1 - HEAD + BARB, -SHAFT_HALF),
+    at(VANE, -SHAFT_HALF),
+    at(0, -VANE_HALF),
+    at(NOCK, 0),
+    at(0, VANE_HALF),
+    at(VANE, SHAFT_HALF),
+    at(1 - HEAD + BARB, SHAFT_HALF),
+    at(1 - HEAD, HEAD_HALF),
+  ]
+}
+
 /** Which end of the arrow a drag has hold of. */
 export type End = 'root' | 'point'
 
@@ -106,12 +170,16 @@ export interface WindCompassPieces {
   readonly compass: HTMLElement
   /** The label for each direction, which sets the wind to blow from it. */
   readonly labels: ReadonlyMap<Cardinal, HTMLButtonElement>
-  /** The arrow's shaft, which carries the head at its point and the fletching at its root. */
-  readonly shaft: Element
+  /** The arrow itself, drawn as one outline. */
+  readonly arrow: Element
 }
 
 /** A position in the compass's box, as the markup writes one. */
 const units = (n: number): string => n.toFixed(2)
+
+/** An outline as the path that draws it, closed so that it can be filled. */
+const pathOf = (corners: readonly (readonly [number, number])[]): string =>
+  corners.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${units(x)} ${units(y)}`).join('') + 'z'
 
 /**
  * Put the bearing into the compass: where each label rides, and where the
@@ -126,11 +194,8 @@ export const showWindCompass = (pieces: WindCompassPieces, state: WindState, val
     label.style.left = `${units(x)}%`
     label.style.top = `${units(y)}%`
   }
-  const arrow = arrowOf(BOX, state.windFrom, state.yaw)
-  pieces.shaft.setAttribute('x1', units(arrow.root[0]))
-  pieces.shaft.setAttribute('y1', units(arrow.root[1]))
-  pieces.shaft.setAttribute('x2', units(arrow.point[0]))
-  pieces.shaft.setAttribute('y2', units(arrow.point[1]))
+  const corners = arrowOutline(arrowOf(BOX, state.windFrom, state.yaw))
+  pieces.arrow.setAttribute('d', pathOf(corners))
   pieces.range.setAttribute('aria-valuetext', valueText)
 }
 
