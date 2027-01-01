@@ -42,12 +42,21 @@ float green(vec2 ground) {
     * smoothstep(3000.0, 2300.0, abs(ground.y));
 }
 
+// How far into the open grassland that runs up to the tree line a point is.
+// It rises away from the wood and falls to nothing inside it, so the grass is
+// thickest on the open ground beside the trees rather than under them.
+// `src/terrain.ts` carries the same one for the CPU.
+float besideTheWood(float intoTheWood) {
+  return smoothstep(-320.0, -80.0, intoTheWood) * smoothstep(60.0, -20.0, intoTheWood);
+}
+
 // Grassland in patches, kept off the track, the road, the dock and the painted square.
 // `src/terrain.ts` carries the same one for the CPU.
 float meadow(vec2 ground) {
   float patchiness = valueNoise(ground * 0.017 + 7.0) * 0.64 + valueNoise(ground * 0.063) * 0.26
     + valueNoise(ground * 0.21) * 0.10
-    + 0.16 * smoothstep(-130.0, 0.0, forest(ground));
+    + 0.16 * smoothstep(-130.0, 0.0, forest(ground))
+    + 0.12 * besideTheWood(forest(ground));
   vec2 offSquare = abs(ground - vec2(4.0, 18.0)) - 5.0;
   vec2 offDock = abs(ground - vec2(60.0, 142.0)) - vec2(14.0, 32.0);
   return smoothstep(0.49, 0.57, patchiness) * green(ground)

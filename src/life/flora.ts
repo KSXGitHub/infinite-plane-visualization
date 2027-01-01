@@ -169,6 +169,33 @@ const KINDS: readonly Kind[] = [
   },
 ]
 
+/**
+ * Where the plant of one cell of one kind stands, and how large it is, or
+ * nothing where that cell holds none.
+ *
+ * `chunk` works the same thing out for a whole chunk at once and packs it for
+ * the GPU. This answers for one cell, so that something which has to stand on
+ * a particular plant, such as a bird in a tree, reads the plant that is drawn
+ * rather than a second copy of these formulas.
+ */
+export const plantAt = (p: Prepared, i: number, j: number): Plant | null => {
+  const s = p.seed
+  const a = hash2(i + 5003, j + s * 71)
+  const b = hash2(j + s * 53, i + 7001)
+  const x = (i + 0.08 + 0.84 * hash2(i + s * 131, j + s * 17)) * p.cell
+  const z = (j + 0.08 + 0.84 * hash2(j + s * 37, i + s * 911)) * p.cell
+  const size = p.f(x, z, a, b)
+  return size > 0 ? { x, z, size, yaw: b * 6.283 } : null
+}
+
+/** Where one plant stands, how large it is drawn, and which way it is turned. */
+export interface Plant {
+  readonly x: number
+  readonly z: number
+  readonly size: number
+  readonly yaw: number
+}
+
 const prepare = (p: Kind, i: number): Prepared =>
   Object.assign({}, p, {
     seed: i + 1,
@@ -178,6 +205,21 @@ const prepare = (p: Kind, i: number): Prepared =>
   })
 
 const PLANTS: readonly Prepared[] = KINDS.map(prepare)
+
+/**
+ * The broadleaves of the wood, which are the trees a bird perches in.
+ *
+ * It is found by the cell size and the box it grows in rather than by its
+ * place in the list, so that adding a kind above it does not silently hand
+ * the birds a different plant.
+ */
+export const WOOD_TREES: Prepared = (() => {
+  const found = PLANTS.filter(p => p.cell === 9.5 && p.box !== undefined)
+  if (found.length !== 1) {
+    throw new Error(`the wood's broadleaves are not one kind but ${found.length}`)
+  }
+  return found[0]
+})()
 
 /**
  * The plants of one chunk: the position, size, heading and colour number of

@@ -30,6 +30,16 @@ export const green = (x: number, z: number): number =>
   smoothStep(73, 64, x) * smoothStep(-1700, -1200, x) * smoothStep(3000, 2300, Math.abs(z))
 
 /**
+ * How far into the open grassland that runs up to the tree line a point is.
+ *
+ * It rises away from the wood and falls to nothing inside it, so the grass is
+ * thickest on the open ground beside the trees rather than under them.
+ * `src/shaders/common.glsl` carries the same one for the GPU.
+ */
+export const besideTheWood = (intoTheWood: number): number =>
+  smoothStep(-320, -80, intoTheWood) * smoothStep(60, -20, intoTheWood)
+
+/**
  * How much meadow covers a point, kept off the track, the road, the dock and
  * the painted square.
  */
@@ -42,7 +52,8 @@ export const meadow = (x: number, z: number): number => {
     valueNoise(x * 0.017 + 7, z * 0.017 + 7) * 0.64 +
     valueNoise(x * 0.063, z * 0.063) * 0.26 +
     valueNoise(x * 0.21, z * 0.21) * 0.1 +
-    0.16 * smoothStep(-130, 0, forest(x, z))
+    0.16 * smoothStep(-130, 0, forest(x, z)) +
+    0.12 * besideTheWood(forest(x, z))
   return (
     smoothStep(0.49, 0.57, n) *
     g *

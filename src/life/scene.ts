@@ -18,6 +18,7 @@ import type { Sandbox } from '../state.ts'
 import type { Fixture } from '../world.ts'
 import { C } from './mesh.ts'
 import { AIR, along, auto, CELL, type Diver, diver, FLIGHTS, LANES, LINES, SCHOOL, TRAIN } from './motion.ts'
+import { coconutCrabs, foragers, herd, PALM_STRAND, perchers, type Placed, shoreCrabs, WET_SAND } from './creatures.ts'
 
 /** How many floats one instance takes. */
 export const INSTANCE = 16
@@ -215,6 +216,11 @@ export class Scene {
       this.soaring(T)
       this.gulls(T)
       this.hunters(T)
+      this.inTheTrees(T)
+    }
+    if (show.plants) {
+      this.onTheSand(T)
+      this.grazing(T)
     }
     if (show.sea) {
       this.school(T)
@@ -440,6 +446,54 @@ export class Scene {
       )
       this.name(doing('eagle', 'soaring'), px, y, pz, 1.4)
     })
+  }
+
+  /**
+   * Put one creature the placement worked out into the scene.
+   *
+   * Everything the placement answers with is turned the same way, so the one
+   * thing each kind has to say for itself is what it is called.
+   */
+  private creature(placed: Placed, name: NameKey, reach: number, animate = 0): void {
+    this.put(placed.mesh, placed.x, placed.y, placed.z, placed.size, placed.yaw, 0, 0, animate)
+    this.name(placed.doing === null ? named(name) : doing(name, placed.doing), placed.x, placed.y, placed.z, reach)
+  }
+
+  /**
+   * The crabs on the wet sand, the hermit crabs above them and the coconut
+   * crabs among the palms.
+   *
+   * They are small enough that they are only placed where the viewer is near
+   * the shore at all, which is what keeps a walk across the plain from asking
+   * for crabs nobody could see.
+   */
+  private onTheSand(T: number): void {
+    if (this.X < PALM_STRAND[0] - 120 || this.X > WET_SAND[1] + 90) {
+      return
+    }
+    for (const placed of shoreCrabs(T, this.Z, 140)) {
+      this.creature(placed, placed.mesh === 'crab' ? 'crab' : 'hermitCrab', 0.2)
+    }
+    for (const placed of coconutCrabs(T, this.Z, 260)) {
+      this.creature(placed, 'coconutCrab', 0.5)
+    }
+  }
+
+  /** The deer on the open grass beside the wood. */
+  private grazing(T: number): void {
+    for (const placed of herd(T, this.X, this.Z, 900)) {
+      this.creature(placed, placed.mesh === 'stag' ? 'stag' : 'deer', 1.1)
+    }
+  }
+
+  /** The birds in the trees, and the ones that fly out of the wood and back. */
+  private inTheTrees(T: number): void {
+    for (const placed of perchers(T, this.X, this.Z, 180)) {
+      this.creature(placed, placed.mesh === 'sparrow' ? 'sparrow' : 'starling', 0.3, T * 14)
+    }
+    for (const placed of foragers(T, this.X, this.Z, 700)) {
+      this.creature(placed, placed.mesh === 'sparrow' ? 'sparrow' : 'starling', 0.3, T * 19)
+    }
   }
 
   private gulls(T: number): void {
