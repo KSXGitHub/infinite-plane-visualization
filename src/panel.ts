@@ -15,11 +15,13 @@ import {
   frame,
   frameAt,
   fovAt,
+  fovTo,
   gravityAt,
   HEAVY_MIST,
   heightAt,
   LIGHT_MIST,
   MIST,
+  naturalFov,
   offGround,
   ON_GROUND,
   ONE_G,
@@ -78,6 +80,9 @@ export interface Panel {
   readonly read: HTMLElement
   readonly card: HTMLElement
   readonly minimise: HTMLButtonElement
+  /** The frame the plane is drawn in, whose shape sets the natural field of view. */
+  readonly frame: HTMLCanvasElement
+  readonly naturalMark: HTMLButtonElement
   /** The map in the corner, its fold button, and the box holding both. */
   readonly mapBox: HTMLElement
   readonly mapFold: HTMLButtonElement
@@ -148,6 +153,9 @@ const buttonById = (doc: Document, id: string): HTMLButtonElement => {
  */
 const markAt = (at: number): string => `calc(11px + (100% - 22px)*${at})`
 
+/** How wide the frame is drawn, as a multiple of its height. */
+const frameAspect = (panel: Panel): number => panel.frame.clientWidth / Math.max(1, panel.frame.clientHeight)
+
 const canvasById = (doc: Document, id: string): HTMLCanvasElement => {
   const found = byId(doc, id)
   if (!(found instanceof HTMLCanvasElement)) {
@@ -209,6 +217,8 @@ export const findPanel = (doc: Document): Panel => {
     read: byId(doc, 'read'),
     card: byId(doc, 'card'),
     minimise: buttonById(doc, 'tmin'),
+    frame: canvasById(doc, 'gl'),
+    naturalMark: buttonById(doc, 'fvn'),
     mapBox: byId(doc, 'minibox'),
     mapFold: buttonById(doc, 'mmin'),
     mapIn: buttonById(doc, 'mzin'),
@@ -262,6 +272,7 @@ export const refresh = (panel: Panel, words: Say, state: Sandbox, status: Status
   panel.sizeOut.value = say.sizeOut
   set(panel.size, say.size)
   panel.heightMarks.style.visibility = say.marksHidden ? 'hidden' : ''
+  panel.naturalMark.style.left = markAt(fovTo(naturalFov(frameAspect(panel))))
 
   panel.fovOut.value = say.fovOut
   panel.fov.disabled = say.fovDisabled
@@ -401,6 +412,7 @@ export const bindPanel = (panel: Panel, state: Sandbox, on: Handlers): void => {
   for (const [mark, set] of [
     [panel.groundMark, (): void => void (state.h = 0)],
     [panel.standingMark, (): void => void (state.h = STANDING_HEIGHT)],
+    [panel.naturalMark, (): void => void (state.fov = naturalFov(frameAspect(panel)))],
     [panel.clearMark, (): void => void (state.air = CLEAR)],
     [panel.lightMistMark, (): void => void (state.air = LIGHT_MIST)],
     [panel.mistMark, (): void => void (state.air = MIST)],

@@ -11,6 +11,7 @@ import {
   gravityTo,
   heightAt,
   heightTo,
+  naturalFov,
   offGround,
   ONE_G,
   setFrame,
@@ -119,6 +120,36 @@ describe('fovAt and fovTo', () => {
   test('is its own inverse', () => {
     for (const v of [0, 0.33, 0.66, 1]) {
       ok(Math.abs(roundTrip(fovAt, fovTo, v) - v) < 1e-12, `at ${v}`)
+    }
+  })
+})
+
+describe('naturalFov', () => {
+  /**
+   * A 3:2 frame is the one photography's normal lens was named for, where a
+   * focal length of the frame's diagonal, 43.3 mm over 36 by 24, leaves
+   * 2*atan(12/43.267) = 31.00 degrees up the frame.
+   */
+  test('gives the normal lens angle on the frame it was named for', () => {
+    ok(Math.abs(naturalFov(3 / 2) - 31.0) < 0.01)
+  })
+
+  test('narrows as the frame widens', () => {
+    ok(naturalFov(16 / 9) < naturalFov(4 / 3))
+    ok(naturalFov(4 / 3) < naturalFov(1))
+  })
+
+  /** A frame of every shape covers less than a right angle. */
+  test('stays under 90 degrees', () => {
+    for (const aspect of [0.25, 1, 1.78, 4, 12]) {
+      ok(naturalFov(aspect) > 0 && naturalFov(aspect) < 90)
+    }
+  })
+
+  test('sits where the slider can reach it', () => {
+    for (const aspect of [0.5, 1, 1.78, 3]) {
+      const at = fovTo(naturalFov(aspect))
+      ok(at > 0 && at < 1)
     }
   })
 })

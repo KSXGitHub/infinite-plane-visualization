@@ -60,6 +60,17 @@ export const fovAt = (v: number): number => Math.exp(FOV_LOW + (FOV_HIGH - FOV_L
 
 export const fovTo = (fov: number): number => (Math.log(fov) - FOV_LOW) / (FOV_HIGH - FOV_LOW)
 
+/**
+ * The field of view up a frame of this shape that shows what an eye would
+ * see through it, in degrees.
+ *
+ * A frame covers the angle an eye sees of it, and an eye judges a picture's
+ * perspective as natural from about one diagonal away, which is the focal
+ * length photography has called normal since the 35 mm frame. So the angle
+ * follows the frame's shape, and a wider window earns a narrower one.
+ */
+export const naturalFov = (aspect: number): number => (2 * Math.atan(1 / (2 * Math.hypot(aspect, 1)))) / RADIANS
+
 /** How tall the frame is at the focus point, in metres. */
 export const frame = (state: Sandbox): number => 2 * state.D * Math.tan((state.fov * RADIANS) / 2)
 

@@ -264,7 +264,10 @@ export interface Ui {
   /** What the link to the repository is called, for a reader who cannot see it. */
   /** What the map in the corner is called, for a reader who cannot see it. */
   readonly minimap: string
+  /** The field of view that shows what an eye would see through the frame. */
+  readonly naturalMark: string
   /** What each slider mark sets when it is pressed. */
+  readonly setNatural: string
   readonly setGround: string
   readonly setStanding: string
   readonly setClear: string
