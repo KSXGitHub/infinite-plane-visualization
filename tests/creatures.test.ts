@@ -229,18 +229,24 @@ const aFamily = (list: readonly Placed[]): readonly Placed[] => {
 }
 
 describe('atTheTreeLine', () => {
-  /** Under the canopy is where the wood is, not where the grass it runs up to is. */
+  /**
+   * Under the canopy is where the wood is, not where the grass that runs up
+   * to it is. The points tried are the ones just inside the tree line, which
+   * hold grass and are near enough to the trees, so that the canopy is the
+   * one thing left to refuse them.
+   */
   test('refuses a point inside the wood', () => {
     let refused = 0
-    for (let x = -800; x < -300; x += 7) {
-      for (let z = 300; z < 800; z += 7) {
-        if (forest(x, z) > 0) {
+    for (let x = -1000; x < -300; x += 3) {
+      for (let z = 300; z < 900; z += 3) {
+        const intoTheWood = forest(x, z)
+        if (intoTheWood > 0 && besideTheWood(intoTheWood) >= 0.6 && meadow(x, z) >= 0.3) {
           ok(!atTheTreeLine(x, z), `the wood at ${x},${z} was taken for the grass beside it`)
           refused++
         }
       }
     }
-    ok(refused > 100, `only ${refused} points of wood were tried`)
+    ok(refused > 100, `only ${refused} points just inside the tree line were tried`)
   })
 
   /** The far plain is grass, but it is not the grass that runs up to the trees. */
@@ -249,11 +255,9 @@ describe('atTheTreeLine', () => {
     ok(!atTheTreeLine(-1350, -1100))
   })
 
-  test('takes the open grass at the tree line', () => {
-    ok(atTheWood().length > 0)
-    for (const placed of atTheWood()) {
-      ok(atTheTreeLine(placed.x, placed.z))
-    }
+  /** Grass 72 m out from the tree line is the grass an elephant feeds on. */
+  test('takes the open grass beside the trees', () => {
+    ok(atTheTreeLine(-1000, 100))
   })
 })
 
@@ -262,15 +266,21 @@ describe('elephants', () => {
    * An elephant stands on grass, out from under the canopy and near enough to
    * it to be on the grass that runs up to the trees. The three are read apart
    * from the one predicate the placement uses, so that moving any of its
-   * thresholds shows up here.
+   * thresholds shows up here, and over a run of moments, since a family that
+   * has walked must still be standing where it may.
    */
   test('stands every elephant on the open grass at the tree line', () => {
-    for (const placed of atTheWood()) {
-      const intoTheWood = forest(placed.x, placed.z)
-      ok(intoTheWood < 0, `a ${placed.mesh} stood ${intoTheWood} m inside the wood`)
-      ok(besideTheWood(intoTheWood) > 0.4, `a ${placed.mesh} stood ${intoTheWood} m from the tree line`)
-      ok(meadow(placed.x, placed.z) > 0.2, `a ${placed.mesh} stood where the grass was ${meadow(placed.x, placed.z)}`)
+    let stood = 0
+    for (let at = 0; at < 600; at += 11) {
+      for (const placed of atTheWood(at)) {
+        const intoTheWood = forest(placed.x, placed.z)
+        ok(intoTheWood < 0, `a ${placed.mesh} stood ${intoTheWood} m inside the wood`)
+        ok(besideTheWood(intoTheWood) > 0.4, `a ${placed.mesh} stood ${intoTheWood} m from the tree line`)
+        ok(meadow(placed.x, placed.z) > 0.2, `a ${placed.mesh} stood where the grass was ${meadow(placed.x, placed.z)}`)
+        stood++
+      }
     }
+    ok(stood > 500, `only ${stood} elephants were checked`)
   })
 
   /**
