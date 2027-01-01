@@ -5,25 +5,25 @@ import { decode, encode, SHARE_GROUPS, SHARED_BY_DEFAULT, type ShareGroup } from
 import { SECTIONS } from '../src/sections.ts'
 import { initial, type Sandbox } from '../src/state.ts'
 import { go, STOPS } from '../src/tour.ts'
-import type { Saved } from '../src/store.ts'
+import type { Shareable } from '../src/store.ts'
 
 const ALL: ReadonlySet<ShareGroup> = new Set(SHARE_GROUPS)
 
 /** A setup with the given fields changed, so a test can state only what it needs. */
-const saved = (fields: Partial<Sandbox> = {}, lang: Saved['lang'] = 'en'): Saved => ({
+const saved = (fields: Partial<Sandbox> = {}, lang: Shareable['lang'] = 'en'): Shareable => ({
   state: Object.assign(initial(), fields),
   lang,
 })
 
 /** The code for a setup, which every test here expects to exist. */
-const coded = (from: Saved, groups: ReadonlySet<ShareGroup> = ALL): string => {
+const coded = (from: Shareable, groups: ReadonlySet<ShareGroup> = ALL): string => {
   const code = encode(from, groups)
   ok(code !== null, 'that setup has no code')
   return code
 }
 
 /** The setup a code describes, which every test here expects to read back. */
-const back = (code: string): Saved => {
+const back = (code: string): Shareable => {
   const read = decode(code)
   ok(read.ok, `that code did not read back: ${read.ok ? '' : read.why}`)
   return read.saved

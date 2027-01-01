@@ -123,6 +123,10 @@ export const boot = (doc: Document): void => {
           }
         }
       : null,
+    // The boxes open on the reader's own remembered choice, whether or not
+    // this visit arrived on a link, in the way the language does. A link
+    // carries no such choice, and a visit from one writes nothing back.
+    mine?.share ?? null,
   ).start()
 }
 

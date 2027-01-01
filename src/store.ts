@@ -14,6 +14,7 @@ import { ZOOM_IN, ZOOM_OUT } from './minimap.ts'
 import { GRID_INK } from './scales.ts'
 import { WIND_TOP } from './wind.ts'
 import { readFolded } from './sections.ts'
+import { isShareGroup, SHARE_GROUPS, SHARED_BY_DEFAULT, type ShareGroup } from './share.ts'
 
 import { type Flag, initial, isGrid, type Sandbox, type World } from './state.ts'
 import { isLang, type Lang } from './i18n/index.ts'
@@ -47,11 +48,30 @@ const NOTHING: Shelf = {
   setItem: () => {},
 }
 
-/** The sandbox as it is stored, and the language it was read in. */
+/** The sandbox as it is stored, the language it was read in, and what a link would carry. */
 export interface Saved {
   readonly state: Sandbox
   readonly lang: Lang
+  /**
+   * Which groups the share panel's boxes have checked.
+   *
+   * It is kept for convenience, so that somebody who shares a link the same
+   * way every time does not tick the same boxes again. It is not part of the
+   * sandbox: a link never carries it, and a visit that arrives on one takes
+   * the boxes as they start rather than from the link.
+   */
+  readonly share: readonly ShareGroup[]
 }
+
+/**
+ * The part of a stored record a link can carry.
+ *
+ * A share code holds the sandbox and the language and nothing else, so this is
+ * what the encoder is given and what the decoder hands back. Naming it here is
+ * what keeps a field that must not travel from travelling: a field added to
+ * `Saved` alone cannot reach a link, because the encoder is never offered it.
+ */
+export type Shareable = Pick<Saved, 'state' | 'lang'>
 
 const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
 
@@ -144,6 +164,20 @@ export const takeSandbox = (from: Record<string, unknown>): Sandbox | null => {
   return state
 }
 
+/**
+ * Which groups a stored share choice names, or the groups a first visit starts
+ * with where it names none.
+ *
+ * A sandbox is rejected whole where any field of it fails, because half a
+ * setup is a sandbox nobody chose. This one falls back on its own instead: the
+ * groups a first visit starts with are a choice somebody could have made, and
+ * a share panel is no reason to throw a stored sandbox away.
+ */
+const takeShare = (value: unknown): readonly ShareGroup[] =>
+  Array.isArray(value) && value.every(isShareGroup)
+    ? [...new Set<ShareGroup>(value)]
+    : SHARE_GROUPS.filter(group => SHARED_BY_DEFAULT.has(group))
+
 /** What a stored string describes, or nothing where it describes no sandbox. */
 export const parse = (text: string | null): Saved | null => {
   if (text === null) {
@@ -168,7 +202,7 @@ export const parse = (text: string | null): Saved | null => {
     return null
   }
   const state = takeSandbox({ ...nested })
-  return state === null ? null : { state, lang }
+  return state === null ? null : { state, lang, share: takeShare(from.share) }
 }
 
 /** What a sandbox is stored as. */

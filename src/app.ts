@@ -17,6 +17,7 @@ import { drawMinimap } from './minimap.ts'
 import { drawNames, drawOverlay } from './overlay.ts'
 import { bindPanel, type Panel, refresh, speak } from './panel.ts'
 import { bindShare, openShare } from './sharing.ts'
+import { SHARED_BY_DEFAULT, type ShareGroup } from './share.ts'
 import { askedFor, bindViewing, browserViewing, forThePage, showViewing } from './viewing.ts'
 import { describe, type Item } from './readout.ts'
 import { Renderer } from './renderer.ts'
@@ -80,6 +81,13 @@ export class App {
   private readonly alsoKeep: ((saved: Saved) => void) | null
   /** Put both viewing modes back into their buttons, once they are wired. */
   private showViewing: (() => void) | null = null
+  /**
+   * Which groups the share panel's boxes have checked.
+   *
+   * It is stored with the sandbox for convenience, and it never travels: a
+   * link is made from the sandbox and the language alone.
+   */
+  private share: readonly ShareGroup[]
   /** When the sandbox was last stored, by the frame clock. */
   private keptAt = 0
   /** The sandbox as it was last stored, so one that has not changed is not written again. */
@@ -92,6 +100,7 @@ export class App {
     lang: Lang = 'auto',
     keeping: Shelf = shelf(),
     alsoKeep: ((saved: Saved) => void) | null = null,
+    share: readonly ShareGroup[] | null = null,
   ) {
     this.shelf = keeping
     this.alsoKeep = alsoKeep
@@ -99,6 +108,7 @@ export class App {
     this.clock = clock
     this.pieces = pieces
     this.lang = lang
+    this.share = share ?? [...SHARED_BY_DEFAULT]
     this.say = resolve(lang, navigator.languages)
     const cx = pieces.overlay.getContext('2d')
     if (!cx) {
@@ -197,12 +207,16 @@ export class App {
       speak: this.speak,
     })
     this.bindViewing(panel, canvas)
-    openShare(panel.share)
+    openShare(panel.share, this.share)
     bindShare(panel.share, {
       saved: () => ({ state: this.state, lang: this.lang }),
       say: () => this.say,
       here: () => window.location.href,
       copy: text => navigator.clipboard.writeText(text),
+      chose: groups => {
+        this.share = groups
+        this.dirty()
+      },
     })
     speak(panel.card.ownerDocument, this.say)
     this.input.bind(canvas, stick, this.state, {
@@ -266,7 +280,7 @@ export class App {
    * loop calls this at a rate rather than on every change.
    */
   private keep = (): void => {
-    const saved: Saved = { state: this.state, lang: this.lang }
+    const saved: Saved = { state: this.state, lang: this.lang, share: this.share }
     const text = written(saved)
     if (text !== this.keptText) {
       this.keptText = text

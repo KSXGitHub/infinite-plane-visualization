@@ -2,6 +2,7 @@ import { deepStrictEqual, ok, strictEqual } from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import { KEY, load, parse, save, type Saved, shelf, shelfFor, type Shelf, written } from '../src/store.ts'
 import { initial, type Sandbox } from '../src/state.ts'
+import { SHARED_BY_DEFAULT } from '../src/share.ts'
 import { STOPS } from '../src/tour.ts'
 import { openPage } from './dom.ts'
 
@@ -68,8 +69,8 @@ describe('KEY', () => {
 describe('parse', () => {
   test('reads back a sandbox it wrote', () => {
     const state = sandbox({ x: -412.5, h: -6, yaw: 211, world: 2, g: 1.5e14, air: 0.4, stop: 7, names: 1 })
-    const read = parse(written({ state, lang: 'vi' }))
-    deepStrictEqual(read, { state, lang: 'vi' })
+    const read = parse(written({ state, lang: 'vi', share: ['view', 'ui'] }))
+    deepStrictEqual(read, { state, lang: 'vi', share: ['view', 'ui'] })
   })
 
   test('reads nothing from nothing', () => {
@@ -213,7 +214,7 @@ describe('parse', () => {
 describe('load', () => {
   test('reads the sandbox the shelf holds, under the page’s own name', () => {
     const memory = new Memory()
-    const saved: Saved = { state: sandbox({ h: 900 }), lang: 'en' }
+    const saved: Saved = { state: sandbox({ h: 900 }), lang: 'en', share: ['world'] }
     memory.held.set(KEY, written(saved))
     deepStrictEqual(load(memory), saved)
   })
@@ -294,5 +295,48 @@ describe('the shelf a visit keeps what it does on', () => {
     shelf().setItem(KEY, 'what the last visit left')
     strictEqual(shelfFor(true).getItem(KEY), null)
     page.close()
+  })
+})
+
+describe('the share panel’s own choice', () => {
+  /**
+   * The choice is kept for convenience, so that somebody who shares a link the
+   * same way every time does not tick the same boxes again.
+   */
+  test('reads back the groups it wrote', () => {
+    const state = sandbox({ h: 3 })
+    const read = parse(written({ state, lang: 'en', share: ['view', 'life'] }))
+    deepStrictEqual(read?.share, ['view', 'life'])
+  })
+
+  test('reads back a choice of nothing as a choice of nothing', () => {
+    const read = parse(written({ state: sandbox({}), lang: 'en', share: [] }))
+    deepStrictEqual(read?.share, [])
+  })
+
+  /** A record stored before the choice was kept is still a sandbox somebody chose. */
+  test('starts from the groups a first visit has where the record names none', () => {
+    const read = parse(JSON.stringify({ state: sandbox({ h: 5 }), lang: 'en' }))
+    ok(read, 'a record without a share choice was rejected')
+    deepStrictEqual([...read.share], [...SHARED_BY_DEFAULT])
+  })
+
+  /**
+   * A sandbox is rejected whole where a field of it fails, because half a
+   * setup is a sandbox nobody chose. This one falls back on its own, since the
+   * groups a first visit starts with are a choice somebody could have made.
+   */
+  test('keeps the sandbox where the stored choice makes no sense', () => {
+    for (const broken of ['view', 42, null, ['view', 'nonsense'], [7], {}]) {
+      const read = parse(JSON.stringify({ state: sandbox({ h: 5 }), lang: 'en', share: broken }))
+      ok(read, `a share choice of ${JSON.stringify(broken)} threw the sandbox away`)
+      deepStrictEqual([...read.share], [...SHARED_BY_DEFAULT], `a share choice of ${JSON.stringify(broken)}`)
+    }
+  })
+
+  /** A group named twice is one group, since the boxes are either checked or not. */
+  test('keeps one of a group the record names twice', () => {
+    const read = parse(JSON.stringify({ state: sandbox({ h: 5 }), lang: 'en', share: ['ui', 'ui', 'view'] }))
+    deepStrictEqual(read?.share, ['ui', 'view'])
   })
 })

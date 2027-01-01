@@ -1,11 +1,11 @@
-import { ok, strictEqual } from 'node:assert/strict'
+import { deepStrictEqual, ok, strictEqual } from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import { EN } from '../src/i18n/en.ts'
 import { findPanel } from '../src/panel.ts'
-import { decode, SHARE_GROUPS, SHARED_BY_DEFAULT } from '../src/share.ts'
-import { bindShare, linkTo, openShare, type ShareAsk, type SharePieces } from '../src/sharing.ts'
+import { decode, SHARE_GROUPS, SHARED_BY_DEFAULT, type ShareGroup } from '../src/share.ts'
+import { bindShare, linkTo, openShare, shareState, type ShareAsk, type SharePieces } from '../src/sharing.ts'
 import { initial, type Sandbox } from '../src/state.ts'
-import type { Saved } from '../src/store.ts'
+import type { Shareable } from '../src/store.ts'
 import { openPage, type Page } from './dom.ts'
 
 /** The share panel as the page holds it, with a setup to make links of. */
@@ -13,13 +13,25 @@ const shareOn = (
   page: Page,
   fields: Partial<Sandbox> = {},
   copy: (text: string) => Promise<void> = () => Promise.resolve(),
-): { readonly pieces: SharePieces; readonly ask: ShareAsk; readonly saved: Saved } => {
+): {
+  readonly pieces: SharePieces
+  readonly ask: ShareAsk
+  readonly saved: Shareable
+  readonly chose: ShareGroup[][]
+} => {
   const pieces = findPanel(page.doc).share
-  const saved: Saved = { state: Object.assign(initial(), fields), lang: 'en' }
+  const saved: Shareable = { state: Object.assign(initial(), fields), lang: 'en' }
   openShare(pieces)
-  const ask: ShareAsk = { saved: () => saved, say: () => EN, here: () => 'https://example.com/p/#old', copy }
+  const chose: ShareGroup[][] = []
+  const ask: ShareAsk = {
+    saved: () => saved,
+    say: () => EN,
+    here: () => 'https://example.com/p/#old',
+    copy,
+    chose: groups => chose.push([...groups]),
+  }
   bindShare(pieces, ask)
-  return { pieces, ask, saved }
+  return { pieces, ask, saved, chose }
 }
 
 /** Press the button that makes a link, and let whatever it awaited settle. */
@@ -134,6 +146,77 @@ describe('the share panel', () => {
     ok(read.ok)
     strictEqual(read.saved.state.x, 4321)
     strictEqual(read.saved.state.stars, initial().stars)
+    page.close()
+  })
+})
+
+describe('remembering which boxes were checked', () => {
+  /** A visit with a remembered choice opens on it rather than on the defaults. */
+  test('opens the boxes on a remembered choice', () => {
+    const page = openPage()
+    const pieces = findPanel(page.doc).share
+    openShare(pieces, ['view', 'lang'])
+    for (const group of SHARE_GROUPS) {
+      strictEqual(pieces.boxes.get(group)?.checked, group === 'view' || group === 'lang', group)
+    }
+    page.close()
+  })
+
+  /** A visit with none opens with every part but the language checked. */
+  test('opens on the defaults where nothing was remembered', () => {
+    const page = openPage()
+    const pieces = findPanel(page.doc).share
+    openShare(pieces)
+    for (const group of SHARE_GROUPS) {
+      strictEqual(pieces.boxes.get(group)?.checked, SHARED_BY_DEFAULT.has(group), group)
+    }
+    page.close()
+  })
+
+  /** A choice of nothing is a choice, not an absence of one. */
+  test('opens with no box checked where that is what was remembered', () => {
+    const page = openPage()
+    const pieces = findPanel(page.doc).share
+    openShare(pieces, [])
+    for (const group of SHARE_GROUPS) {
+      strictEqual(pieces.boxes.get(group)?.checked, false, group)
+    }
+    page.close()
+  })
+
+  test('reports the choice whenever a box moves', () => {
+    const page = openPage()
+    const { pieces, chose } = shareOn(page)
+    const box = pieces.boxes.get('lang')
+    ok(box)
+    box.checked = true
+    box.dispatchEvent(new Event('change'))
+    deepStrictEqual(
+      chose.at(-1),
+      SHARE_GROUPS.filter(group => SHARED_BY_DEFAULT.has(group) || group === 'lang'),
+    )
+    box.checked = false
+    box.dispatchEvent(new Event('change'))
+    deepStrictEqual(chose.at(-1), [...SHARED_BY_DEFAULT])
+    page.close()
+  })
+
+  /**
+   * A code says which groups it carries, since whoever reads it has to know
+   * which parts of the sandbox are in it. What it never carries is the choice
+   * as something to keep: the encoder is offered the sandbox and the language
+   * alone, and what a code reads back as holds no choice for a reader to
+   * inherit.
+   */
+  test('hands back no choice for a reader to inherit', () => {
+    const page = openPage()
+    const { pieces, ask } = shareOn(page)
+    openShare(pieces, ['view'])
+    const code = shareState(pieces, ask).link
+    ok(code !== null)
+    const read = decode(code.split('#')[1] ?? code)
+    ok(read.ok)
+    deepStrictEqual(Object.keys(read.saved).sort(), ['lang', 'state'])
     page.close()
   })
 })

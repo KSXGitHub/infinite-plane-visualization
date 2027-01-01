@@ -14,7 +14,7 @@
 
 import type { Say } from './i18n/say.ts'
 import { encode, SHARE_GROUPS, SHARED_BY_DEFAULT, type ShareGroup } from './share.ts'
-import type { Saved } from './store.ts'
+import type { Shareable } from './store.ts'
 
 /** The share panel's own elements. */
 export interface SharePieces {
@@ -28,13 +28,20 @@ export interface SharePieces {
 /** What the share panel asks the rest of the page for. */
 export interface ShareAsk {
   /** The setup as it stands, which is what a link is made of. */
-  readonly saved: () => Saved
+  readonly saved: () => Shareable
   /** The words the page is speaking. */
   readonly say: () => Say
   /** The address the page is open at, whose fragment a link replaces. */
   readonly here: () => string
   /** Put text on the clipboard, which the browser may refuse. */
   readonly copy: (text: string) => Promise<void>
+  /**
+   * A box was moved, so this is the choice to remember.
+   *
+   * The choice is kept between visits but never travels: a link carries the
+   * sandbox and the language, which is all the encoder is offered.
+   */
+  readonly chose: (groups: readonly ShareGroup[]) => void
 }
 
 /** The groups the boxes have checked. */
@@ -79,6 +86,7 @@ export const bindShare = (pieces: SharePieces, ask: ShareAsk): void => {
   for (const box of pieces.boxes.values()) {
     box.addEventListener('change', () => {
       show('', null)
+      ask.chose(shareChoice(pieces))
     })
   }
   pieces.copy.addEventListener('click', () => {
@@ -95,12 +103,23 @@ export const bindShare = (pieces: SharePieces, ask: ShareAsk): void => {
   })
 }
 
-/** Check the boxes a visit opens with, which is every part but the language. */
-export const openShare = (pieces: SharePieces): void => {
+/**
+ * Check the boxes a visit opens with.
+ *
+ * A visit that has a remembered choice opens on it, so that somebody who
+ * shares a link the same way every time does not tick the same boxes again.
+ * One that has none opens with every part but the language checked, since a
+ * link is for the plane and whoever opens it reads the page in their own.
+ */
+export const openShare = (pieces: SharePieces, chosen: Iterable<ShareGroup> | null = null): void => {
+  const want = chosen === null ? SHARED_BY_DEFAULT : new Set(chosen)
   for (const group of SHARE_GROUPS) {
     const box = pieces.boxes.get(group)
     if (box) {
-      box.checked = SHARED_BY_DEFAULT.has(group)
+      box.checked = want.has(group)
     }
   }
 }
+
+/** Which groups the boxes have checked, for a caller that stores the choice. */
+export const shareChoice = (pieces: SharePieces): readonly ShareGroup[] => [...checked(pieces)]

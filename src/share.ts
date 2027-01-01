@@ -28,7 +28,7 @@ import { isLang, LANGS } from './i18n/index.ts'
 import { readFolded, type Section, SECTIONS, writeFolded } from './sections.ts'
 import { initial, type Sandbox } from './state.ts'
 import { STOPS } from './tour.ts'
-import { type Saved, takeSandbox } from './store.ts'
+import { type Shareable, takeSandbox } from './store.ts'
 import { WIND_TOP } from './wind.ts'
 
 /** The groups a sharer may leave out, in the order their fields are written. */
@@ -36,6 +36,10 @@ export const SHARE_GROUPS = ['view', 'world', 'life', 'overlay', 'ui', 'lang'] a
 
 /** One group of the fields a share code carries. */
 export type ShareGroup = (typeof SHARE_GROUPS)[number]
+
+/** Whether a value is one of the groups a link can carry. */
+export const isShareGroup = (value: unknown): value is ShareGroup =>
+  typeof value === 'string' && SHARE_GROUPS.some(group => group === value)
 
 /** The groups a share code carries unless the sharer says otherwise. */
 export const SHARED_BY_DEFAULT: ReadonlySet<ShareGroup> = new Set(SHARE_GROUPS.filter(group => group !== 'lang'))
@@ -155,7 +159,7 @@ interface Draft {
 /** One field of a group, which knows its own width and nothing of its neighbours. */
 interface Entry {
   readonly bits: number
-  readonly of: (saved: Saved) => number
+  readonly of: (saved: Shareable) => number
   readonly into: (stored: number, draft: Draft) => boolean
 }
 
@@ -389,7 +393,7 @@ const groupsOf = (mask: number): Set<ShareGroup> =>
   new Set(SHARE_GROUPS.filter((_, index) => (mask >>> (SHARE_GROUPS.length - 1 - index)) & 1))
 
 /** The code a sandbox makes, carrying the given groups and nothing else. */
-const coded = (saved: Saved, groups: ReadonlySet<ShareGroup>): string => {
+const coded = (saved: Shareable, groups: ReadonlySet<ShareGroup>): string => {
   const body = new Uint8Array(Math.ceil(widthOf(groups) / 8))
   const bits = new Bits(body)
   for (const group of SHARE_GROUPS) {
@@ -406,7 +410,7 @@ const coded = (saved: Saved, groups: ReadonlySet<ShareGroup>): string => {
 
 /** What a share code was read as. */
 export type Read =
-  | { readonly ok: true; readonly saved: Saved; readonly groups: ReadonlySet<ShareGroup> }
+  | { readonly ok: true; readonly saved: Shareable; readonly groups: ReadonlySet<ShareGroup> }
   | { readonly ok: false; readonly why: 'newer' | 'broken' }
 
 /**
@@ -461,7 +465,7 @@ export const decode = (code: string): Read => {
  * that far out is one the page says cannot be shared rather than one it offers
  * a link to that opens on something else.
  */
-export const encode = (saved: Saved, groups: ReadonlySet<ShareGroup>): string | null => {
+export const encode = (saved: Shareable, groups: ReadonlySet<ShareGroup>): string | null => {
   const code = coded(saved, groups)
   const back = decode(code)
   return back.ok && coded(back.saved, groups) === code ? code : null
