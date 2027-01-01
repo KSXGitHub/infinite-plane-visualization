@@ -294,6 +294,23 @@ describe('dragging a slider', () => {
     page.close()
   })
 
+  /**
+   * A pointer taken back after the press on a slider is over belongs to
+   * something else, and the slider it would otherwise put back has moved
+   * since under a hand that meant it.
+   */
+  test('puts nothing back once the press on the slider is over', () => {
+    const { page } = wired()
+    const slider = elementIn(page, 'fov', HTMLInputElement)
+    slider.value = '0.4'
+    slider.dispatchEvent(at('pointerdown', 0, 0))
+    page.doc.body.dispatchEvent(at('pointerup', 0, 0))
+    slider.value = '0.9'
+    page.doc.body.dispatchEvent(at('pointercancel', 0, 0))
+    strictEqual(slider.value, '0.9')
+    page.close()
+  })
+
   /** A press reads the value the slider has then, not one an earlier press read. */
   test('puts back the value the latest press found', () => {
     const { page } = wired()
