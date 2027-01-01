@@ -122,10 +122,15 @@ interface Point {
  *
  * One face of a cliff is never the colour of the next, and a surface painted
  * one flat colour over a hundred metres reads as paint rather than as ground.
- * Coarse noise mottles it and fine noise breaks that up.
+ * Coarse noise mottles it and a finer one breaks that up.
+ *
+ * Both are coarser than they look as numbers. A colour is carried by the
+ * vertices, which on the largest island stand tens of metres apart, and noise
+ * of a wavelength near that spacing is sampled once a cycle and comes back
+ * flat.
  */
 const shadeAt = (east: number, north: number): number =>
-  0.74 + 0.36 * valueNoise(east * 0.035 + 19, north * 0.035 - 23) + 0.16 * valueNoise(east * 0.19, north * 0.19)
+  0.72 + 0.38 * valueNoise(east * 0.0065 + 19, north * 0.0065 - 23) + 0.18 * valueNoise(east * 0.021, north * 0.021)
 
 /** What the surface is at a point, in metres east and north of the middle. */
 const surfaceAt = (isle: Island, east: number, north: number): Point => {
