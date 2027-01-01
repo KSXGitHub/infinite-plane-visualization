@@ -118,6 +118,91 @@
         margin: 0;
         color: var(--soft);
       }
+      #chrome {
+        position: absolute;
+        right: 14px;
+        bottom: 0;
+        height: var(--rb, 78px);
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      /* The globe is the page's own chrome, so it is quieter than the tour's
+         buttons until the pointer is on it. */
+      #globe {
+        display: block;
+        padding: 3px;
+        border-radius: 7px;
+        color: var(--soft);
+        line-height: 0;
+        cursor: pointer;
+        list-style: none;
+      }
+      #globe::-webkit-details-marker {
+        display: none;
+      }
+      #globe:hover,
+      #pick[open] #globe {
+        color: var(--ink);
+        background: rgb(255 255 255/0.12);
+      }
+      .ic {
+        width: 19px;
+        height: 19px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.6;
+      }
+      #pick {
+        position: relative;
+      }
+      /* The menu hangs off the bottom of the page, so it opens upward. */
+      #langs {
+        position: absolute;
+        right: 0;
+        bottom: calc(100% + 6px);
+        z-index: 3;
+        display: flex;
+        flex-direction: column;
+        background: var(--plum);
+        border: 1px solid rgb(255 255 255/0.18);
+        border-radius: 10px;
+        padding: 4px;
+        box-shadow: 0 8px 24px rgb(0 0 0/0.45);
+      }
+      #langs button {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        width: 100%;
+        padding: 6px 10px 6px 7px;
+        border-radius: 7px;
+        background: none;
+        font-size: 14px;
+        text-align: left;
+        white-space: nowrap;
+      }
+      #langs button[aria-pressed='true'] {
+        background: var(--coral);
+        color: #2a1636;
+      }
+      /* A flag keeps its own colours, so it is outlined rather than recoloured. */
+      .fl {
+        width: 22px;
+        height: 15px;
+        flex: none;
+        border-radius: 2px;
+        outline: 1px solid rgb(255 255 255/0.25);
+        outline-offset: -1px;
+      }
+      .fl.globe {
+        width: 19px;
+        height: 19px;
+        outline: none;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.6;
+      }
       #card h2 {
         font-size: 21px;
         font-weight: 600;
@@ -202,7 +287,7 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 14px;
         background: rgb(42 22 54/0.9);
-        padding: 10px 16px;
+        padding: 10px 40px 10px 16px;
         min-height: 78px;
       }
       #read dt {
@@ -297,7 +382,7 @@
           height: 120px;
         }
         #read {
-          padding: 8px 12px;
+          padding: 8px 38px 8px 12px;
           gap: 10px;
           font-size: 13px;
         }
@@ -342,6 +427,42 @@
           <dd id="r2"></dd>
         </div>
       </dl>
+      <div id="chrome">
+        <details id="pick">
+          <summary id="globe" data-say-attr="aria-label:language title:language" aria-label="Language" title="Language">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <ellipse cx="12" cy="12" rx="4" ry="9" />
+              <path d="M3.2 9h17.6M3.2 15h17.6" />
+            </svg>
+          </summary>
+          <div id="langs" role="menu">
+            <button data-l="auto" role="menuitemradio">
+              <svg class="fl globe" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <ellipse cx="12" cy="12" rx="4" ry="9" />
+                <path d="M3.2 9h17.6M3.2 15h17.6" /></svg
+              ><span data-say="languageAuto">Auto</span></button
+            ><button data-l="en" role="menuitemradio">
+              <svg class="fl" viewBox="0 0 60 40" aria-hidden="true">
+                <path d="M0 0h60v40H0z" fill="#012169" />
+                <path d="M0 0l60 40M60 0L0 40" stroke="#fff" stroke-width="8" />
+                <path d="M0 0l60 40M60 0L0 40" stroke="#c8102e" stroke-width="4" />
+                <path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="13" />
+                <path d="M30 0v40M0 20h60" stroke="#c8102e" stroke-width="8" /></svg
+              ><span data-say="languageEnglish">English</span></button
+            ><button data-l="vi" role="menuitemradio">
+              <svg class="fl" viewBox="0 0 60 40" aria-hidden="true">
+                <path d="M0 0h60v40H0z" fill="#da251d" />
+                <path
+                  d="M30.00 7.50L32.81 16.14L41.89 16.14L34.54 21.48L37.35 30.11L30.00 24.77L22.65 30.11L25.46 21.48L18.11 16.14L27.19 16.14Z"
+                  fill="#ff0"
+                /></svg
+              ><span data-say="languageVietnamese">Tiếng Việt</span>
+            </button>
+          </div>
+        </details>
+      </div>
       <div id="fail" hidden>
         <p id="failt" data-say="webglFailed">
           This page needs WebGL2, and the browser did not provide it. In Firefox, check that hardware acceleration is on
@@ -666,14 +787,6 @@
         <label class="chk"
           ><input type="checkbox" id="oball" checked /><span data-say="sphereOverlay">Sphere of view</span></label
         >
-      </fieldset>
-      <fieldset>
-        <legend data-say="language">Language</legend>
-        <div class="seg" id="langs">
-          <button data-l="auto" data-say="languageAuto">Auto</button
-          ><button data-l="en" data-say="languageEnglish">English</button
-          ><button data-l="vi" data-say="languageVietnamese">Tiếng Việt</button>
-        </div>
       </fieldset>
       <div class="keys">
         <span data-say="keysDrag">Drag to look, scroll to zoom</span><br /><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd>

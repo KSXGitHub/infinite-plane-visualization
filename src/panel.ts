@@ -68,6 +68,8 @@ export interface Panel {
   readonly world: HTMLElement
   readonly views: HTMLElement
   readonly langs: HTMLElement
+  /** The menu the language buttons sit in, which closes once one is chosen. */
+  readonly pick: HTMLDetailsElement
   readonly skyHint: HTMLElement
   readonly ballBox: HTMLElement
   readonly stage: HTMLElement
@@ -130,6 +132,14 @@ const buttonById = (doc: Document, id: string): HTMLButtonElement => {
   return found
 }
 
+const detailsById = (doc: Document, id: string): HTMLDetailsElement => {
+  const found = byId(doc, id)
+  if (!(found instanceof HTMLDetailsElement)) {
+    throw new Error(`the element ${id} is not a details`)
+  }
+  return found
+}
+
 const outputById = (doc: Document, id: string): HTMLOutputElement => {
   const found = byId(doc, id)
   if (!(found instanceof HTMLOutputElement)) {
@@ -168,6 +178,7 @@ export const findPanel = (doc: Document): Panel => {
     world: byId(doc, 'world'),
     views: byId(doc, 'views'),
     langs: byId(doc, 'langs'),
+    pick: detailsById(doc, 'pick'),
     skyHint: byId(doc, 'skyh'),
     ballBox: byId(doc, 'ballbox'),
     stage: byId(doc, 'stage'),
@@ -371,6 +382,14 @@ export const bindPanel = (panel: Panel, state: Sandbox, on: Handlers): void => {
     const lang = buttonOf(e)?.dataset.l
     if (isLang(lang)) {
       on.speak(lang)
+      panel.pick.open = false
+    }
+  })
+
+  // A menu that stays open once the pointer has left it reads as stuck.
+  panel.pick.ownerDocument.addEventListener('pointerdown', (e: PointerEvent) => {
+    if (panel.pick.open && e.target instanceof Node && !panel.pick.contains(e.target)) {
+      panel.pick.open = false
     }
   })
 
