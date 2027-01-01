@@ -562,6 +562,24 @@
           padding-bottom: calc(18px + var(--safe-b));
         }
       }
+      /* A frame this short has no room for the sphere of view, and none for
+         the stick under the map in the same corner, so the stick goes to the
+         other end of the frame. On the shortest frames the tour card reaches
+         down into that end, where the stick is drawn over it and still works.
+         The map would not: a map with a card over it cannot be read. */
+      @media (max-height: 560px) {
+        #ballbox {
+          display: none;
+        }
+        #mini {
+          width: 124px;
+          height: 124px;
+        }
+        #stick {
+          right: auto;
+          left: calc(20px + var(--safe-l));
+        }
+      }
       /* The tour card fills the top of a narrow frame, so the map moves to
          the bottom corner, and over the stick where there is one. Held there
          by its bottom edge, the row of buttons goes under the map, so that
@@ -617,19 +635,32 @@
           right: calc(12px + var(--safe-r));
         }
       }
-      /* The stick stands where the map would, so on a narrow frame that has
-         one the map is lifted clear over it. */
-      @media (pointer: coarse) {
+      /* On a short frame the stick has the bottom left of the frame, so the
+         tour card keeps the width it takes on a wide frame rather than the
+         whole of a narrow one, and the button that opens the controls keeps
+         the corner it starts in. Both stand along the top, which is the part
+         of a short frame nothing else needs. */
+      @media (max-height: 560px) {
+        body.shut #card {
+          width: min(430px, calc(100% - 32px - var(--safe-l) - var(--safe-r)));
+        }
+        body.shut #open {
+          top: calc(16px + var(--safe-t));
+          right: calc(16px + var(--safe-r));
+          bottom: auto;
+          left: auto;
+        }
+      }
+      /* The stick stands where the map would on a narrow frame, so the map is
+         lifted clear over it. On a frame short enough for the stick to be at
+         the other end there is nothing in that corner to lift over, which is
+         every frame one pixel shorter than this. */
+      @media (pointer: coarse) and (min-height: 561px) {
         @container stage (max-width: 680px) {
           #minibox,
           body.shut #minibox {
             bottom: calc(var(--rb, 78px) + 138px);
           }
-        }
-      }
-      @media (max-height: 560px) {
-        #ballbox {
-          display: none;
         }
       }
     </style>
