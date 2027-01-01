@@ -14,6 +14,8 @@
  * reports, which it reports again whenever it changes.
  */
 
+import { asDegrees, type Degrees } from './angle.ts'
+
 /**
  * What the page asks the browser for, and what it reports back.
  *
@@ -150,7 +152,8 @@ export const bindViewing = (
  * so that the part of the scene under the pointer stays under it however far
  * the view is zoomed in.
  */
-export const turnedBy = (moved: number, fov: number, height: number): number => (moved * fov) / Math.max(height, 1)
+export const turnedBy = (moved: number, fov: Degrees, height: number): Degrees =>
+  asDegrees((moved * fov) / Math.max(height, 1))
 
 /**
  * The browser's own answer to both asks, for the page a canvas sits in.

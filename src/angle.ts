@@ -24,7 +24,8 @@
  * multiplication it replaced and `asDegrees` hands back what it was given.
  */
 
-import { RADIANS } from './constants.ts'
+/** Degrees to radians. */
+const RADIANS = Math.PI / 180
 
 /** Which unit a tagged number is in, which is a type and never a value. */
 declare const UNIT: unique symbol

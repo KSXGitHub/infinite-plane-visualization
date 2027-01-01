@@ -18,10 +18,11 @@ import {
   naturalFov,
   ONE_G,
 } from '../src/scales.ts'
-import { initial, type Sandbox } from '../src/state.ts'
+import { initial, type Sandbox, type Setup } from '../src/state.ts'
 import { SQUARE_VIEW } from '../src/world.ts'
 import { arrowOf, BOX } from '../src/windcompass.ts'
 import { boxOf, openPage, type Page } from './dom.ts'
+import { asDegrees } from '../src/angle.ts'
 
 /** A resting page: both sky catalogues read, no slider held, in English. */
 const READY: Status = { skyFailed: false, skyLoading: false, dragging: false, lang: 'auto' }
@@ -50,7 +51,7 @@ interface Bound {
  * `dragging` answers false, which is the resting case: a control the viewer
  * is not holding is written back from the state on every refresh.
  */
-const bound = (fields: Partial<Sandbox> = {}): Bound => {
+const bound = (fields: Setup = {}): Bound => {
   const page = openPage()
   const panel = findPanel(page.doc)
   const state = Object.assign(initial(), fields)
@@ -770,7 +771,7 @@ describe("the wind's compass", () => {
     settle()
     ok(Math.abs(Number.parseFloat(north.style.left) - 50) < 0.01, `north sits across at ${north.style.left}`)
     ok(Number.parseFloat(north.style.top) < 50, `north sits down at ${north.style.top}`)
-    state.yaw = 90
+    state.yaw = asDegrees(90)
     settle()
     ok(Number.parseFloat(north.style.left) < 50, `facing east, north sits across at ${north.style.left}`)
     ok(Math.abs(Number.parseFloat(north.style.top) - 50) < 0.01, `facing east, north sits down at ${north.style.top}`)
@@ -790,7 +791,7 @@ describe("the wind's compass", () => {
   test('drags the root to where the wind comes from', () => {
     const { panel, state, calls, page } = bound({ windFrom: 270, yaw: 0 })
     const compass = laidOut(panel, SIZE)
-    const { root } = arrowOf(SIZE, 270, 0)
+    const { root } = arrowOf(SIZE, asDegrees(270), asDegrees(0))
     compass.dispatchEvent(press('pointerdown', root[0], root[1]))
     compass.dispatchEvent(press('pointermove', 100, 40))
     strictEqual(state.windFrom, 0)
@@ -804,7 +805,7 @@ describe("the wind's compass", () => {
   test('drags the point to where the wind blows', () => {
     const { panel, state, page } = bound({ windFrom: 270, yaw: 0 })
     const compass = laidOut(panel, SIZE)
-    const { point } = arrowOf(SIZE, 270, 0)
+    const { point } = arrowOf(SIZE, asDegrees(270), asDegrees(0))
     compass.dispatchEvent(press('pointerdown', point[0], point[1]))
     compass.dispatchEvent(press('pointermove', 100, 40))
     strictEqual(state.windFrom, 180)
@@ -833,7 +834,7 @@ describe("the wind's compass", () => {
   test('stops following the pointer once it is let go', () => {
     const { panel, state, page } = bound({ windFrom: 270, yaw: 0 })
     const compass = laidOut(panel, SIZE)
-    const { root } = arrowOf(SIZE, 270, 0)
+    const { root } = arrowOf(SIZE, asDegrees(270), asDegrees(0))
     compass.dispatchEvent(press('pointerdown', root[0], root[1]))
     compass.dispatchEvent(press('pointermove', 100, 40))
     compass.dispatchEvent(press('pointerup', 100, 40))
@@ -845,7 +846,7 @@ describe("the wind's compass", () => {
   test('stops following a pointer the browser takes away', () => {
     const { panel, state, page } = bound({ windFrom: 270, yaw: 0 })
     const compass = laidOut(panel, SIZE)
-    const { root } = arrowOf(SIZE, 270, 0)
+    const { root } = arrowOf(SIZE, asDegrees(270), asDegrees(0))
     compass.dispatchEvent(press('pointerdown', root[0], root[1]))
     compass.dispatchEvent(press('pointercancel', root[0], root[1]))
     compass.dispatchEvent(press('pointermove', 100, 40))

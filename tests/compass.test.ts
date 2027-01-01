@@ -1,37 +1,38 @@
 import { describe, test } from 'node:test'
 import { ok, strictEqual } from 'node:assert'
 import { altitude, bearing, bearingTo, cardinal } from '../src/compass.ts'
+import { asDegrees } from '../src/angle.ts'
 import { SUN } from '../src/sky/planets.ts'
 
 describe('bearing', () => {
   test('folds any angle into 0 up to 360 degrees', () => {
-    strictEqual(bearing(0), 0)
-    strictEqual(bearing(90), 90)
-    strictEqual(bearing(360), 0)
-    strictEqual(bearing(-90), 270)
-    strictEqual(bearing(-450), 270)
-    strictEqual(bearing(725), 5)
+    strictEqual(bearing(asDegrees(0)), 0)
+    strictEqual(bearing(asDegrees(90)), 90)
+    strictEqual(bearing(asDegrees(360)), 0)
+    strictEqual(bearing(asDegrees(-90)), 270)
+    strictEqual(bearing(asDegrees(-450)), 270)
+    strictEqual(bearing(asDegrees(725)), 5)
   })
 })
 
 describe('cardinal', () => {
   /** A yaw of 0 looks along +z, which is the direction the plane calls north. */
   test('names each quarter turn of the yaw', () => {
-    strictEqual(cardinal(0), 'north')
-    strictEqual(cardinal(90), 'east')
-    strictEqual(cardinal(180), 'south')
-    strictEqual(cardinal(270), 'west')
-    strictEqual(cardinal(-90), 'west')
+    strictEqual(cardinal(asDegrees(0)), 'north')
+    strictEqual(cardinal(asDegrees(90)), 'east')
+    strictEqual(cardinal(asDegrees(180)), 'south')
+    strictEqual(cardinal(asDegrees(270)), 'west')
+    strictEqual(cardinal(asDegrees(-90)), 'west')
   })
 
   /** Each direction owns the 90 degrees around it, so it changes at the 45s. */
   test('gives each direction the 90 degrees around it', () => {
-    strictEqual(cardinal(44), 'north')
-    strictEqual(cardinal(46), 'east')
-    strictEqual(cardinal(134), 'east')
-    strictEqual(cardinal(136), 'south')
-    strictEqual(cardinal(314), 'west')
-    strictEqual(cardinal(316), 'north')
+    strictEqual(cardinal(asDegrees(44)), 'north')
+    strictEqual(cardinal(asDegrees(46)), 'east')
+    strictEqual(cardinal(asDegrees(134)), 'east')
+    strictEqual(cardinal(asDegrees(136)), 'south')
+    strictEqual(cardinal(asDegrees(314)), 'west')
+    strictEqual(cardinal(asDegrees(316)), 'north')
   })
 })
 

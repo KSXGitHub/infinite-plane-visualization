@@ -1,13 +1,13 @@
 import { deepStrictEqual, ok, strictEqual } from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import { KEY, load, parse, save, type Saved, shelf, shelfFor, type Shelf, written } from '../src/store.ts'
-import { initial, type Sandbox } from '../src/state.ts'
+import { initial, type Sandbox, type Setup } from '../src/state.ts'
 import { SHARED_BY_DEFAULT } from '../src/share.ts'
 import { STOPS } from '../src/tour.ts'
 import { openPage } from './dom.ts'
 
 /** A sandbox with the given fields changed, so a test can state only what it needs. */
-const sandbox = (fields: Partial<Sandbox> = {}): Sandbox => Object.assign(initial(), fields)
+const sandbox = (fields: Setup = {}): Sandbox => Object.assign(initial(), fields)
 
 /** A shelf a test can read back, and tell apart from one the browser refused. */
 class Memory implements Shelf {

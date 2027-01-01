@@ -12,7 +12,7 @@
  * report gives one: a northerly blows from the north, towards the south.
  */
 
-import { RADIANS } from './constants.ts'
+import { type Degrees, radiansOf } from './angle.ts'
 
 /**
  * The speeds the wind's slider is marked at, in metres a second.
@@ -49,8 +49,8 @@ export const WIND_TOP = 32.6
  * direction at bearing `b` runs `sin(b)` east and `cos(b)` north, which
  * together are the minus signs here.
  */
-export const windVector = (speed: number, from: number): readonly [number, number] => {
-  const radians = from * RADIANS
+export const windVector = (speed: number, from: Degrees): readonly [number, number] => {
+  const radians = radiansOf(from)
   return [-speed * Math.sin(radians), -speed * Math.cos(radians)]
 }
 

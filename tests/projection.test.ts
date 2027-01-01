@@ -4,11 +4,11 @@ import { bend, fall, pick, project } from '../src/projection.ts'
 import { L, view } from '../src/camera.ts'
 import { EARTH_RADIUS, ONE_GRAVITY_TURN } from '../src/constants.ts'
 import type { Vec3 } from '../src/math.ts'
-import { initial, type Sandbox } from '../src/state.ts'
+import { initial, type Sandbox, type Setup } from '../src/state.ts'
 import { FIXTURES } from '../src/world.ts'
 
 /** A sandbox with the given fields changed, so a test can state only what it needs. */
-const sandbox = (fields: Partial<Sandbox>): Sandbox => Object.assign(initial(), fields)
+const sandbox = (fields: Setup): Sandbox => Object.assign(initial(), fields)
 
 const near = (a: number, b: number, within = 1e-9): boolean => Math.abs(a - b) < within
 

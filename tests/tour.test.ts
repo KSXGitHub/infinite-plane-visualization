@@ -3,10 +3,10 @@ import { describe, test } from 'node:test'
 import { go, STOPS, type Travel } from '../src/tour.ts'
 import { EN } from '../src/i18n/en.ts'
 import { wrap } from '../src/math.ts'
-import { initial, type Sandbox } from '../src/state.ts'
+import { initial, type Sandbox, type Setup } from '../src/state.ts'
 
 /** A sandbox with the given fields changed, so a test can state only what it needs. */
-const sandbox = (fields: Partial<Sandbox> = {}): Sandbox => Object.assign(initial(), fields)
+const sandbox = (fields: Setup = {}): Sandbox => Object.assign(initial(), fields)
 
 /** Whether a name the stop sets is a field of the sandbox, which narrows it. */
 const sandboxKey = (state: Sandbox, key: string): key is keyof Sandbox => key in state

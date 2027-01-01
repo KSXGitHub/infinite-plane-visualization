@@ -12,7 +12,7 @@
  * over the sea. `tests/compass.test.ts` holds the Sun to that.
  */
 
-import { RADIANS } from './constants.ts'
+import { asDegrees, asRadians, type Degrees, degreesOf } from './angle.ts'
 
 /** One of the four directions. */
 export type Cardinal = 'north' | 'east' | 'south' | 'west'
@@ -21,16 +21,17 @@ export type Cardinal = 'north' | 'east' | 'south' | 'west'
 export const CARDINALS: readonly Cardinal[] = ['north', 'east', 'south', 'west']
 
 /** A bearing folded into 0 up to 360 degrees. */
-export const bearing = (degrees: number): number => ((degrees % 360) + 360) % 360
+export const bearing = (degrees: Degrees): Degrees => asDegrees(((degrees % 360) + 360) % 360)
 
 /** The bearing one of the four sits at, in degrees clockwise from north. */
-export const cardinalBearing = (which: Cardinal): number => CARDINALS.indexOf(which) * 90
+export const cardinalBearing = (which: Cardinal): Degrees => asDegrees(CARDINALS.indexOf(which) * 90)
 
 /** Which of the four a bearing is nearest, each owning the 90 degrees around it. */
-export const cardinal = (degrees: number): Cardinal => CARDINALS[Math.round(bearing(degrees) / 90) % 4]
+export const cardinal = (degrees: Degrees): Cardinal => CARDINALS[Math.round(bearing(degrees) / 90) % 4]
 
 /** The bearing of a point that many metres east and north of the viewer. */
-export const bearingTo = (east: number, north: number): number => bearing(Math.atan2(east, north) / RADIANS)
+export const bearingTo = (east: number, north: number): Degrees =>
+  bearing(degreesOf(asRadians(Math.atan2(east, north))))
 
 /** How high a point that many metres up and that far out stands, in degrees. */
-export const altitude = (up: number, out: number): number => Math.atan2(up, out) / RADIANS
+export const altitude = (up: number, out: number): Degrees => degreesOf(asRadians(Math.atan2(up, out)))

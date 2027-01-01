@@ -14,6 +14,7 @@ import {
   type ViewingWords,
 } from '../src/viewing.ts'
 import { openPage, type Page } from './dom.ts'
+import { asDegrees } from '../src/angle.ts'
 
 /** The four words, written so that a test can tell which one a button took. */
 const WORDS: ViewingWords = {
@@ -228,25 +229,25 @@ describe('how far a taken mouse turns the view', () => {
    * far the view is zoomed in.
    */
   test('turns by as much of the field of view as the mouse crossed of the frame', () => {
-    strictEqual(turnedBy(350, 50, 700), 25)
-    strictEqual(turnedBy(700, 50, 700), 50)
-    strictEqual(turnedBy(0, 50, 700), 0)
+    strictEqual(turnedBy(350, asDegrees(50), 700), 25)
+    strictEqual(turnedBy(700, asDegrees(50), 700), 50)
+    strictEqual(turnedBy(0, asDegrees(50), 700), 0)
   })
 
   test('turns the other way for a movement the other way', () => {
-    strictEqual(turnedBy(-350, 50, 700), -25)
+    strictEqual(turnedBy(-350, asDegrees(50), 700), -25)
   })
 
   /** A zoomed-in view turns less for the same movement, which is what keeps it steady. */
   test('turns less the further the view is zoomed in', () => {
-    ok(turnedBy(100, 5, 700) < turnedBy(100, 50, 700))
-    strictEqual(turnedBy(100, 5, 700) * 10, turnedBy(100, 50, 700))
+    ok(turnedBy(100, asDegrees(5), 700) < turnedBy(100, asDegrees(50), 700))
+    strictEqual(turnedBy(100, asDegrees(5), 700) * 10, turnedBy(100, asDegrees(50), 700))
   })
 
   /** A frame of no height would divide by zero, which is a turn of nothing instead. */
   test('turns by a finite amount in a frame with no height', () => {
-    ok(Number.isFinite(turnedBy(100, 50, 0)))
-    strictEqual(turnedBy(100, 50, 0), 5000)
+    ok(Number.isFinite(turnedBy(100, asDegrees(50), 0)))
+    strictEqual(turnedBy(100, asDegrees(50), 0), 5000)
   })
 })
 

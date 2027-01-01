@@ -24,10 +24,10 @@ import {
   visibility,
 } from '../src/scales.ts'
 import { ONE_GRAVITY_TURN, SOLAR_SCHWARZSCHILD_RADIUS } from '../src/constants.ts'
-import { initial, type Sandbox } from '../src/state.ts'
+import { initial, type Sandbox, type Setup } from '../src/state.ts'
 
 /** A sandbox with the given fields changed, so a test can state only what it needs. */
-const sandbox = (fields: Partial<Sandbox>): Sandbox => Object.assign(initial(), fields)
+const sandbox = (fields: Setup): Sandbox => Object.assign(initial(), fields)
 
 const roundTrip = (at: (v: number) => number, to: (x: number) => number, v: number): number => to(at(v))
 

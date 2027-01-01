@@ -3,10 +3,10 @@ import { describe, test } from 'node:test'
 import { basis, H, L, latch, setB, unlatch, view } from '../src/camera.ts'
 import { ONE_GRAVITY_TURN } from '../src/constants.ts'
 import { dot3, type Vec3 } from '../src/math.ts'
-import { initial, type Sandbox } from '../src/state.ts'
+import { initial, type Sandbox, type Setup } from '../src/state.ts'
 
 /** A sandbox with the given fields changed, so a test can state only what it needs. */
-const sandbox = (fields: Partial<Sandbox>): Sandbox => Object.assign(initial(), fields)
+const sandbox = (fields: Setup): Sandbox => Object.assign(initial(), fields)
 
 const near = (a: number, b: number, within = 1e-9): boolean => Math.abs(a - b) < within
 

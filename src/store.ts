@@ -10,6 +10,7 @@
  * sandbox nobody chose.
  */
 
+import { asDegrees } from './angle.ts'
 import { ZOOM_IN, ZOOM_OUT } from './minimap.ts'
 import { GRID_INK } from './scales.ts'
 import { WIND_TOP } from './wind.ts'
@@ -137,7 +138,9 @@ export const takeSandbox = (from: Record<string, unknown>): Sandbox | null => {
     if (!isNumber(value) || value < low || value > high) {
       return null
     }
-    state[key] = value
+    // Every field read here is a number, and the angles among them are in the
+    // degrees the panel writes.
+    state[key] = asDegrees(value)
   }
   const { world, stop, folded, grid } = from
   if (!isWorld(world) || !Number.isInteger(stop) || !isNumber(stop) || stop < 0 || stop >= STOPS.length) {

@@ -10,7 +10,8 @@
  * slider can reach the parallel end at all.
  */
 
-import { ONE_GRAVITY_TURN, RADIANS } from './constants.ts'
+import { asDegrees, radiansOf } from './angle.ts'
+import { ONE_GRAVITY_TURN } from './constants.ts'
 import type { Vec3 } from './math.ts'
 import { offGround } from './scales.ts'
 import type { Sandbox } from './state.ts'
@@ -47,8 +48,8 @@ export interface View extends Basis {
 
 /** Forward, right and up, from the viewer's yaw and pitch. */
 export const basis = (state: Sandbox): Basis => {
-  const y = state.yaw * RADIANS
-  const p = state.pitch * RADIANS
+  const y = radiansOf(state.yaw)
+  const p = radiansOf(state.pitch)
   const a = Math.sin(y)
   const c = Math.cos(y)
   // Exactly level is spelled out rather than left to `sin`, because the
@@ -79,7 +80,7 @@ export const H = (state: Sandbox): number => {
 
 export const view = (state: Sandbox): View => {
   const { f, r, u } = basis(state)
-  const t = Math.tan((state.fov * RADIANS) / 2)
+  const t = Math.tan(radiansOf(state.fov) / 2)
   if (state.b === 0) {
     const h = H(state)
     const D = Math.max(Math.abs(h), 1)
@@ -125,7 +126,7 @@ export const latch = (state: Sandbox): void => {
   // Looking away from the plane with nothing else to aim at, the focus point
   // would land behind the viewer, so the view is levelled first.
   if (state.pitch * h > 0 && !(g && h > 0)) {
-    state.pitch = 0
+    state.pitch = asDegrees(0)
   }
   const { f } = basis(state)
   const a = Math.abs(h)

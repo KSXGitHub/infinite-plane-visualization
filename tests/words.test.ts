@@ -3,6 +3,7 @@ import { EN } from '../src/i18n/en.ts'
 import { VI } from '../src/i18n/vi.ts'
 import { describe, test } from 'node:test'
 import { deg, dist, gfmt, sig, sup } from '../src/words.ts'
+import { asDegrees } from '../src/angle.ts'
 
 /**
  * Every value here comes from running the original `sig`, `dist`, `sup`,
@@ -99,23 +100,23 @@ describe('gfmt', () => {
 
 describe('deg', () => {
   test('rounds to whole degrees at ten and above', () => {
-    strictEqual(deg(EN, 24), '24°')
-    strictEqual(deg(EN, -35.264), '35°')
+    strictEqual(deg(EN, asDegrees(24)), '24°')
+    strictEqual(deg(EN, asDegrees(-35.264)), '35°')
   })
 
   test('keeps one decimal between one and ten', () => {
-    strictEqual(deg(EN, 3.2), '3.2°')
-    strictEqual(deg(EN, 5), '5.0°')
+    strictEqual(deg(EN, asDegrees(3.2)), '3.2°')
+    strictEqual(deg(EN, asDegrees(5)), '5.0°')
   })
 
   test('keeps two significant figures under one degree', () => {
-    strictEqual(deg(EN, 0.02), '0.02°')
+    strictEqual(deg(EN, asDegrees(0.02)), '0.02°')
   })
 
   /** Below a ten-thousandth of a degree the number says nothing a reader can use. */
   test('says only that the angle is tiny below a ten-thousandth', () => {
-    strictEqual(deg(EN, 1e-5), 'under 0.0001°')
-    strictEqual(deg(EN, -1e-5), 'under 0.0001°')
+    strictEqual(deg(EN, asDegrees(1e-5)), 'under 0.0001°')
+    strictEqual(deg(EN, asDegrees(-1e-5)), 'under 0.0001°')
   })
 
   /**
@@ -124,12 +125,12 @@ describe('deg', () => {
    * smaller than a ten-thousandth denies what they set.
    */
   test('writes an angle of exactly zero as a number', () => {
-    strictEqual(deg(EN, 0), '0°')
-    strictEqual(deg(VI, 0), '0°')
+    strictEqual(deg(EN, asDegrees(0)), '0°')
+    strictEqual(deg(VI, asDegrees(0)), '0°')
   })
 
   /** The sign is in the sentence around it, so the number itself is unsigned. */
   test('reports the angle unsigned', () => {
-    strictEqual(deg(EN, -24), deg(EN, 24))
+    strictEqual(deg(EN, asDegrees(-24)), deg(EN, asDegrees(24)))
   })
 })

@@ -10,7 +10,8 @@
  * logarithmic between its two ends.
  */
 
-import { ONE_GRAVITY_TURN, RADIANS, SOLAR_SCHWARZSCHILD_RADIUS, STANDING_HEIGHT } from './constants.ts'
+import { asDegrees, asRadians, type Degrees, degreesOf, radiansOf } from './angle.ts'
+import { ONE_GRAVITY_TURN, SOLAR_SCHWARZSCHILD_RADIUS, STANDING_HEIGHT } from './constants.ts'
 import type { Sandbox } from './state.ts'
 
 /** The height slider reaches 30,000 km each way, through the ground at its middle. */
@@ -71,7 +72,7 @@ export const frameTo = (w: number): number => (Math.log(w) - FRAME_LOW) / (FRAME
 const FOV_LOW = Math.log(0.1)
 const FOV_HIGH = Math.log(115)
 
-export const fovAt = (v: number): number => Math.exp(FOV_LOW + (FOV_HIGH - FOV_LOW) * v)
+export const fovAt = (v: number): Degrees => asDegrees(Math.exp(FOV_LOW + (FOV_HIGH - FOV_LOW) * v))
 
 export const fovTo = (fov: number): number => (Math.log(fov) - FOV_LOW) / (FOV_HIGH - FOV_LOW)
 
@@ -84,14 +85,15 @@ export const fovTo = (fov: number): number => (Math.log(fov) - FOV_LOW) / (FOV_H
  * length photography has called normal since the 35 mm frame. So the angle
  * follows the frame's shape, and a wider window earns a narrower one.
  */
-export const naturalFov = (aspect: number): number => (2 * Math.atan(1 / (2 * Math.hypot(aspect, 1)))) / RADIANS
+export const naturalFov = (aspect: number): Degrees =>
+  degreesOf(asRadians(2 * Math.atan(1 / (2 * Math.hypot(aspect, 1)))))
 
 /** How tall the frame is at the focus point, in metres. */
-export const frame = (state: Sandbox): number => 2 * state.D * Math.tan((state.fov * RADIANS) / 2)
+export const frame = (state: Sandbox): number => 2 * state.D * Math.tan(radiansOf(state.fov) / 2)
 
 /** Set the camera distance so that the frame is `w` metres tall. */
 export const setFrame = (state: Sandbox, w: number): void => {
-  state.D = Math.min(1e26, Math.max(2, w)) / (2 * Math.tan((state.fov * RADIANS) / 2))
+  state.D = Math.min(1e26, Math.max(2, w)) / (2 * Math.tan(radiansOf(state.fov) / 2))
 }
 
 /** How far the air lets the viewer see with none of it, in metres. */

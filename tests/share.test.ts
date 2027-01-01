@@ -3,14 +3,14 @@ import { describe, test } from 'node:test'
 import { LANGS } from '../src/i18n/index.ts'
 import { decode, encode, SHARE_GROUPS, SHARED_BY_DEFAULT, type ShareGroup } from '../src/share.ts'
 import { SECTIONS } from '../src/sections.ts'
-import { initial, type Sandbox } from '../src/state.ts'
+import { initial, type Sandbox, type Setup } from '../src/state.ts'
 import { go, STOPS } from '../src/tour.ts'
 import type { Shareable } from '../src/store.ts'
 
 const ALL: ReadonlySet<ShareGroup> = new Set(SHARE_GROUPS)
 
 /** A setup with the given fields changed, so a test can state only what it needs. */
-const saved = (fields: Partial<Sandbox> = {}, lang: Shareable['lang'] = 'en'): Shareable => ({
+const saved = (fields: Setup = {}, lang: Shareable['lang'] = 'en'): Shareable => ({
   state: Object.assign(initial(), fields),
   lang,
 })

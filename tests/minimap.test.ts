@@ -18,17 +18,18 @@ import {
   ZOOM_OUT,
 } from '../src/minimap.ts'
 import { regionAt } from '../src/places.ts'
-import { initial, type Sandbox } from '../src/state.ts'
+import { initial, type Sandbox, type Setup } from '../src/state.ts'
 import { Recorder } from './recorder.ts'
+import { asDegrees } from '../src/angle.ts'
 
 /** A sandbox with the given fields changed, so a test can state only what it needs. */
-const sandbox = (fields: Partial<Sandbox> = {}): Sandbox => Object.assign(initial(), fields)
+const sandbox = (fields: Setup = {}): Sandbox => Object.assign(initial(), fields)
 
 /** A map 200 px across reaching 100 m, so that one metre is one pixel. */
-const METRE: MapView = { x: 0, z: 0, yaw: 0, reach: 100, size: 200 }
+const METRE: MapView = { x: 0, z: 0, yaw: asDegrees(0), reach: 100, size: 200 }
 
 /** Draw the map for a sandbox, and hand back what the pen was asked to do. */
-const draw = (fields: Partial<Sandbox> = {}): Recorder => {
+const draw = (fields: Setup = {}): Recorder => {
   const pen = new Recorder()
   drawMinimap(pen, EN, sandbox(fields), { size: 160, aspect: 1.5, dpr: 2 })
   return pen
@@ -75,25 +76,25 @@ describe('onMap', () => {
 describe('onMap with the map turned', () => {
   /** Ahead is up, so facing east puts the ground to the east at the top. */
   test('draws what is ahead at the top', () => {
-    const [mx, my] = onMap({ ...METRE, yaw: 90 }, 40, 0)
+    const [mx, my] = onMap({ ...METRE, yaw: asDegrees(90) }, 40, 0)
     ok(Math.abs(mx - 100) < 1e-9)
     ok(Math.abs(my - 60) < 1e-9)
   })
 
   test('draws what is behind at the bottom', () => {
-    const [, my] = onMap({ ...METRE, yaw: 90 }, -40, 0)
+    const [, my] = onMap({ ...METRE, yaw: asDegrees(90) }, -40, 0)
     ok(Math.abs(my - 140) < 1e-9)
   })
 
   /** Facing east puts north on the left, which is what a walker expects. */
   test('puts north on the left of a viewer facing east', () => {
-    const [mx] = onMap({ ...METRE, yaw: 90 }, 0, 40)
+    const [mx] = onMap({ ...METRE, yaw: asDegrees(90) }, 0, 40)
     ok(Math.abs(mx - 60) < 1e-9)
   })
 
   test('puts the viewer in the middle however the map is turned', () => {
     for (const yaw of [0, 37, 90, 180, 300]) {
-      const [mx, my] = onMap({ ...METRE, yaw }, 0, 0)
+      const [mx, my] = onMap({ ...METRE, yaw: asDegrees(yaw) }, 0, 0)
       ok(Math.abs(mx - 100) < 1e-9 && Math.abs(my - 100) < 1e-9, `the middle moved at yaw ${yaw}`)
     }
   })
@@ -102,7 +103,7 @@ describe('onMap with the map turned', () => {
 describe('offMap', () => {
   test('undoes onMap however the map is turned', () => {
     for (const yaw of [0, 37, 90, 180, 300]) {
-      const view = { ...METRE, x: 12, z: -34, yaw }
+      const view = { ...METRE, x: 12, z: -34, yaw: asDegrees(yaw) }
       for (const [x, z] of [
         [0, 0],
         [40, -15],
@@ -118,17 +119,17 @@ describe('offMap', () => {
 
 describe('northAt', () => {
   test('rides the rim as the map turns away from north', () => {
-    const [topX, topY] = northAt(200, 0)
+    const [topX, topY] = northAt(200, asDegrees(0))
     ok(Math.abs(topX - 100) < 1e-9 && topY < 100, 'north is not at the top of a map facing north')
-    const [leftX, leftY] = northAt(200, 90)
+    const [leftX, leftY] = northAt(200, asDegrees(90))
     ok(leftX < 100 && Math.abs(leftY - 100) < 1e-9, 'north is not on the left of a map facing east')
-    const [, downY] = northAt(200, 180)
+    const [, downY] = northAt(200, asDegrees(180))
     ok(downY > 100, 'north is not at the bottom of a map facing south')
   })
 
   test('keeps the mark inside the disc', () => {
     for (const yaw of [0, 45, 90, 137, 180, 270]) {
-      const [mx, my] = northAt(200, yaw)
+      const [mx, my] = northAt(200, asDegrees(yaw))
       ok(Math.hypot(mx - 100, my - 100) < 100, `the mark left the disc at yaw ${yaw}`)
     }
   })
@@ -251,17 +252,19 @@ describe('clash', () => {
 describe('runs', () => {
   /** Out at sea nothing grows, so the map paints no cover at all. */
   test('finds nothing growing on the water', () => {
-    deepStrictEqual(runs({ x: 4000, z: 0, yaw: 0, reach: 500, size: 160 }), [])
+    deepStrictEqual(runs({ x: 4000, z: 0, yaw: asDegrees(0), reach: 500, size: 160 }), [])
   })
 
   test('finds wood in the wood and meadow in the meadows', () => {
-    const covers = new Set(runs({ x: -540, z: 640, yaw: 0, reach: 900, size: 160 }).map(found => found.cover))
+    const covers = new Set(
+      runs({ x: -540, z: 640, yaw: asDegrees(0), reach: 900, size: 160 }).map(found => found.cover),
+    )
     ok(covers.has('sunsetWood'), 'the wood is not painted over the wood')
     ok(covers.has('greenMeadows'), 'no meadow is painted around the wood')
   })
 
   test('keeps every run inside the map', () => {
-    for (const found of runs({ x: 0, z: 400, yaw: 0, reach: 600, size: 160 })) {
+    for (const found of runs({ x: 0, z: 400, yaw: asDegrees(0), reach: 600, size: 160 })) {
       ok(found.x >= 0 && found.y >= 0, 'a run starts outside the map')
       ok(found.x + found.w <= 160.001 && found.y + found.h <= 160.001, 'a run runs past the map')
     }
@@ -269,7 +272,7 @@ describe('runs', () => {
 
   /** What the map paints and what its caption says come from the one function. */
   test('paints what regionAt names at the middle of a cell', () => {
-    const view: MapView = { x: 0, z: 400, yaw: 0, reach: 600, size: 160 }
+    const view: MapView = { x: 0, z: 400, yaw: asDegrees(0), reach: 600, size: 160 }
     const cells = Math.round(view.size / 4)
     const wide = view.size / cells
     for (const found of runs(view)) {
@@ -309,7 +312,7 @@ describe('the captions over the ground', () => {
    */
   test('keeps every word inside the disc', () => {
     const pen = new Recorder()
-    drawMinimap(pen, EN, { ...initial(), x: 0, z: 60, yaw: 90 }, { size: 168, aspect: 1.3, dpr: 1 })
+    drawMinimap(pen, EN, { ...initial(), x: 0, z: 60, yaw: asDegrees(90) }, { size: 168, aspect: 1.3, dpr: 1 })
     const mid = 84
     for (const [text, left, top] of pen.of('fillText')) {
       const wide = String(text).length * 7

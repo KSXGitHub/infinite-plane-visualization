@@ -3,7 +3,7 @@ import { EN } from '../src/i18n/en.ts'
 import { thingName } from '../src/thing.ts'
 import { describe, test } from 'node:test'
 import { type Camera, DOT, INSTANCE, Scene } from '../src/life/scene.ts'
-import { initial, type Sandbox } from '../src/state.ts'
+import { initial, type Sandbox, type Setup } from '../src/state.ts'
 import { FIXTURES } from '../src/world.ts'
 
 /** A camera at the harbour, with the given fields changed. */
@@ -26,7 +26,7 @@ const camera = (fields: Partial<Camera> = {}): Camera =>
     fields,
   )
 
-const shown = (fields: Partial<Sandbox> = {}): Sandbox => Object.assign(initial(), fields)
+const shown = (fields: Setup = {}): Sandbox => Object.assign(initial(), fields)
 
 /** How many instances were filled across every mesh of a list. */
 const count = (list: Map<string, number[]>): number =>

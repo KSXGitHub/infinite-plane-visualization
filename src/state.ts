@@ -12,6 +12,7 @@
  * parallel projection exactly.
  */
 
+import { asDegrees, type Degrees } from './angle.ts'
 import { STANDING_HEIGHT } from './constants.ts'
 import { GENTLE_BREEZE } from './wind.ts'
 
@@ -40,10 +41,10 @@ export interface Sandbox {
   /** Eye height in metres. Negative is below the ground, which is allowed. */
   h: number
   /** Where the viewer is looking, in degrees. */
-  yaw: number
-  pitch: number
+  yaw: Degrees
+  pitch: Degrees
   /** The vertical field of view in degrees, which only a standing eye uses. */
-  fov: number
+  fov: Degrees
   /** How far the camera has retreated: 0 at the eye, 1 parallel projection. */
   b: number
   /** The distance from the focus point to the camera, in metres. */
@@ -63,7 +64,7 @@ export interface Sandbox {
   /** How hard the wind blows, in metres a second. */
   wind: number
   /** The bearing the wind blows from, in degrees clockwise from north. */
-  windFrom: number
+  windFrom: Degrees
   /** How strongly the grid is drawn, as a multiple of what the page draws it at. */
   gridInk: number
   /** Gravity in multiples of one standard gravity, 0 for straight light. */
@@ -104,9 +105,9 @@ export const initial = (): Sandbox => ({
   x: 0,
   z: 0,
   h: STANDING_HEIGHT,
-  yaw: 8,
-  pitch: -6,
-  fov: 65,
+  yaw: asDegrees(8),
+  pitch: asDegrees(-6),
+  fov: asDegrees(65),
   b: 0,
   D: 1,
   Fy: 0,
@@ -115,7 +116,7 @@ export const initial = (): Sandbox => ({
   gridInk: 1,
   full: 0,
   wind: GENTLE_BREEZE,
-  windFrom: 241,
+  windFrom: asDegrees(241),
   g: 0,
   air: 0,
   stop: 0,
@@ -139,6 +140,19 @@ export const initial = (): Sandbox => ({
   min: 0,
   auto: 0,
 })
+
+/**
+ * A setup the sandbox can be put into, with its angles as plain numbers.
+ *
+ * A tour stop and a test each name the few fields they care about and leave
+ * the rest, and each writes an angle out as the count of degrees it is rather
+ * than carrying one in from somewhere that already knows the unit. So a setup
+ * is written in plain numbers, and `setup` is where they are taken as degrees.
+ */
+export type Setup = { readonly [K in keyof Sandbox]?: Sandbox[K] extends Degrees ? number : Sandbox[K] }
+
+/** A setup as the sandbox's own fields. */
+export const setup = (fields: Setup): Partial<Sandbox> => fields as Partial<Sandbox>
 
 /** The switches the life and the sky read, which `life.ts` is handed whole. */
 export type Shown = Pick<

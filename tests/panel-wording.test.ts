@@ -4,11 +4,11 @@ import { describe, test } from 'node:test'
 import { setB } from '../src/camera.ts'
 import { ISOMETRIC_PITCH, note, type SkyStatus, wording } from '../src/panel/wording.ts'
 import { frameTo, heightTo, ONE_G } from '../src/scales.ts'
-import { initial, type Sandbox } from '../src/state.ts'
+import { initial, type Sandbox, type Setup } from '../src/state.ts'
 import { STOPS } from '../src/tour.ts'
 
 /** A sandbox with the given fields changed, so a test can state only what it needs. */
-const sandbox = (fields: Partial<Sandbox> = {}): Sandbox => Object.assign(initial(), fields)
+const sandbox = (fields: Setup = {}): Sandbox => Object.assign(initial(), fields)
 
 /** A sky with both catalogues already read. */
 const READY: SkyStatus = { skyFailed: false, skyLoading: false }

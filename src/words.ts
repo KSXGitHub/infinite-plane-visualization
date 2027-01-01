@@ -7,6 +7,7 @@
  * for digits is written as a power of ten.
  */
 
+import type { Degrees } from './angle.ts'
 import { AU, LIGHT_YEAR } from './constants.ts'
 import type { Say } from './i18n/say.ts'
 
@@ -61,7 +62,7 @@ export const gfmt = (say: Say, g: number): string => {
 }
 
 /** An angle in degrees, as many digits as it is worth and no more. */
-export const deg = (say: Say, d: number): string => {
+export const deg = (say: Say, d: Degrees): string => {
   const a = Math.abs(d)
   return a === 0
     ? `${count(say, 0)}°`

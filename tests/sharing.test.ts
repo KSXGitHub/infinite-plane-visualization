@@ -4,14 +4,14 @@ import { EN } from '../src/i18n/en.ts'
 import { findPanel } from '../src/panel.ts'
 import { decode, SHARE_GROUPS, SHARED_BY_DEFAULT, type ShareGroup } from '../src/share.ts'
 import { bindShare, linkTo, openShare, shareState, type ShareAsk, type SharePieces } from '../src/sharing.ts'
-import { initial, type Sandbox } from '../src/state.ts'
+import { initial, type Setup } from '../src/state.ts'
 import type { Shareable } from '../src/store.ts'
 import { openPage, type Page } from './dom.ts'
 
 /** The share panel as the page holds it, with a setup to make links of. */
 const shareOn = (
   page: Page,
-  fields: Partial<Sandbox> = {},
+  fields: Setup = {},
   copy: (text: string) => Promise<void> = () => Promise.resolve(),
 ): {
   readonly pieces: SharePieces

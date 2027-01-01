@@ -45,9 +45,6 @@ export const SCALE_HEIGHT = 8400
  */
 export const STANDING_HEIGHT = 1.7
 
-/** Degrees to radians, for the angles the controls are written in. */
-export const RADIANS = Math.PI / 180
-
 /** The painted square on the ground, as the four corners the overlay traces. */
 export const SQUARE: readonly (readonly [x: number, z: number])[] = [
   [-1, 13],

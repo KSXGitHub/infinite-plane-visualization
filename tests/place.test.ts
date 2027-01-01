@@ -4,10 +4,10 @@ import { L, view } from '../src/camera.ts'
 import { LIGHT_YEAR } from '../src/constants.ts'
 import { fall } from '../src/projection.ts'
 import { place, placed } from '../src/sky/place.ts'
-import { initial, type Sandbox } from '../src/state.ts'
+import { initial, type Sandbox, type Setup } from '../src/state.ts'
 
 /** A sandbox with the given fields changed, so a test can state only what it needs. */
-const sandbox = (fields: Partial<Sandbox>): Sandbox => Object.assign(initial(), fields)
+const sandbox = (fields: Setup): Sandbox => Object.assign(initial(), fields)
 
 /**
  * The height of the falling sight line that leaves height `from` with slope

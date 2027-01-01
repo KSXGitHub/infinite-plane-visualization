@@ -5,10 +5,10 @@ import { L, view } from '../src/camera.ts'
 import { fillBall } from '../src/sky/ball.ts'
 import { parse, Sky } from '../src/sky/catalogue.ts'
 import { Sprites, STRIDE } from '../src/sky/sprites.ts'
-import { initial, type Sandbox } from '../src/state.ts'
+import { initial, type Sandbox, type Setup } from '../src/state.ts'
 
 /** A sandbox with the given fields changed, so a test can state only what it needs. */
-const sandbox = (fields: Partial<Sandbox> = {}): Sandbox => Object.assign(initial(), fields)
+const sandbox = (fields: Setup = {}): Sandbox => Object.assign(initial(), fields)
 
 const sky = new Sky()
 sky.stars = parse(await readFile('public/stars.csv', 'utf8'), 'stars')

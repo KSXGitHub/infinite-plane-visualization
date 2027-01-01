@@ -6,7 +6,8 @@
  * back as text, so what the page claims can be checked without drawing it.
  */
 
-import { EARTH_RADIUS, RADIANS } from './constants.ts'
+import { asRadians, degreesOf } from './angle.ts'
+import { EARTH_RADIUS } from './constants.ts'
 import type { NameKey, Say } from './i18n/say.ts'
 import type { Vec3 } from './math.ts'
 import type { View } from './camera.ts'
@@ -153,18 +154,20 @@ export const describe = (scene: Scene): Readout => {
               ])
 
   const rr = Math.abs(EARTH_RADIUS + h)
-  const dip = rr > EARTH_RADIUS ? Math.acos(EARTH_RADIUS / rr) : 0
+  const dip = asRadians(rr > EARTH_RADIUS ? Math.acos(EARTH_RADIUS / rr) : 0)
   const earth =
     rr <= EARTH_RADIUS
       ? say.horizon.insideEarth
-      : say.horizon.earth(deg(say, dip / RADIANS), dist(say, EARTH_RADIUS * dip), low)
+      : say.horizon.earth(deg(say, degreesOf(dip)), dist(say, EARTH_RADIUS * dip), low)
   const top = view.k ? -view.f[1] / (view.k * view.u[1] * view.half) : 9
   const out = top > 1 ? say.horizon.aboveFrame : top < -1 ? say.horizon.belowFrame : ''
   const plane = g
     ? low
       ? state.b
         ? say.horizon.undersideOnly
-        : say.horizon.ceiling(deg(say, Math.atan(Math.sqrt((-h / g) * (h / g + 2)) / (1 + h / g)) / RADIANS))
+        : say.horizon.ceiling(
+            deg(say, degreesOf(asRadians(Math.atan(Math.sqrt((-h / g) * (h / g + 2)) / (1 + h / g))))),
+          )
       : state.b
         ? say.horizon.everyLineFalls
         : say.horizon.noneButUp

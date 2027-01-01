@@ -1,7 +1,7 @@
 import { ok, strictEqual } from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import { frame } from '../src/scales.ts'
-import { initial, type Sandbox } from '../src/state.ts'
+import { initial, type Sandbox, type Setup } from '../src/state.ts'
 import { walk, zoomBy } from '../src/walk.ts'
 
 /** How long one frame is taken to last, in seconds. */
@@ -10,8 +10,7 @@ const DT = 0.5
 /** The stick at rest, which is where it is for a walk on the keys alone. */
 const RESTING: readonly [number, number] = [0, 0]
 
-const standing = (fields: Partial<Sandbox> = {}): Sandbox =>
-  Object.assign(initial(), { b: 0, h: 1.7, x: 0, z: 0, yaw: 0 }, fields)
+const standing = (fields: Setup = {}): Sandbox => Object.assign(initial(), { b: 0, h: 1.7, x: 0, z: 0, yaw: 0 }, fields)
 
 describe('walking', () => {
   test('stands still with nothing held', () => {

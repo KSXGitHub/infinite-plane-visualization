@@ -11,6 +11,7 @@ import {
   windShow,
   windVector,
 } from '../src/wind.ts'
+import { asDegrees } from '../src/angle.ts'
 
 /** How near two numbers have to be to count as the same here. */
 const CLOSE = 1e-12
@@ -30,14 +31,14 @@ describe('which way the wind blows', () => {
       [180, 0, 1],
       [270, 1, 0],
     ] as const) {
-      const [x, z] = windVector(1, from)
+      const [x, z] = windVector(1, asDegrees(from))
       ok(Math.abs(x - east) < 1e-9 && Math.abs(z - north) < 1e-9, `from ${from}: ${x}, ${z}`)
     }
   })
 
   test('blows as hard as it is given', () => {
     for (const speed of [0, 1, GENTLE_BREEZE, STORM, WIND_TOP]) {
-      const [x, z] = windVector(speed, 37)
+      const [x, z] = windVector(speed, asDegrees(37))
       ok(Math.abs(Math.hypot(x, z) - speed) < CLOSE, `${speed}: ${Math.hypot(x, z)}`)
     }
   })
@@ -57,13 +58,13 @@ describe('which way the wind blows', () => {
   })
 
   test('reads a bearing outside one turn as the bearing inside it', () => {
-    const [x, z] = windVector(3, 400)
-    const [x2, z2] = windVector(3, 40)
+    const [x, z] = windVector(3, asDegrees(400))
+    const [x2, z2] = windVector(3, asDegrees(40))
     ok(Math.abs(x - x2) < 1e-9 && Math.abs(z - z2) < 1e-9, `${x}, ${z} against ${x2}, ${z2}`)
   })
 
   test('stands still where it blows at nothing', () => {
-    const [x, z] = windVector(0, 241)
+    const [x, z] = windVector(0, asDegrees(241))
     strictEqual(Math.abs(x), 0)
     strictEqual(Math.abs(z), 0)
   })

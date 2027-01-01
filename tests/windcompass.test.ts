@@ -2,6 +2,7 @@ import { ok, strictEqual } from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import { CARDINALS } from '../src/compass.ts'
 import { type Arrow, arrowOf, arrowOutline, draggedTo, grabbed, labelAt } from '../src/windcompass.ts'
+import { asDegrees } from '../src/angle.ts'
 
 /** The compass these tests place pieces on, whose middle is at 100, 100. */
 const SIZE = 200
@@ -11,21 +12,21 @@ const CLOSE = 1e-9
 
 describe('labelAt', () => {
   test('puts north at the top of a compass facing north', () => {
-    const [x, y] = labelAt(SIZE, 'north', 0)
+    const [x, y] = labelAt(SIZE, 'north', asDegrees(0))
     ok(Math.abs(x - 100) < CLOSE && y < 100, `north sits at ${x}, ${y}`)
   })
 
   test('rides the labels round as the viewer turns', () => {
-    const [northX, northY] = labelAt(SIZE, 'north', 90)
+    const [northX, northY] = labelAt(SIZE, 'north', asDegrees(90))
     ok(northX < 100 && Math.abs(northY - 100) < CLOSE, 'north is not to the left of a compass facing east')
-    const [eastX, eastY] = labelAt(SIZE, 'east', 90)
+    const [eastX, eastY] = labelAt(SIZE, 'east', asDegrees(90))
     ok(Math.abs(eastX - 100) < CLOSE && eastY < 100, 'east is not at the top of a compass facing east')
   })
 
   test('keeps every label inside the compass', () => {
     for (const yaw of [0, 45, 90, 137, 180, 270]) {
       for (const which of CARDINALS) {
-        const [x, y] = labelAt(SIZE, which, yaw)
+        const [x, y] = labelAt(SIZE, which, asDegrees(yaw))
         ok(Math.hypot(x - 100, y - 100) < 100, `${which} left the compass at yaw ${yaw}`)
       }
     }
@@ -39,18 +40,18 @@ describe('arrowOf', () => {
    * wind from the west blows east, and a wind from the north blows south.
    */
   test('roots the arrow at the source and points it the way the wind blows', () => {
-    const west = arrowOf(SIZE, 270, 0)
+    const west = arrowOf(SIZE, asDegrees(270), asDegrees(0))
     ok(west.root[0] < 100, `the root of a wind from the west sits at ${west.root[0]}`)
     ok(west.point[0] > 100, `the point of a wind from the west sits at ${west.point[0]}`)
     ok(Math.abs(west.root[1] - 100) < CLOSE && Math.abs(west.point[1] - 100) < CLOSE, 'the arrow left the axis')
-    const north = arrowOf(SIZE, 0, 0)
+    const north = arrowOf(SIZE, asDegrees(0), asDegrees(0))
     ok(north.root[1] < 100, `the root of a wind from the north sits at ${north.root[1]}`)
     ok(north.point[1] > 100, `the point of a wind from the north sits at ${north.point[1]}`)
   })
 
   /** The compass is turned to face the viewer's heading, so the arrow turns with it. */
   test('turns the arrow as the viewer turns', () => {
-    const { root, point } = arrowOf(SIZE, 270, 90)
+    const { root, point } = arrowOf(SIZE, asDegrees(270), asDegrees(90))
     ok(root[1] > 100, `the root of a wind from behind sits at ${root[1]}`)
     ok(point[1] < 100, `the point of a wind from behind sits at ${point[1]}`)
     ok(Math.abs(root[0] - 100) < CLOSE && Math.abs(point[0] - 100) < CLOSE, 'the arrow left the axis')
@@ -58,7 +59,7 @@ describe('arrowOf', () => {
 
   test('sets the two ends opposite each other about the middle', () => {
     for (const windFrom of [0, 73, 180, 241, 359]) {
-      const { root, point } = arrowOf(SIZE, windFrom, 31)
+      const { root, point } = arrowOf(SIZE, asDegrees(windFrom), asDegrees(31))
       ok(Math.abs(root[0] + point[0] - 200) < CLOSE, `the ends are not opposite across at ${windFrom}`)
       ok(Math.abs(root[1] + point[1] - 200) < CLOSE, `the ends are not opposite down at ${windFrom}`)
     }
@@ -81,7 +82,7 @@ const alongOf = (arrow: Arrow, corner: readonly [number, number]): number => {
 
 describe('arrowOutline', () => {
   test("starts at the arrow's point", () => {
-    const arrow = arrowOf(SIZE, 241, 17)
+    const arrow = arrowOf(SIZE, asDegrees(241), asDegrees(17))
     const [tip] = arrowOutline(arrow)
     ok(tip, 'the outline has no corners')
     ok(Math.hypot(tip[0] - arrow.point[0], tip[1] - arrow.point[1]) < CLOSE, `the outline starts at ${tip.join(', ')}`)
@@ -94,7 +95,7 @@ describe('arrowOutline', () => {
    * the root rather than forward at the point.
    */
   test('spreads its widest corners at the root, not at the point', () => {
-    const arrow = arrowOf(SIZE, 241, 17)
+    const arrow = arrowOf(SIZE, asDegrees(241), asDegrees(17))
     const corners = arrowOutline(arrow)
     const widest = [...corners].sort((a, b) => offsetOf(arrow, b) - offsetOf(arrow, a)).slice(0, 2)
     for (const corner of widest) {
@@ -103,7 +104,7 @@ describe('arrowOutline', () => {
   })
 
   test('keeps every corner between the root and the point', () => {
-    const arrow = arrowOf(SIZE, 241, 17)
+    const arrow = arrowOf(SIZE, asDegrees(241), asDegrees(17))
     for (const corner of arrowOutline(arrow)) {
       const along = alongOf(arrow, corner)
       ok(along >= -CLOSE && along <= 1 + CLOSE, `a corner sits ${along} along the arrow`)
@@ -116,7 +117,7 @@ describe('arrowOutline', () => {
    * the middle of it, and a corner on one side has its match on the other.
    */
   test('draws both sides of the arrow alike', () => {
-    const corners = arrowOutline(arrowOf(SIZE, 90, 0))
+    const corners = arrowOutline(arrowOf(SIZE, asDegrees(90), asDegrees(0)))
     for (const corner of corners) {
       ok(
         corners.some(
@@ -130,30 +131,30 @@ describe('arrowOutline', () => {
 
 describe('grabbed', () => {
   test('takes hold of the end a press landed nearer', () => {
-    const { root, point } = arrowOf(SIZE, 270, 0)
-    strictEqual(grabbed(SIZE, 270, 0, root[0] - 4, root[1] + 3), 'root')
-    strictEqual(grabbed(SIZE, 270, 0, point[0] + 4, point[1] - 3), 'point')
+    const { root, point } = arrowOf(SIZE, asDegrees(270), asDegrees(0))
+    strictEqual(grabbed(SIZE, asDegrees(270), asDegrees(0), root[0] - 4, root[1] + 3), 'root')
+    strictEqual(grabbed(SIZE, asDegrees(270), asDegrees(0), point[0] + 4, point[1] - 3), 'point')
   })
 
   /** A press near the middle names no bearing, so it takes hold of nothing. */
   test('takes hold of neither end near the middle', () => {
-    strictEqual(grabbed(SIZE, 270, 0, 104, 97), null)
+    strictEqual(grabbed(SIZE, asDegrees(270), asDegrees(0), 104, 97), null)
   })
 })
 
 describe('draggedTo', () => {
   test('sets the wind to come from where the root was dragged', () => {
-    strictEqual(draggedTo(SIZE, 'root', 0, 160, 100), 90)
-    strictEqual(draggedTo(SIZE, 'root', 0, 100, 40), 0)
+    strictEqual(draggedTo(SIZE, 'root', asDegrees(0), 160, 100), 90)
+    strictEqual(draggedTo(SIZE, 'root', asDegrees(0), 100, 40), 0)
   })
 
   test('sets the wind to come from behind where the point was dragged', () => {
-    strictEqual(draggedTo(SIZE, 'point', 0, 160, 100), 270)
-    strictEqual(draggedTo(SIZE, 'point', 0, 100, 40), 180)
+    strictEqual(draggedTo(SIZE, 'point', asDegrees(0), 160, 100), 270)
+    strictEqual(draggedTo(SIZE, 'point', asDegrees(0), 100, 40), 180)
   })
 
   test('reads the drag against the heading the disc is turned to', () => {
-    strictEqual(draggedTo(SIZE, 'root', 90, 100, 40), 90)
+    strictEqual(draggedTo(SIZE, 'root', asDegrees(90), 100, 40), 90)
   })
 
   /**
@@ -162,6 +163,6 @@ describe('draggedTo', () => {
    * 23.199 degrees, which is 23 once rounded.
    */
   test('holds the bearing it gives to whole degrees', () => {
-    strictEqual(draggedTo(SIZE, 'root', 0, 130, 30), 23)
+    strictEqual(draggedTo(SIZE, 'root', asDegrees(0), 130, 30), 23)
   })
 })

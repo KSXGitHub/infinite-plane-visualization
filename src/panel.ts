@@ -10,6 +10,7 @@
  * fight the drag.
  */
 
+import { asDegrees } from './angle.ts'
 import {
   CLEAR,
   frame,
@@ -491,25 +492,25 @@ export const toView = (state: Sandbox, v: ViewName): void => {
   }
   if (state.fov < 20 || state.fov > 80) {
     const w = frame(state)
-    state.fov = 50
+    state.fov = asDegrees(50)
     setFrame(state, Math.max(w, 20))
   }
   state.b = 1
   if (v === 'iso') {
-    state.yaw = 45
-    state.pitch = ISOMETRIC_PITCH
+    state.yaw = asDegrees(45)
+    state.pitch = asDegrees(ISOMETRIC_PITCH)
   }
   if (v === 'under') {
-    state.yaw = 45
-    state.pitch = -ISOMETRIC_PITCH
+    state.yaw = asDegrees(45)
+    state.pitch = asDegrees(-ISOMETRIC_PITCH)
   }
   if (v === 'top') {
-    state.yaw = 0
-    state.pitch = -90
+    state.yaw = asDegrees(0)
+    state.pitch = asDegrees(-90)
   }
   if (v === 'edge') {
-    state.yaw = 0
-    state.pitch = 0
+    state.yaw = asDegrees(0)
+    state.pitch = asDegrees(0)
     state.Fy = 0
   }
 }
@@ -621,7 +622,7 @@ export const bindPanel = (panel: Panel, state: Sandbox, on: Handlers): void => {
     state.wind = v * WIND_TOP
   })
   slider(panel.windCompass.range, v => {
-    state.windFrom = v
+    state.windFrom = asDegrees(v)
   })
   bindWindCompass(panel.windCompass, state, on)
   panel.grid.addEventListener('click', e => {

@@ -3,18 +3,18 @@ import { EN } from '../src/i18n/en.ts'
 import { readFile } from 'node:fs/promises'
 import { describe, test } from 'node:test'
 import { view } from '../src/camera.ts'
-import { RADIANS } from '../src/constants.ts'
 import { fill } from '../src/sky/bodies.ts'
 import { parse, Sky } from '../src/sky/catalogue.ts'
 import { PLANETS, SATURN_POLE, SUN } from '../src/sky/planets.ts'
 import { KIND, Sprites, STRIDE } from '../src/sky/sprites.ts'
-import { initial, type Sandbox } from '../src/state.ts'
+import { initial, type Sandbox, type Setup } from '../src/state.ts'
+import { asDegrees, asRadians, degreesOf } from '../src/angle.ts'
 
 /** A sandbox with the given fields changed, so a test can state only what it needs. */
-const sandbox = (fields: Partial<Sandbox> = {}): Sandbox => Object.assign(initial(), fields)
+const sandbox = (fields: Setup = {}): Sandbox => Object.assign(initial(), fields)
 
 /** A sandbox aimed at one of the bodies, which is how each is brought into the frame. */
-const aimedAt = (name: string, fields: Partial<Sandbox> = {}): Sandbox => {
+const aimedAt = (name: string, fields: Setup = {}): Sandbox => {
   const body = PLANETS.find(planet => planet.name === name)
   ok(body, `there is no body called ${name}`)
   const [x, y, z] = body.at
@@ -22,8 +22,8 @@ const aimedAt = (name: string, fields: Partial<Sandbox> = {}): Sandbox => {
     b: 0,
     h: 1.7,
     air: 0,
-    yaw: Math.atan2(x, z) / RADIANS,
-    pitch: Math.atan2(y, Math.hypot(x, z)) / RADIANS,
+    yaw: degreesOf(asRadians(Math.atan2(x, z))),
+    pitch: degreesOf(asRadians(Math.atan2(y, Math.hypot(x, z)))),
     ...fields,
   })
 }
@@ -137,7 +137,7 @@ describe('fill', () => {
     const state = sandbox({ b: 0, h: 1.7, yaw: 0, pitch: 0 })
     state.x = SUN.at[0]
     state.z = SUN.at[2]
-    state.pitch = 90
+    state.pitch = asDegrees(90)
     ok(paint(state, false, true).aim !== null, 'the first pane found nothing')
     strictEqual(paint(state, false, false).aim, null)
   })

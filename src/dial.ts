@@ -10,19 +10,19 @@
  * in, which is how both a canvas and a box of the page measure one.
  */
 
+import { asDegrees, asRadians, type Degrees, degreesOf, radiansOf } from './angle.ts'
 import { bearing } from './compass.ts'
-import { RADIANS } from './constants.ts'
 
 /** Where a bearing sits on a circle of that size, `inset` pixels in from its rim. */
-export const dialAt = (size: number, inset: number, degrees: number, yaw: number): readonly [number, number] => {
+export const dialAt = (size: number, inset: number, degrees: Degrees, yaw: Degrees): readonly [number, number] => {
   const mid = size / 2
   const out = mid - inset
-  const turn = (degrees - yaw) * RADIANS
+  const turn = radiansOf(asDegrees(degrees - yaw))
   return [mid + Math.sin(turn) * out, mid - Math.cos(turn) * out]
 }
 
 /** Which bearing a point on that circle lies in, which `dialAt` undoes. */
-export const dialBearing = (size: number, x: number, y: number, yaw: number): number => {
+export const dialBearing = (size: number, x: number, y: number, yaw: Degrees): Degrees => {
   const mid = size / 2
-  return bearing(yaw + Math.atan2(x - mid, mid - y) / RADIANS)
+  return bearing(asDegrees(yaw + degreesOf(asRadians(Math.atan2(x - mid, mid - y)))))
 }

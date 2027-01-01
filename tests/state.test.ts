@@ -2,6 +2,7 @@ import { ok, strictEqual } from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import { flag, initial } from '../src/state.ts'
 import { SQUARE_VIEW } from '../src/world.ts'
+import { asDegrees } from '../src/angle.ts'
 
 describe('flag', () => {
   /** The shaders take a switch as a number, so the panel's boolean becomes one. */
@@ -39,7 +40,7 @@ describe('initial', () => {
     const first = initial()
     const second = initial()
     ok(first !== second)
-    first.yaw = 123
+    first.yaw = asDegrees(123)
     strictEqual(second.yaw, initial().yaw)
   })
 })

@@ -11,9 +11,10 @@
  * stop's travel matches dragging the slider by hand.
  */
 
+import { asDegrees } from './angle.ts'
 import { ONE_GRAVITY_TURN, STANDING_HEIGHT } from './constants.ts'
 import { offGround } from './scales.ts'
-import type { Sandbox } from './state.ts'
+import { type Sandbox, type Setup, setup } from './state.ts'
 import { ships, SQUARE_VIEW } from './world.ts'
 
 /** A step of a travelling camera. It is called once a frame until it is done. */
@@ -21,7 +22,7 @@ export type Travel = (t: number) => boolean
 
 export interface Stop {
   /** The setup it puts the sandbox into. */
-  readonly s: Partial<Sandbox>
+  readonly s: Setup
   /** How far the camera retreats over the stop, as a position on the slider. */
   readonly dolly?: number
   /** How high the viewer climbs over the stop, in metres. */
@@ -119,21 +120,23 @@ export const go = (state: Sandbox, index: number, reduced: boolean): Travel | nu
   }
   // Every field the stop does not name keeps the value it has, except these
   // four, which would otherwise carry over from the stop before it.
-  const to: Sandbox = { ...state, world: 0, g: 0, air: 0, b: 0, ...q.s }
+  const to: Sandbox = { ...state, world: 0, g: 0, air: 0, b: 0, ...setup(q.s) }
   if (state.b === 0 && to.b === 0 && !reduced && state.g === 0 && to.g === 0) {
     state.world = to.world
     const a = { ...state }
     // Turn the short way round, however the two yaws are written.
-    to.yaw = a.yaw + ((((to.yaw - a.yaw) % 360) + 540) % 360) - 180
+    to.yaw = asDegrees(a.yaw + ((((to.yaw - a.yaw) % 360) + 540) % 360) - 180)
     let t0 = 0
     travel = t => {
       t0 ||= t
       const e = smooth(Math.min(1, (t - t0) / EASE))
       for (const k of ['x', 'z', 'yaw', 'pitch', 'air'] as const) {
-        state[k] = a[k] + (to[k] - a[k]) * e
+        // An angle is among the fields eased here, and a position between two
+        // angles is in their own unit.
+        state[k] = asDegrees(a[k] + (to[k] - a[k]) * e)
       }
       state.h = offGround(0.5 * Math.sinh(Math.asinh(a.h / 0.5) * (1 - e) + Math.asinh(to.h / 0.5) * e))
-      state.fov = Math.exp(Math.log(a.fov) * (1 - e) + Math.log(to.fov) * e)
+      state.fov = asDegrees(Math.exp(Math.log(a.fov) * (1 - e) + Math.log(to.fov) * e))
       if (e === 1) {
         Object.assign(state, to)
         return false

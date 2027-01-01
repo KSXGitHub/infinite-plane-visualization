@@ -7,6 +7,7 @@
  * than change the eye's height.
  */
 
+import { asDegrees } from './angle.ts'
 import { H } from './camera.ts'
 import { frame, setFrame } from './scales.ts'
 import type { Sandbox } from './state.ts'
@@ -40,7 +41,7 @@ export const zoomBy = (state: Sandbox, factor: number): void => {
   if (state.b) {
     setFrame(state, frame(state) * factor)
   } else {
-    state.fov = Math.min(115, Math.max(0.1, state.fov * factor))
+    state.fov = asDegrees(Math.min(115, Math.max(0.1, state.fov * factor)))
   }
 }
 

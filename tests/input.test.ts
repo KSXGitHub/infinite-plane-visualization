@@ -1,7 +1,7 @@
 import { deepStrictEqual, ok, strictEqual, throws } from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import { type Handlers, Input } from '../src/input.ts'
-import { initial, type Sandbox } from '../src/state.ts'
+import { initial, type Sandbox, type Setup } from '../src/state.ts'
 import { boxOf, elementIn, openPage, type Page } from './dom.ts'
 
 /** What the handlers were asked to do, so a test can read it back. */
@@ -29,7 +29,7 @@ interface Wired {
  * one: a drag turns by the field of view over the height, and without a
  * height every drag would turn by an infinity.
  */
-const wired = (fields: Partial<Sandbox> = {}, height = 800): Wired => {
+const wired = (fields: Setup = {}, height = 800): Wired => {
   const page = openPage()
   const canvas = elementIn(page, 'gl', HTMLCanvasElement)
   const stick = elementIn(page, 'stick', HTMLElement)

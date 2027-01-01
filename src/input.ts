@@ -7,6 +7,7 @@
  * that frame took, so the speed does not depend on the frame rate.
  */
 
+import { asDegrees, type Degrees } from './angle.ts'
 import type { Sandbox } from './state.ts'
 import { turnedBy } from './viewing.ts'
 
@@ -51,7 +52,7 @@ const LINE = 20
  * A pulled-back camera has no field of view of its own, since its frame is
  * measured in metres, so one is chosen that turns at a comfortable rate.
  */
-const TAKEN_FOV = 60
+const TAKEN_FOV = asDegrees(60)
 
 export class Input implements Motion {
   readonly keys = new Set<string>()
@@ -60,7 +61,7 @@ export class Input implements Motion {
   private readonly pointers = new Map<number, [number, number]>()
   private pinch = 0
   /** Where the pitch was when the drag started, which is clamped on the way. */
-  private restPitch = 0
+  private restPitch: Degrees = asDegrees(0)
   /** Whether the pointer was the page's at the last move it reported. */
   private taken = false
 
@@ -94,9 +95,9 @@ export class Input implements Motion {
           this.taken = true
           this.restPitch = state.pitch
         }
-        state.yaw += turn(e.movementX)
-        this.restPitch = Math.min(90, Math.max(-90, this.restPitch - turn(e.movementY)))
-        state.pitch = state.b === 1 && Math.abs(this.restPitch) < 0.35 ? 0 : this.restPitch
+        state.yaw = asDegrees(state.yaw + turn(e.movementX))
+        this.restPitch = asDegrees(Math.min(90, Math.max(-90, this.restPitch - turn(e.movementY))))
+        state.pitch = state.b === 1 && Math.abs(this.restPitch) < 0.35 ? asDegrees(0) : this.restPitch
         on.dirty()
         return
       }
@@ -122,11 +123,11 @@ export class Input implements Motion {
       // the viewer is dragging the scene rather than their own head.
       const k = state.b ? 0.3 : state.fov / cv.clientHeight
       const sense = state.b ? -1 : 1
-      state.yaw -= dx * k * sense
-      this.restPitch = Math.min(90, Math.max(-90, this.restPitch + dy * k * sense))
+      state.yaw = asDegrees(state.yaw - dx * k * sense)
+      this.restPitch = asDegrees(Math.min(90, Math.max(-90, this.restPitch + dy * k * sense)))
       // In parallel projection a pitch of exactly 0 is the edge-on view, so a
       // drag that lands within a sliver of level snaps to it.
-      state.pitch = state.b === 1 && Math.abs(this.restPitch) < 0.35 ? 0 : this.restPitch
+      state.pitch = state.b === 1 && Math.abs(this.restPitch) < 0.35 ? asDegrees(0) : this.restPitch
       on.dirty()
     })
     for (const n of ['pointerup', 'pointercancel'] as const) {

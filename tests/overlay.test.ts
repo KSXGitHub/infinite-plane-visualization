@@ -5,10 +5,10 @@ import { view } from '../src/camera.ts'
 import { type Chrome, drawNames, drawOverlay, tag } from '../src/overlay.ts'
 import { Recorder } from './recorder.ts'
 import type { Label } from '../src/sky/bodies.ts'
-import { initial, type Sandbox } from '../src/state.ts'
+import { initial, type Sandbox, type Setup } from '../src/state.ts'
 
 /** A sandbox with the given fields changed, so a test can state only what it needs. */
-const sandbox = (fields: Partial<Sandbox> = {}): Sandbox => Object.assign(initial(), fields)
+const sandbox = (fields: Setup = {}): Sandbox => Object.assign(initial(), fields)
 
 /** A label the sky filled, by default 100 px right and 50 px up from the middle. */
 const label = (name: string, m: number, X = 100, Y = 50): Label => ({

@@ -5,11 +5,11 @@ import { describe as group, test } from 'node:test'
 import { view } from '../src/camera.ts'
 import type { Vec3 } from '../src/math.ts'
 import { describe, type Item, type Scene } from '../src/readout.ts'
-import { initial, type Sandbox } from '../src/state.ts'
+import { initial, type Sandbox, type Setup } from '../src/state.ts'
 import { FIXTURES } from '../src/world.ts'
 
 /** A sandbox with the given fields changed, so a test can state only what it needs. */
-const sandbox = (fields: Partial<Sandbox>): Sandbox => Object.assign(initial(), fields)
+const sandbox = (fields: Setup): Sandbox => Object.assign(initial(), fields)
 
 /** A frame of the size the page opens at, with nothing alive in it. */
 const scene = (state: Sandbox, fields: Partial<Scene> = {}): Scene =>

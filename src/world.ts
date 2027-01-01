@@ -11,7 +11,7 @@
  * plane shows it whole.
  */
 
-import { RADIANS } from './constants.ts'
+import { asDegrees, type Degrees, radiansOf } from './angle.ts'
 import type { NameKey } from './i18n/say.ts'
 import type { Vec3 } from './math.ts'
 
@@ -32,9 +32,9 @@ export interface Fixture {
 }
 
 /** A distance and a bearing in degrees, as a position on the ground. */
-const at = (distance: number, bearing: number): [x: number, z: number] => [
-  distance * Math.sin(bearing * RADIANS),
-  distance * Math.cos(bearing * RADIANS),
+const at = (distance: number, bearing: Degrees): [x: number, z: number] => [
+  distance * Math.sin(radiansOf(bearing)),
+  distance * Math.cos(radiansOf(bearing)),
 ]
 
 const PERSON: Vec3 = [0.3, 0.85, 0.2]
@@ -99,7 +99,9 @@ const place = (
   mesh: NameKey,
 ): Fixture[] =>
   positions.map(position => {
-    const [x, z] = bearings ? at(position[0], position[1]) : position
+    // A position is written as two plain numbers, and `bearings` says whether
+    // the second of them is a bearing in degrees rather than a distance north.
+    const [x, z] = bearings ? at(position[0], asDegrees(position[1])) : position
     return { x, z, scale: 1, size, mesh }
   })
 

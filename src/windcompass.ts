@@ -14,6 +14,7 @@
  * for rather than the compass itself, so no key press is read here.
  */
 
+import { asDegrees, type Degrees } from './angle.ts'
 import { bearing, type Cardinal, cardinalBearing } from './compass.ts'
 import { dialAt, dialBearing } from './dial.ts'
 import type { Sandbox } from './state.ts'
@@ -42,7 +43,7 @@ export type WindState = Pick<Sandbox, 'windFrom' | 'yaw'>
 const insetFor = (size: number, out: number): number => (size / 2) * (1 - out)
 
 /** Where a direction's label sits on a compass of that size, at that heading. */
-export const labelAt = (size: number, which: Cardinal, yaw: number): readonly [number, number] =>
+export const labelAt = (size: number, which: Cardinal, yaw: Degrees): readonly [number, number] =>
   dialAt(size, insetFor(size, LABELS), cardinalBearing(which), yaw)
 
 /** The arrow, as the two ends of it. */
@@ -60,11 +61,11 @@ export interface Arrow {
  * turn from it, so the arrow runs the way the wind travels rather than back
  * along where it came from.
  */
-export const arrowOf = (size: number, windFrom: number, yaw: number): Arrow => {
+export const arrowOf = (size: number, windFrom: Degrees, yaw: Degrees): Arrow => {
   const inset = insetFor(size, ARROW)
   return {
     root: dialAt(size, inset, windFrom, yaw),
-    point: dialAt(size, inset, windFrom + 180, yaw),
+    point: dialAt(size, inset, asDegrees(windFrom + 180), yaw),
   }
 }
 
@@ -142,7 +143,7 @@ export type End = 'root' | 'point'
  * A press takes hold of whichever end it landed nearer, so that dragging the
  * point pushes the wind along rather than turning it back on itself.
  */
-export const grabbed = (size: number, windFrom: number, yaw: number, x: number, y: number): End | null => {
+export const grabbed = (size: number, windFrom: Degrees, yaw: Degrees, x: number, y: number): End | null => {
   const mid = size / 2
   if (Math.hypot(x - mid, y - mid) < size * MIDDLE) {
     return null
@@ -157,9 +158,9 @@ export const grabbed = (size: number, windFrom: number, yaw: number, x: number, 
  * The bearing the wind blows from once that end has been dragged to that
  * point, in whole degrees, which is the step the range holds to.
  */
-export const draggedTo = (size: number, end: End, yaw: number, x: number, y: number): number => {
+export const draggedTo = (size: number, end: End, yaw: Degrees, x: number, y: number): Degrees => {
   const pointed = dialBearing(size, x, y, yaw)
-  return bearing(Math.round(end === 'root' ? pointed : pointed + 180))
+  return bearing(asDegrees(Math.round(end === 'root' ? pointed : pointed + 180)))
 }
 
 /** The compass's own elements. */

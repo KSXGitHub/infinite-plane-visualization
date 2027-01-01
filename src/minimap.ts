@@ -17,9 +17,9 @@
  * without a canvas.
  */
 
+import { asDegrees, asRadians, type Degrees, degreesOf, radiansOf } from './angle.ts'
 import { L } from './camera.ts'
 import { cardinal } from './compass.ts'
-import { RADIANS } from './constants.ts'
 import { dialAt } from './dial.ts'
 import type { Say } from './i18n/say.ts'
 import type { Pen } from './overlay.ts'
@@ -37,7 +37,7 @@ export interface MapView {
   readonly x: number
   readonly z: number
   /** The bearing drawn at the top of the map, in degrees clockwise from north. */
-  readonly yaw: number
+  readonly yaw: Degrees
   /** How far the map reaches from its middle, in metres. */
   readonly reach: number
   /** How wide the map is drawn, in CSS pixels. */
@@ -74,7 +74,7 @@ export const clampZoom = (zoom: number): number => Math.min(ZOOM_IN, Math.max(ZO
 /** Where a point on the ground falls on the map, in pixels from its top left. */
 export const onMap = (view: MapView, x: number, z: number): readonly [number, number] => {
   const k = view.size / (2 * view.reach)
-  const turn = view.yaw * RADIANS
+  const turn = radiansOf(view.yaw)
   const cos = Math.cos(turn)
   const sin = Math.sin(turn)
   const east = x - view.x
@@ -89,7 +89,7 @@ export const offMap = (view: MapView, mx: number, my: number): readonly [number,
   const mid = view.size / 2
   const across = (mx - mid) * k
   const down = (my - mid) * k
-  const turn = view.yaw * RADIANS
+  const turn = radiansOf(view.yaw)
   const cos = Math.cos(turn)
   const sin = Math.sin(turn)
   return [view.x + across * cos - down * sin, view.z - across * sin - down * cos]
@@ -120,21 +120,21 @@ export const onScreen = (view: MapView, x: number, z: number, margin = 0): boole
  * and a camera pointed above the horizon by more than half its field of view
  * shows no ground at all, which is 0.
  */
-export const wedgeHalfAngle = (state: Sandbox, aspect: number): number => {
-  const up = Math.tan((state.fov * RADIANS) / 2)
+export const wedgeHalfAngle = (state: Sandbox, aspect: number): Degrees => {
+  const up = Math.tan(radiansOf(state.fov) / 2)
   const side = up * aspect
-  const pitch = state.pitch * RADIANS
+  const pitch = radiansOf(state.pitch)
   // How far up the frame a ray may sit and still reach the ground. Light that
   // falls brings every ray down, so the whole frame counts.
   const top = L(state) > 0 ? up : Math.min(up, -Math.tan(pitch))
   if (top < -up) {
-    return 0
+    return asDegrees(0)
   }
   // How far ahead the ray that swings furthest round still points. The frame
   // tilts about the viewer, so that ray sits at whichever end of the frame
   // the tilt carries away from the heading.
   const ahead = Math.cos(pitch) - (Math.sin(pitch) > 0 ? top : -up) * Math.sin(pitch)
-  return ahead <= 0 ? 180 : Math.atan(side / ahead) / RADIANS
+  return ahead <= 0 ? asDegrees(180) : degreesOf(asRadians(Math.atan(side / ahead)))
 }
 
 /** How wide the view is where the camera has pulled back to parallel, in metres. */
@@ -395,7 +395,7 @@ const drawWedge = (pen: MapPen, state: Sandbox, on: MapFrame, view: MapView): vo
     pen.lineTo(mid - half, mid - far)
   } else {
     // The canvas measures its angles from east, and the map draws ahead up.
-    const half = wedgeHalfAngle(state, on.aspect) * RADIANS
+    const half = radiansOf(wedgeHalfAngle(state, on.aspect))
     if (half === 0) {
       return
     }
@@ -449,7 +449,7 @@ const drawViewer = (pen: MapPen, size: number): void => {
 const RIM = 9
 
 /** Where the mark for north sits, as the map is turned away from it. */
-export const northAt = (size: number, yaw: number): readonly [number, number] => dialAt(size, RIM, 0, yaw)
+export const northAt = (size: number, yaw: Degrees): readonly [number, number] => dialAt(size, RIM, asDegrees(0), yaw)
 
 /**
  * How far from the middle a caption of that width can sit, in pixels, or
