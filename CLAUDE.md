@@ -262,6 +262,20 @@ anything recent the change relies on, and shoot a handheld in both
 orientations, since a phone turned on its side is about 414 CSS pixels tall
 and a control built for a desktop column does not fit across it.
 
+Every one of these checks compares the page against what it was, which is how
+a regression is caught while something else is being fixed. None of them finds
+a fault it does not model. A press on a slider that moved the value before any
+drag began, a panel that covered half a phone, and icons sitting in the corner
+of the square a finger hits each passed the overlap sweep and the screenshots,
+and each was found by somebody holding a phone. So a change to how the page is
+handled is checked by handling it, on the kind of device it is for, and the
+automated checks are what hold the rest of the page still while that change
+lands.
+
+A comparison of two screenshots can differ in the text without the page having
+changed, because a glyph lands on different sub-pixels between runs. Shoot a
+build against itself before calling a difference a regression.
+
 ## Tests
 
 A test is worth keeping when it fails once the behaviour it claims to pin
