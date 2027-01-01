@@ -34,6 +34,8 @@ const bare = (held: Partial<Record<'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey'
 
 /** A browser that grants both asks, and says what it was asked. */
 class Grants implements Viewing {
+  fills = true
+  takes = true
   filled = false
   took = false
   readonly asks: string[] = []
@@ -73,6 +75,33 @@ const buttons = (page: Page): ViewingPieces => {
     return button
   }
   return { fill: make(), immerse: make() }
+}
+
+/**
+ * Give a page the calls and the pointer a browser would, so that what
+ * `browserViewing` reports of a browser can be asked of one that has them.
+ */
+const offer = (
+  page: Page,
+  canvas: HTMLCanvasElement,
+  has: {
+    readonly fullscreen?: boolean
+    readonly enabled?: boolean
+    readonly pointerLock?: boolean
+    readonly fine?: boolean
+  },
+): void => {
+  if (has.fullscreen) {
+    Object.defineProperty(page.doc.documentElement, 'requestFullscreen', { configurable: true, value: async () => {} })
+  }
+  Object.defineProperty(page.doc, 'fullscreenEnabled', { configurable: true, value: Boolean(has.enabled) })
+  if (has.pointerLock) {
+    Object.defineProperty(canvas, 'requestPointerLock', { configurable: true, value: async () => {} })
+  }
+  Object.defineProperty(page.doc.defaultView, 'matchMedia', {
+    configurable: true,
+    value: (query: string) => ({ matches: query.includes('fine') ? Boolean(has.fine) : false }),
+  })
 }
 
 /** Which of a button's two symbols is shown. */
@@ -153,6 +182,48 @@ describe('the two viewing buttons', () => {
     showViewing(pieces, WORDS, viewing)
     strictEqual(shown(pieces.fill), 'on')
     strictEqual(shown(pieces.immerse), 'off')
+    page.close()
+  })
+
+  /**
+   * A browser that will not give a mode leaves a button that moves nothing and
+   * says nothing about why, so the button is taken off the page instead.
+   */
+  test('is taken off the page where the browser would not give the screen', () => {
+    const page = openPage()
+    const pieces = buttons(page)
+    const viewing = new Grants()
+    viewing.fills = false
+    showViewing(pieces, WORDS, viewing)
+    strictEqual(pieces.fill.hidden, true)
+    strictEqual(pieces.immerse.hidden, false)
+    page.close()
+  })
+
+  test('is taken off the page where the browser would not give the pointer', () => {
+    const page = openPage()
+    const pieces = buttons(page)
+    const viewing = new Grants()
+    viewing.takes = false
+    showViewing(pieces, WORDS, viewing)
+    strictEqual(pieces.immerse.hidden, true)
+    strictEqual(pieces.fill.hidden, false)
+    page.close()
+  })
+
+  /** A browser that stops giving a mode is the one that granted it a moment ago. */
+  test('comes back where the browser gives the mode again', () => {
+    const page = openPage()
+    const pieces = buttons(page)
+    const viewing = new Grants()
+    viewing.fills = false
+    viewing.takes = false
+    showViewing(pieces, WORDS, viewing)
+    viewing.fills = true
+    viewing.takes = true
+    showViewing(pieces, WORDS, viewing)
+    strictEqual(pieces.fill.hidden, false)
+    strictEqual(pieces.immerse.hidden, false)
     page.close()
   })
 
@@ -313,6 +384,58 @@ describe("the browser's own answer to both asks", () => {
     await Promise.all([true, false].flatMap(want => [viewing.fill(want), viewing.take(want)]))
     strictEqual(viewing.filling(), false)
     strictEqual(viewing.taking(), false)
+    page.close()
+  })
+
+  /**
+   * Whether a mode is on offer at all is asked of the browser, because a
+   * button for one it does not have offers a press that moves nothing.
+   */
+  test('offers neither mode where the browser has neither call', () => {
+    const page = openPage()
+    const canvas = page.doc.createElement('canvas')
+    page.doc.body.append(canvas)
+    const viewing = browserViewing(canvas)
+    strictEqual(viewing.fills, false)
+    strictEqual(viewing.takes, false)
+    page.close()
+  })
+
+  test('offers the screen where the browser has the call and the document may have it', () => {
+    const page = openPage()
+    const canvas = page.doc.createElement('canvas')
+    page.doc.body.append(canvas)
+    offer(page, canvas, { fullscreen: true, enabled: true })
+    strictEqual(browserViewing(canvas).fills, true)
+    page.close()
+  })
+
+  /** A document in a frame that was not allowed the screen has the call and not the screen. */
+  test('refuses the screen where the document may not have it', () => {
+    const page = openPage()
+    const canvas = page.doc.createElement('canvas')
+    page.doc.body.append(canvas)
+    offer(page, canvas, { fullscreen: true, enabled: false })
+    strictEqual(browserViewing(canvas).fills, false)
+    page.close()
+  })
+
+  test('offers the pointer where the browser has the call and the device has one to take', () => {
+    const page = openPage()
+    const canvas = page.doc.createElement('canvas')
+    page.doc.body.append(canvas)
+    offer(page, canvas, { pointerLock: true, fine: true })
+    strictEqual(browserViewing(canvas).takes, true)
+    page.close()
+  })
+
+  /** A finger is no pointer to take, so no press of it could be what the mode reads. */
+  test('refuses the pointer where the device has none to take', () => {
+    const page = openPage()
+    const canvas = page.doc.createElement('canvas')
+    page.doc.body.append(canvas)
+    offer(page, canvas, { pointerLock: true, fine: false })
+    strictEqual(browserViewing(canvas).takes, false)
     page.close()
   })
 

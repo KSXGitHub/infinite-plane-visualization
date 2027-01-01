@@ -24,6 +24,7 @@ import { COVER_VERTEX, GROUND_FRAGMENT, SPRITE_FRAGMENT, SPRITE_VERTEX } from '.
 import type { Sandbox } from './state.ts'
 import { FIXTURES } from './world.ts'
 import { Life } from './life.ts'
+import { pixelRatio } from './pixels.ts'
 import type { Camera } from './life.ts'
 import { type Aim, fill, type Label } from './sky/bodies.ts'
 import { fillBall } from './sky/ball.ts'
@@ -33,9 +34,6 @@ import { Sprites, STRIDE } from './sky/sprites.ts'
 
 /** How many powers of ten the viewer's position is reduced by. */
 const DECADES = 34
-
-/** How many pixels of the display one CSS pixel is at most. */
-const MAX_DPR = 2
 
 /** Beyond this frame height nothing alive is large enough to see. */
 const LIFELESS_FRAME = 4e4
@@ -249,7 +247,7 @@ export class Renderer {
     this.want(state, 'galaxies', redraw)
     const W = cv.clientWidth
     const H = cv.clientHeight
-    const dpr = Math.min(devicePixelRatio || 1, MAX_DPR)
+    const dpr = pixelRatio(devicePixelRatio)
     const s = dpr * (fine ? 1 : quality)
     const w = Math.max(2, Math.round(W * s))
     const h = Math.max(2, Math.round(H * s))

@@ -98,6 +98,14 @@ Buffers and typed arrays are reused rather than reallocated in the per-frame
 paths. A change that allocates per call in one of them needs a measurement, not
 an argument.
 
+What a frame costs beyond its script is proportional to the pixels it covers,
+because the ground is solved for every one of them. A handheld packs two or
+three of its own pixels into a CSS pixel, so a frame drawn at all of them
+costs several times what the same page costs on a desktop, on a weaker GPU.
+Where the pointer is coarse the frame therefore starts at one pixel of the
+display for each CSS pixel, and the pacer grows it from there on a handheld
+that can afford more.
+
 ## The shaders are files
 
 Each shader is a `.glsl` file under `src/shaders/`, imported with
@@ -109,11 +117,21 @@ so an import that forgets the attribute is an error rather than an untyped
 Write GLSL as GLSL. The shared chunk is a file that both the ground shader and
 the life shaders import, rather than a region cut out of one of them.
 
-## The browser to target
+## The browsers to target
 
-Firefox 136, with WebGL2 and no WebGPU. That is the floor the site is built
-for, so a feature newer than it needs a fallback that is not merely an
+Firefox 136 on a desktop, Safari 17 on iOS and Chrome 120 on Android, each
+with WebGL2 and no WebGPU. Those are the floors the site is built for, so a
+feature newer than any of them needs a fallback that is not merely an
 `@supports` branch.
+
+The handheld floors are not Firefox, and their engines differ from it and from
+each other, so a feature seen working in one of them is not thereby checked in
+the others. Safari on iOS is the one to check first: it is the only engine a
+browser on that system may use, and it gives a page neither the pointer lock
+nor the element fullscreen this page asks for. What a browser will not do is
+found by asking it rather than by reading the user agent, and a control for
+something it refuses is taken off the page rather than left to do nothing when
+pressed.
 
 ## Layout
 
@@ -129,6 +147,28 @@ tests/        the unit tests
 A module says in its first doc comment what it is for. Where two modules want
 the same helper, the helper moves into a module of its own rather than being
 written twice or exported sideways.
+
+### The frame's controls are laid out by the frame, not by the window
+
+The panel sits beside the frame on a wide window and over the bottom of the
+frame on a narrow or a short one, so the frame is not as wide as the window
+whenever the panel is beside it. A control that rides the frame is placed by a
+container query on the stage rather than by a media query on the viewport, and
+the rules that decide where the panel itself goes are the only ones that read
+the viewport's own size. `src/boot.ts` decides whether a first visit opens with
+the panel hidden, and the sizes it decides at are the sizes the panel turns
+into a sheet at.
+
+The page is as tall as the viewport that can be seen rather than as tall as
+the viewport becomes once the browser's own bars move away, because the bottom
+of the page is where the readings and the page's own chrome sit. What the
+screen's shape takes off each edge is read once into a custom property per
+edge, so a notch or a home indicator covers the frame and never a control.
+
+A finger lands on about 44 pixels, which is larger than a control drawn for a
+pointer. Where the pointer is coarse the page's controls are drawn that large,
+and nowhere else, so a window narrowed on a desktop is laid out as it always
+was.
 
 ### The page says nothing in its own words
 
@@ -214,8 +254,12 @@ fix the clock, wait for the resting frame, and screenshot each view the change
 touches. Keep the script out of the repository, under `tmp/` or a name matching
 `tmp.*`.
 
-Chromium is not proof. The target is Firefox 136, so pair a screenshot with a
-check of what that version supports before relying on anything recent.
+Chromium is not proof, and a phone or a tablet is shot by emulating one, which
+draws the page at that size without running that browser's engine. So pair a
+screenshot with a check of what each browser in the support floor does with
+anything recent the change relies on, and shoot a handheld in both
+orientations, since a phone turned on its side is about 414 CSS pixels tall
+and a control built for a desktop column does not fit across it.
 
 ## Tests
 

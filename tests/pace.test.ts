@@ -1,6 +1,6 @@
 import { ok, strictEqual } from 'node:assert/strict'
 import { describe, test } from 'node:test'
-import { COARSEST, FAST_RUN, Pace, SETBACK, SLOW_RUN } from '../src/pace.ts'
+import { COARSEST, FAST_RUN, Pace, SETBACK, SLOW_RUN, startingQuality } from '../src/pace.ts'
 
 /** How long a 60 Hz display leaves between frames, in ms. */
 const SIXTY = 1000 / 60
@@ -36,6 +36,37 @@ const feed = (pace: Pace, ms: number, frames: number): Pace => {
   }
   return pace
 }
+
+/** One frame as the loop sees it: how long it took, and whether the page was on screen. */
+type Frame = readonly [ms: number, onScreen: boolean]
+
+/**
+ * Drive a pacer the way the frame loop drives it, so that a frame the loop
+ * leaves unmeasured reaches the pacer as one.
+ */
+const drive = (pace: Pace, frames: readonly Frame[]): Pace => {
+  for (const [ms, onScreen] of frames) {
+    if (pace.shows(onScreen)) {
+      pace.measure(ms)
+    } else {
+      pace.skipped()
+    }
+  }
+  return pace
+}
+
+/**
+ * How long the frame that ends a gap in the frames takes to arrive, in ms.
+ *
+ * Firefox 155 gave this interval on the frame after a minute in a background
+ * tab, on a page whose display left 16.1 ms between frames. It is a third of
+ * that period, so reading it as the period makes every frame the display can
+ * deliver late.
+ */
+const AFTER_A_GAP = 6.16
+
+/** How long a browser gives a page no frame over, for a minute in a background tab, in ms. */
+const A_GAP = 60000
 
 /**
  * Drive a pacer over a scene of a given cost on a display of a given period,
@@ -314,19 +345,73 @@ describe('a scene the display has no room for', () => {
     const pace = shrunk()
     const was = pace.quality
     // A minute of one frame a second, which is what a background tab is given.
+    const away: Frame[] = []
     for (let i = 0; i < 60; i++) {
-      if (pace.shows(false)) {
-        pace.measure(1000)
-      }
+      away.push([1000, false])
     }
+    drive(pace, away)
     strictEqual(pace.quality, was)
     // Back in front, the page picks up from the drawing it left with.
+    const back: Frame[] = []
     for (let i = 0; i < 2 * FAST_RUN; i++) {
-      if (pace.shows(true)) {
-        pace.measure(SIXTY)
-      }
+      back.push([SIXTY, true])
     }
+    drive(pace, back)
     strictEqual(pace.quality, 1)
+  })
+
+  /**
+   * The frame that ends a gap in the frames arrives sooner than the display
+   * refreshes, and reading its interval as the display's own period makes
+   * every frame the display can deliver late. The drawing then walks down to
+   * its floor within a second and cannot grow back, since growing asks for
+   * frames sooner than the display gives them at all.
+   */
+  test('keeps the display period over a stretch the page spent out of sight', () => {
+    const pace = new Pace()
+    drive(pace, [
+      ...Array.from({ length: 200 }, (): Frame => [SIXTY, true]),
+      [SIXTY, false],
+      [A_GAP, false],
+      [A_GAP, true],
+      [AFTER_A_GAP, true],
+    ])
+    strictEqual(pace.period, SIXTY)
+    drive(
+      pace,
+      Array.from({ length: 200 }, (): Frame => [SIXTY, true]),
+    )
+    strictEqual(pace.period, SIXTY)
+    strictEqual(pace.quality, 1)
+  })
+
+  /**
+   * A browser reports the page on screen again before it gives the frame whose
+   * interval covers the stretch away, so `shows` lets that frame and the one
+   * after it through. The interval covering the stretch is longer than any
+   * display leaves between frames, which is what keeps the frame after it out
+   * of the measure.
+   */
+  test('keeps the display period where the frame covering a stretch away is measured', () => {
+    const pace = feed(new Pace(), SIXTY, 200)
+    strictEqual(pace.period, SIXTY)
+    pace.measure(A_GAP)
+    pace.measure(AFTER_A_GAP)
+    strictEqual(pace.period, SIXTY)
+    feed(pace, SIXTY, 200)
+    strictEqual(pace.period, SIXTY)
+    strictEqual(pace.quality, 1)
+  })
+
+  /**
+   * A display that refreshes every few milliseconds is one the page has to keep
+   * up with, so an interval that short is read as the period where the frame
+   * before it was an ordinary frame rather than the end of a gap.
+   */
+  test('reads the display period from a short interval after an ordinary frame', () => {
+    const pace = feed(new Pace(), SIXTY, 200)
+    pace.measure(AFTER_A_GAP)
+    strictEqual(pace.period, AFTER_A_GAP)
   })
 
   /**
@@ -405,5 +490,42 @@ describe('the rate it reports', () => {
     pace.measure(20)
     pace.measure(10)
     strictEqual(pace.fps, Math.round(50 * 0.9 + 10))
+  })
+})
+
+/**
+ * Where a frame starts out being drawn, which is all of a display's pixels
+ * on a desktop and one for each CSS pixel on a handheld.
+ */
+describe('startingQuality', () => {
+  test('draws every pixel where the pointer is not a finger', () => {
+    strictEqual(startingQuality(2, false), 1)
+    strictEqual(startingQuality(1, false), 1)
+  })
+
+  /** One pixel of the display for each CSS pixel is what a desktop display gives. */
+  test('draws one pixel of the display per CSS pixel where the pointer is a finger', () => {
+    strictEqual(startingQuality(2, true), 0.5)
+  })
+
+  test('draws every pixel on a handheld whose display packs one into a CSS pixel', () => {
+    strictEqual(startingQuality(1, true), 1)
+  })
+
+  /** A start under the coarsest the pacer shrinks to is one it could never reach. */
+  test('starts no lower than the coarsest the pacer would shrink to', () => {
+    strictEqual(startingQuality(100, true), COARSEST)
+  })
+
+  /** A pacer started low is one the punctual frames grow, not one pinned there. */
+  test('grows back to every pixel where the frames arrive in time', () => {
+    const pace = new Pace(startingQuality(2, true))
+    strictEqual(pace.quality, 0.5)
+    feed(pace, SIXTY, FAST_RUN * 10)
+    strictEqual(pace.quality, 1)
+  })
+
+  test('starts a pacer given nothing at every pixel', () => {
+    strictEqual(new Pace().quality, 1)
   })
 })

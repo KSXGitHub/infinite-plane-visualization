@@ -9,6 +9,7 @@ import { type Catalogue, defineInto } from './registry.ts'
 import { register as aircraft } from './models/aircraft.ts'
 import { register as birds } from './models/birds.ts'
 import { register as dock } from './models/dock.ts'
+import { register as elephants } from './models/elephants.ts'
 import { register as fixtures } from './models/fixtures.ts'
 import { register as foam } from './models/foam.ts'
 import { register as grazers } from './models/grazers.ts'
@@ -36,6 +37,7 @@ export const buildMeshes = (): Catalogue => {
     foam,
     shore,
     grazers,
+    elephants,
     islands,
   ]) {
     register(def)

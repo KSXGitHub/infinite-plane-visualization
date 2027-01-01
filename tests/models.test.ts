@@ -19,6 +19,17 @@ const longestEdge = (d: readonly number[]): number => {
   return longest
 }
 
+/** How tall a mesh of the catalogue stands, which for an animal is its back or its head. */
+const standsTo = (name: string): number => {
+  const spec = MESHES.get(name)
+  ok(spec?.data)
+  let high = 0
+  for (let i = 0; i < spec.data.length; i += VERTEX) {
+    high = Math.max(high, spec.data[i + 1])
+  }
+  return high
+}
+
 describe('defineInto', () => {
   /**
    * Every mesh is drawn through the bending vertex shader, which moves only
@@ -158,6 +169,34 @@ describe('buildMeshes', () => {
         ok((spec.span ?? 0) > 0, `${name} has no body length`)
       }
     }
+  })
+
+  /**
+   * An Asian cow shows no tusk, so the ivory is the bull's alone. It is found
+   * by the colour rather than by counting vertices, which is what fails if a
+   * tusk is ever added to another of them.
+   */
+  test('gives the tusks to the bull alone', () => {
+    const ivory = new Set<string>()
+    for (const [name, spec] of MESHES) {
+      ok(spec.data !== null)
+      for (let i = 0; i < spec.data.length; i += VERTEX) {
+        if (spec.data[i + 6] > 0.8 && spec.data[i + 7] > 0.8 && spec.data[i + 8] > 0.7 && name.startsWith('elephant')) {
+          ivory.add(name)
+        }
+      }
+    }
+    strictEqual([...ivory].join(), 'elephantBull')
+  })
+
+  /**
+   * A calf is a young elephant and a bull a grown male, so the three stand in
+   * that order, and the smallest of them is still taller than a deer.
+   */
+  test('builds the elephants in the order of their ages', () => {
+    ok(standsTo('elephantCalf') < standsTo('elephant'), 'a calf stood as tall as a cow')
+    ok(standsTo('elephant') < standsTo('elephantBull'), 'a cow stood as tall as a bull')
+    ok(standsTo('elephantCalf') > standsTo('deer'), 'a calf stood no taller than a deer')
   })
 
   /**

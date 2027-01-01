@@ -35,7 +35,9 @@ import {
 } from './scales.ts'
 import { latch, setB } from './camera.ts'
 import { STANDING_HEIGHT } from './constants.ts'
+import { type Cardinal, CARDINALS } from './compass.ts'
 import { clampZoom } from './minimap.ts'
+import { bindWindCompass, showWindCompass, type WindCompassPieces } from './windcompass.ts'
 import { FRESH_BREEZE, GENTLE_BREEZE, STORM, STRONG_GALE, WIND_TOP } from './wind.ts'
 import { type Fold, readFolded, type Section, SECTIONS, writeFolded } from './sections.ts'
 import { type Flag, flag, isGrid, type Sandbox, type World } from './state.ts'
@@ -55,6 +57,9 @@ export { ISOMETRIC_PITCH, note, type ViewName } from './panel/wording.ts'
 type FlagKey = { [K in keyof Sandbox]: Sandbox[K] extends Flag ? K : never }[keyof Sandbox]
 
 const isWorld = (n: number): n is World => n === 0 || n === 1 || n === 2
+
+/** The id of the wind compass's label for each direction. */
+const WIND_LABELS: Readonly<Record<Cardinal, string>> = { north: 'wfn', east: 'wfe', south: 'wfs', west: 'wfw' }
 
 /** The button a click landed on, or nothing where it landed beside one. */
 const buttonOf = (e: Event): HTMLElement | null => (e.target instanceof Element ? e.target.closest('button') : null)
@@ -91,11 +96,9 @@ export interface Panel {
   readonly freshMark: HTMLButtonElement
   readonly galeMark: HTMLButtonElement
   readonly stormMark: HTMLButtonElement
-  readonly windFrom: HTMLInputElement
   readonly windFromOut: HTMLOutputElement
-  readonly eastMark: HTMLButtonElement
-  readonly southMark: HTMLButtonElement
-  readonly westMark: HTMLButtonElement
+  /** The compass the bearing the wind blows from is set on. */
+  readonly windCompass: WindCompassPieces
   readonly grid: HTMLElement
   readonly gridInk: HTMLInputElement
   readonly gridInkOut: HTMLOutputElement
@@ -108,6 +111,8 @@ export interface Panel {
   readonly ballBox: HTMLElement
   readonly stage: HTMLElement
   readonly read: HTMLElement
+  /** The row of the page's own chrome, which stands in the readings' band. */
+  readonly chrome: HTMLElement
   readonly card: HTMLElement
   readonly minimise: HTMLButtonElement
   /** The frame the plane is drawn in, whose shape sets the natural field of view. */
@@ -174,6 +179,20 @@ const inputById = (doc: Document, id: string): HTMLInputElement => {
   const found = byId(doc, id)
   if (!(found instanceof HTMLInputElement)) {
     throw new Error(`the element ${id} is not an input`)
+  }
+  return found
+}
+
+/**
+ * The element of that id, whatever kind it is.
+ *
+ * An SVG element is not an `HTMLElement`, so a shape of the page is read
+ * through `shapeById` rather than through `byId`.
+ */
+const shapeById = (doc: Document, id: string): Element => {
+  const found: Element | null = doc.getElementById(id)
+  if (!found) {
+    throw new Error(`the page has no element with the id ${id}`)
   }
   return found
 }
@@ -312,11 +331,13 @@ export const findPanel = (doc: Document): Panel => {
     freshMark: buttonById(doc, 'wmf'),
     galeMark: buttonById(doc, 'wmg'),
     stormMark: buttonById(doc, 'wms'),
-    windFrom: inputById(doc, 'wfrom'),
     windFromOut: outputById(doc, 'wfromo'),
-    eastMark: buttonById(doc, 'wfe'),
-    southMark: buttonById(doc, 'wfs'),
-    westMark: buttonById(doc, 'wfw'),
+    windCompass: {
+      range: inputById(doc, 'wfrom'),
+      compass: byId(doc, 'wfc'),
+      labels: new Map(CARDINALS.map(which => [which, buttonById(doc, WIND_LABELS[which])])),
+      arrow: shapeById(doc, 'wfarrow'),
+    },
     grid: byId(doc, 'grid'),
     gridInk: inputById(doc, 'gink'),
     gridInkOut: outputById(doc, 'ginko'),
@@ -328,6 +349,7 @@ export const findPanel = (doc: Document): Panel => {
     ballBox: byId(doc, 'ballbox'),
     stage: byId(doc, 'stage'),
     read: byId(doc, 'read'),
+    chrome: byId(doc, 'chrome'),
     card: byId(doc, 'card'),
     minimise: buttonById(doc, 'tmin'),
     frame: canvasById(doc, 'gl'),
@@ -406,7 +428,8 @@ export const refresh = (panel: Panel, words: Say, state: Sandbox, status: Status
   panel.windOut.value = say.windOut
   set(panel.wind, state.wind / WIND_TOP)
   panel.windFromOut.value = say.windFromOut
-  set(panel.windFrom, state.windFrom)
+  set(panel.windCompass.range, state.windFrom)
+  showWindCompass(panel.windCompass, state, say.windFromOut)
   for (const b of panel.grid.querySelectorAll('button')) {
     b.setAttribute('aria-pressed', String(Number(b.dataset.v) === state.grid))
   }
@@ -429,7 +452,13 @@ export const refresh = (panel: Panel, words: Say, state: Sandbox, status: Status
   }
 
   panel.skyHint.textContent = say.skyHint
+  // How tall the readings' band is and how wide the row of chrome in it has
+  // come out, which is what the controls above the band are held by and what
+  // the readings leave room for. Both are measured rather than written down:
+  // the band grows as a reading wraps, and the row loses a button wherever
+  // the browser will not do what it asks for.
   panel.stage.style.setProperty('--rb', `${panel.read.offsetHeight}px`)
+  panel.stage.style.setProperty('--rw', `${panel.chrome.offsetWidth}px`)
 
   panel.card.ownerDocument.body.classList.toggle('shut', Boolean(state.shut))
   // A stored list the panel cannot read leaves every section as it is drawn,
@@ -550,9 +579,6 @@ export const bindPanel = (panel: Panel, state: Sandbox, on: Handlers): void => {
     [panel.freshMark, (): void => void (state.wind = FRESH_BREEZE)],
     [panel.galeMark, (): void => void (state.wind = STRONG_GALE)],
     [panel.stormMark, (): void => void (state.wind = STORM)],
-    [panel.eastMark, (): void => void (state.windFrom = 90)],
-    [panel.southMark, (): void => void (state.windFrom = 180)],
-    [panel.westMark, (): void => void (state.windFrom = 270)],
     [panel.groundMark, (): void => void (state.h = 0)],
     [panel.standingMark, (): void => void (state.h = STANDING_HEIGHT)],
     [panel.naturalMark, (): void => void (state.fov = naturalFov(frameAspect(panel)))],
@@ -581,9 +607,6 @@ export const bindPanel = (panel: Panel, state: Sandbox, on: Handlers): void => {
     [panel.lightMistMark, LIGHT_MIST],
     [panel.mistMark, MIST],
     [panel.heavyMistMark, HEAVY_MIST],
-    [panel.eastMark, 0.25],
-    [panel.southMark, 0.5],
-    [panel.westMark, 0.75],
   ] as const) {
     mark.style.left = markAt(at)
   }
@@ -606,9 +629,10 @@ export const bindPanel = (panel: Panel, state: Sandbox, on: Handlers): void => {
   slider(panel.wind, v => {
     state.wind = v * WIND_TOP
   })
-  slider(panel.windFrom, v => {
+  slider(panel.windCompass.range, v => {
     state.windFrom = v
   })
+  bindWindCompass(panel.windCompass, state, on)
   panel.grid.addEventListener('click', e => {
     const grid = Number(buttonOf(e)?.dataset.v)
     if (isGrid(grid)) {

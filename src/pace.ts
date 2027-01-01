@@ -82,12 +82,34 @@ export const COARSEST = 0.4
 /** How much of each step shrinks or grows the drawing. */
 const STEP = 0.8
 
+/**
+ * The fraction of the display's pixels a frame starts out being drawn at.
+ *
+ * What a frame costs beyond its script follows the pixels it covers, and a
+ * handheld packs two or three of its own pixels into a CSS pixel and drives
+ * them from a weaker GPU than a desktop's. Starting at all of them there
+ * spends the first seconds of every visit shrinking the drawing, once for
+ * each step down, while the frames arrive late. One pixel of the display for
+ * each CSS pixel is what a desktop display usually gives, so it is where a
+ * handheld starts, and the pacer grows it from there on one that can afford
+ * more.
+ *
+ * A display that packs no more than one pixel into a CSS pixel already draws
+ * what a desktop draws, so nothing is taken off it.
+ */
+export const startingQuality = (ratio: number, coarse: boolean): number =>
+  coarse ? Math.min(1, Math.max(COARSEST, 1 / ratio)) : 1
+
 export class Pace {
   /** The frame rate, smoothed over the frames before it. */
   fps = 0
 
   /** The fraction of the display's pixels the frame is drawn at. */
-  quality = 1
+  quality: number
+
+  constructor(quality = 1) {
+    this.quality = quality
+  }
 
   private slow = 0
   private fast = 0
@@ -99,6 +121,20 @@ export class Pace {
   private within = Infinity
 
   private left = PERIOD_RUN
+
+  /**
+   * Whether the interval being measured follows a gap in the frames: one the
+   * loop left unmeasured, or one longer than any display leaves between them.
+   *
+   * A browser that has given the page no frame over such a stretch, because
+   * its tab was in the background or because the machine was busy elsewhere,
+   * gives the next one as soon as it can rather than on the display's next
+   * refresh. That interval is shorter than the display's period, and reading
+   * it as the period makes every frame the display can deliver late: the
+   * drawing walks down to its floor and stays there, since growing back then
+   * asks for frames sooner than the display gives them at all.
+   */
+  private afterGap = false
 
   /** How many punctual frames in a row it takes to grow, which a growth undone soon raises. */
   private runUp = FAST_RUN
@@ -129,6 +165,9 @@ export class Pace {
    * rather than one so that the measure follows a display that changes its
    * rate, and blocks that long so that a stretch of dropped frames does not
    * become the measure the next stretch is judged against.
+   *
+   * A gap in the frames gives one interval shorter than the display's period,
+   * which `afterGap` keeps out of the measure.
    */
   get period(): number {
     return Math.min(this.before, this.within)
@@ -144,8 +183,7 @@ export class Pace {
    * A page the browser has put out of sight is given frames a second or more
    * apart however little it draws, and the frame it comes back on covers the
    * whole stretch it was away. Neither interval says anything about what the
-   * machine can draw, so neither is measured, and a page coming back from
-   * another tab keeps the drawing it left with.
+   * machine can draw, so neither is measured.
    */
   shows(shown: boolean): boolean {
     const both = shown && this.wasShown
@@ -153,12 +191,24 @@ export class Pace {
     return both
   }
 
+  /**
+   * Note that the frame just taken is not one to measure, so that the interval
+   * the next frame arrives on is not read as the display's period.
+   *
+   * The frame after one the loop left unmeasured is the frame that ends a gap
+   * in the frames, and it arrives sooner than the display refreshes.
+   */
+  skipped(): void {
+    this.afterGap = true
+  }
+
   /** Take the time one frame took, in ms, and decide what the next costs. */
   measure(ms: number): void {
     this.fps = Math.round(this.fps ? this.fps * 0.9 + 100 / ms : 1000 / ms)
-    if (ms >= QUICKEST && ms <= SLOWEST) {
+    if (ms >= QUICKEST && ms <= SLOWEST && !this.afterGap) {
       this.within = Math.min(this.within, ms)
     }
+    this.afterGap = ms > SLOWEST
     if (--this.left <= 0) {
       this.before = this.within
       this.within = Infinity
