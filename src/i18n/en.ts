@@ -47,6 +47,8 @@ export const EN: Say = {
     gravityOff: 'Off',
     oneGravity: '1 g',
     setOneGravity: 'Set to 1 g',
+    solarHorizon: 'Solar black hole',
+    setSolarHorizon: "Set to the pull at the horizon of a black hole of the Sun's mass",
     shiftColours: 'Shift colours with gravity',
     air: 'Air',
     life: 'Life on the plane',

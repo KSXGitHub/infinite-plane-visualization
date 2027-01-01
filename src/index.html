@@ -713,6 +713,15 @@
         min-height: 0;
         background: none;
       }
+      /* A mark near the right end carries its words to the left of the bar,
+         so that they stay inside the panel. */
+      .marks .right {
+        transform: translateX(-100%);
+        padding-right: 4px;
+      }
+      .marks .right.bar::before {
+        left: 100%;
+      }
       /* A mark is a button, so it shows it can be pressed. */
       .marks button {
         cursor: pointer;
@@ -887,7 +896,16 @@
             data-say-attr="aria-label:setOneGravity"
             aria-label="Set to 1 g"
           >
-            1 g
+            1 g</button
+          ><button
+            class="bar right"
+            id="gbh"
+            data-say="solarHorizon"
+            data-say-attr="aria-label:setSolarHorizon title:setSolarHorizon"
+            aria-label="Set to the pull at the horizon of a black hole of the Sun's mass"
+            title="Set to the pull at the horizon of a black hole of the Sun's mass"
+          >
+            Solar black hole
           </button>
         </div>
         <p class="hint" id="gravh">Uniform gravity over the whole plane, with unlimited time for light to arrive.</p>

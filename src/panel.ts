@@ -24,6 +24,8 @@ import {
   naturalFov,
   offGround,
   ON_GROUND,
+  HORIZON,
+  HORIZON_GRAVITY,
   ONE_G,
   setFrame,
   STANDING,
@@ -67,6 +69,7 @@ export interface Panel {
   readonly gravOut: HTMLOutputElement
   readonly gravHint: HTMLElement
   readonly oneG: HTMLButtonElement
+  readonly horizonMark: HTMLButtonElement
   readonly air: HTMLInputElement
   readonly airOut: HTMLOutputElement
   readonly world: HTMLElement
@@ -211,6 +214,7 @@ export const findPanel = (doc: Document): Panel => {
     gravOut: outputById(doc, 'gravo'),
     gravHint: byId(doc, 'gravh'),
     oneG: buttonById(doc, 'g1'),
+    horizonMark: buttonById(doc, 'gbh'),
     air: inputById(doc, 'air'),
     airOut: outputById(doc, 'airo'),
     world: byId(doc, 'world'),
@@ -288,7 +292,7 @@ export const refresh = (panel: Panel, words: Say, state: Sandbox, status: Status
   set(panel.proj, state.b)
 
   panel.gravOut.value = say.gravOut
-  panel.grav.disabled = panel.oneG.disabled = say.gravDisabled
+  panel.grav.disabled = panel.oneG.disabled = panel.horizonMark.disabled = say.gravDisabled
   set(panel.grav, say.grav)
   panel.gravHint.textContent = say.gravHint
 
@@ -417,6 +421,7 @@ export const bindPanel = (panel: Panel, state: Sandbox, on: Handlers): void => {
   // A mark sets the slider to the value it stands at, so that reaching a
   // reading a reader wants is a press rather than a drag to the right pixel.
   for (const [mark, set] of [
+    [panel.horizonMark, (): void => void (state.g = HORIZON_GRAVITY)],
     [panel.groundMark, (): void => void (state.h = 0)],
     [panel.standingMark, (): void => void (state.h = STANDING_HEIGHT)],
     [panel.naturalMark, (): void => void (state.fov = naturalFov(frameAspect(panel)))],
@@ -433,6 +438,7 @@ export const bindPanel = (panel: Panel, state: Sandbox, on: Handlers): void => {
 
   for (const [mark, at] of [
     [panel.oneG, ONE_G],
+    [panel.horizonMark, HORIZON],
     [panel.groundMark, ON_GROUND],
     [panel.standingMark, STANDING],
     [panel.clearMark, CLEAR],

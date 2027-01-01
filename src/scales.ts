@@ -10,7 +10,7 @@
  * logarithmic between its two ends.
  */
 
-import { ONE_GRAVITY_TURN, RADIANS, STANDING_HEIGHT } from './constants.ts'
+import { ONE_GRAVITY_TURN, RADIANS, SOLAR_SCHWARZSCHILD_RADIUS, STANDING_HEIGHT } from './constants.ts'
 import type { Sandbox } from './state.ts'
 
 /** The height slider reaches 30,000 km each way, through the ground at its middle. */
@@ -43,6 +43,21 @@ export const gravityTo = (g: number): number => Math.asinh(g / 1e-6) / GRAVITY_S
 
 /** Where one standard gravity sits on the slider, which its mark is placed at. */
 export const ONE_G = gravityTo(1)
+
+/**
+ * The strength at which the plane stands in for the horizon of a black hole
+ * of the Sun's mass, in standard gravities.
+ *
+ * Light turns back a distance `c² / g` under a uniform pull, and a static
+ * observer that far above a Schwarzschild horizon feels exactly that pull, so
+ * the two agree when the turn is twice the hole's radius. The identity holds
+ * at every strength, each naming a hole of its own mass; the Sun's is the one
+ * the slider marks.
+ */
+export const HORIZON_GRAVITY = ONE_GRAVITY_TURN / (2 * SOLAR_SCHWARZSCHILD_RADIUS)
+
+/** Where a solar-mass horizon sits on the slider, which its mark is placed at. */
+export const HORIZON = gravityTo(HORIZON_GRAVITY)
 
 /** The frame-height slider runs from 2 m to 10²⁶ m. */
 const FRAME_LOW = Math.log(2)

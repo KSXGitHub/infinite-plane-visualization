@@ -49,6 +49,8 @@ export const VI: Say = {
     gravityOff: 'Tắt',
     oneGravity: '1 g',
     setOneGravity: 'Đặt về 1 g',
+    solarHorizon: 'Lỗ đen Mặt Trời',
+    setSolarHorizon: 'Đặt về lực hút tại chân trời của lỗ đen có khối lượng Mặt Trời',
     shiftColours: 'Dịch màu theo trọng trường',
     air: 'Khí quyển',
     life: 'Sự sống trên mặt phẳng',

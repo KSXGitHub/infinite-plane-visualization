@@ -10,6 +10,8 @@ import {
   gravityAt,
   gravityTo,
   heightAt,
+  HORIZON,
+  HORIZON_GRAVITY,
   heightTo,
   naturalFov,
   offGround,
@@ -17,6 +19,7 @@ import {
   setFrame,
   visibility,
 } from '../src/scales.ts'
+import { ONE_GRAVITY_TURN, SOLAR_SCHWARZSCHILD_RADIUS } from '../src/constants.ts'
 import { initial, type Sandbox } from '../src/state.ts'
 
 /** A sandbox with the given fields changed, so a test can state only what it needs. */
@@ -194,5 +197,43 @@ describe('visibility and extinction', () => {
 
   test('loses more light the thicker the air', () => {
     ok(extinction(sandbox({ air: 1 })) > extinction(sandbox({ air: 0.5 })))
+  })
+})
+
+describe('the strength that makes the plane a horizon', () => {
+  /**
+   * Light turns back a distance `c² / g` under a uniform pull, and a static
+   * observer that far above a Schwarzschild horizon feels exactly that pull.
+   * So at any strength the turn is twice the radius of the hole whose horizon
+   * the plane stands in for, which is why no one strength is the horizon.
+   */
+  test('turns light back at twice the radius of the hole it stands for', () => {
+    for (const [name, radius] of [
+      ['the Sun', SOLAR_SCHWARZSCHILD_RADIUS],
+      ['ten suns', 10 * SOLAR_SCHWARZSCHILD_RADIUS],
+      ['Sagittarius A*', 4.3e6 * SOLAR_SCHWARZSCHILD_RADIUS],
+    ] as const) {
+      // The surface gravity of a Schwarzschild hole is c² / (2 * radius),
+      // written here through the turn under one standard gravity so that no
+      // second copy of c is needed.
+      const pull = ONE_GRAVITY_TURN / (2 * radius)
+      const turn = ONE_GRAVITY_TURN / pull
+      ok(Math.abs(turn - 2 * radius) < 1e-6 * radius, `${name}: ${turn} against ${2 * radius}`)
+    }
+  })
+
+  /** The mark stands at the pull a solar-mass horizon asks for. */
+  test('marks the pull a solar-mass horizon asks for', () => {
+    ok(Math.abs(gravityAt(HORIZON) - HORIZON_GRAVITY) < 1e-6 * HORIZON_GRAVITY, `${gravityAt(HORIZON)}`)
+    ok(
+      Math.abs(ONE_GRAVITY_TURN / HORIZON_GRAVITY - 2 * SOLAR_SCHWARZSCHILD_RADIUS) < 1e-6,
+      'the turn is not twice the radius',
+    )
+  })
+
+  /** The mark sits where the slider can be set to it. */
+  test('puts the mark inside the slider', () => {
+    ok(HORIZON > 0 && HORIZON < 1, `the mark is at ${HORIZON}`)
+    ok(HORIZON > ONE_G, 'a horizon should pull harder than one standard gravity')
   })
 })

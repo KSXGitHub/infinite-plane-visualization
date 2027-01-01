@@ -20,6 +20,14 @@ export const LIGHT_YEAR = 9.4607e15
  */
 export const ONE_GRAVITY_TURN = 9.1646e15
 
+/**
+ * The Schwarzschild radius of a black hole of the Sun's mass, in metres.
+ *
+ * 2GM/c² with the nominal solar mass parameter GM = 1.32712440018e20 m³/s²,
+ * which is measured far more precisely than G and the mass apart.
+ */
+export const SOLAR_SCHWARZSCHILD_RADIUS = 2953.25
+
 /** The astronomical unit, which the planets' positions are reported in. */
 export const AU = 1.495978707e11
 

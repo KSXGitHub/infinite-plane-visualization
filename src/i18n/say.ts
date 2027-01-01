@@ -235,6 +235,9 @@ export interface Ui {
   readonly gravityOff: string
   readonly oneGravity: string
   readonly setOneGravity: string
+  /** What the mark for a solar-mass horizon on the gravity slider reads. */
+  readonly solarHorizon: string
+  readonly setSolarHorizon: string
   readonly shiftColours: string
   readonly air: string
   readonly life: string

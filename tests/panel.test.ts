@@ -4,7 +4,18 @@ import { EN } from '../src/i18n/en.ts'
 import { VI } from '../src/i18n/vi.ts'
 import { bindPanel, findPanel, type Handlers, type Panel, refresh, speak, type Status } from '../src/panel.ts'
 import { ISOMETRIC_PITCH } from '../src/panel/wording.ts'
-import { CLEAR, fovTo, frameTo, HEAVY_MIST, heightTo, LIGHT_MIST, MIST, naturalFov, ONE_G } from '../src/scales.ts'
+import {
+  CLEAR,
+  fovTo,
+  frameTo,
+  HEAVY_MIST,
+  heightTo,
+  HORIZON_GRAVITY,
+  LIGHT_MIST,
+  MIST,
+  naturalFov,
+  ONE_G,
+} from '../src/scales.ts'
 import { initial, type Sandbox } from '../src/state.ts'
 import { SQUARE_VIEW } from '../src/world.ts'
 import { openPage, type Page } from './dom.ts'
@@ -399,6 +410,18 @@ describe('the remaining controls', () => {
     slide(panel.size, frameTo(30))
     ok(Math.abs(state.D - 30 / (2 * Math.tan((50 * Math.PI) / 360))) < 1e-6, `distance: ${state.D}`)
     strictEqual(state.h, 1.7)
+    page.close()
+  })
+
+  /**
+   * The horizon mark sets the pull a static observer feels just above the
+   * horizon of a black hole of the Sun's mass, where this model's light turns
+   * back at twice the hole's radius.
+   */
+  test('sets a solar-mass horizon from its mark', () => {
+    const { panel, state, page } = bound({ g: 1 })
+    panel.horizonMark.click()
+    ok(Math.abs(state.g - HORIZON_GRAVITY) < 1e-6 * HORIZON_GRAVITY, `gravity: ${state.g}`)
     page.close()
   })
 
