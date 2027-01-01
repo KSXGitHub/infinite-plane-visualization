@@ -582,9 +582,6 @@ void main() {
       float limit = near, along;
       vec2 ground;
       bool fromBelow;
-      if (parallel && uForward.y == 0.0) {
-        way.y = 0.0;
-      }
       if (uFallRadius > 0.0) {
         from = uStart + uSpread * offset;
         limit = uNearLimit;
@@ -612,9 +609,6 @@ void main() {
     vec3 from = uFocus + offset, way = uForward + uOverDist * offset;
     vec3 acrossFrom = acrossStep, upFrom = upStep;
     float limit = near;
-    if (parallel && uForward.y == 0.0) {
-      way.y = 0.0;
-    }
     if (uFallRadius > 0.0) {
       from = uStart + uSpread * offset;
       acrossFrom = uSpread * acrossStep;
