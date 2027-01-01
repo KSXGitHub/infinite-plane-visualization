@@ -10,6 +10,7 @@
  * scene is drawn.
  */
 
+import { radiansOf } from '../angle.ts'
 import type { NameKey } from '../i18n/say.ts'
 import { doing, named, type Thing } from '../thing.ts'
 import { hash2 } from '../hash.ts'
@@ -419,7 +420,7 @@ export class Scene {
 
   private airways(T: number, zoom: number): void {
     for (const a of AIR) {
-      const d = (a.dir * Math.PI) / 180
+      const d = radiansOf(a.dir)
       const ux = Math.sin(d)
       const uz = Math.cos(d)
       const s = this.X * ux + this.Z * uz
@@ -438,7 +439,7 @@ export class Scene {
 
   private flocks(T: number): void {
     FLIGHTS.forEach((f, j) => {
-      const d = (f.dir * Math.PI) / 180
+      const d = radiansOf(f.dir)
       const ux = Math.sin(d)
       const uz = Math.cos(d)
       const s = this.X * ux + this.Z * uz
@@ -458,7 +459,7 @@ export class Scene {
             let ph = T * f.hz * 6.283 + a * 6.283
             let amp = f.amp
             let roll = 0
-            let yaw = d
+            let yaw: number = d
             if (f.form === 'V') {
               const k = Math.ceil(i / 2)
               const g = i % 2 ? 1 : -1

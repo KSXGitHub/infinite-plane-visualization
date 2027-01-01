@@ -11,6 +11,7 @@
  */
 
 import type { StateKey } from '../i18n/say.ts'
+import { asDegrees, type Degrees } from '../angle.ts'
 import { asLong, named, type Thing } from '../thing.ts'
 import { hash2 } from '../hash.ts'
 import type { Vec3 } from '../math.ts'
@@ -95,8 +96,8 @@ export interface Flight {
   readonly n: Thing
   readonly num: number
   readonly form: Formation
-  /** Which way it flies, in degrees clockwise from north. */
-  readonly dir: number
+  /** Which way it flies, clockwise from north. */
+  readonly dir: Degrees
   /** How high it flies, in metres. */
   readonly h: number
   readonly v: number
@@ -116,7 +117,7 @@ export const FLIGHTS: readonly Flight[] = [
     n: named('goose'),
     num: 11,
     form: 'V',
-    dir: 200,
+    dir: asDegrees(200),
     h: 320,
     v: 17,
     every: 97,
@@ -129,7 +130,7 @@ export const FLIGHTS: readonly Flight[] = [
     n: named('egret'),
     num: 7,
     form: 'line',
-    dir: 332,
+    dir: asDegrees(332),
     h: 34,
     v: 10,
     every: 61,
@@ -142,7 +143,7 @@ export const FLIGHTS: readonly Flight[] = [
     n: named('starling'),
     num: 80,
     form: 'cloud',
-    dir: 78,
+    dir: asDegrees(78),
     h: 55,
     v: 13,
     every: 83,
@@ -155,7 +156,7 @@ export const FLIGHTS: readonly Flight[] = [
     n: named('sparrow'),
     num: 22,
     form: 'loose',
-    dir: 24,
+    dir: asDegrees(24),
     h: 6,
     v: 10,
     every: 47,
@@ -168,7 +169,7 @@ export const FLIGHTS: readonly Flight[] = [
     n: named('eagle'),
     num: 1,
     form: 'one',
-    dir: 285,
+    dir: asDegrees(285),
     h: 95,
     v: 12,
     every: 139,
@@ -176,12 +177,24 @@ export const FLIGHTS: readonly Flight[] = [
     hz: 2.2,
     amp: 0.32,
   },
-  { k: 'gull', n: named('gull'), num: 1, form: 'one', dir: 150, h: 22, v: 9, every: 31, s0: 90, hz: 2.7, amp: 0.45 },
+  {
+    k: 'gull',
+    n: named('gull'),
+    num: 1,
+    form: 'one',
+    dir: asDegrees(150),
+    h: 22,
+    v: 9,
+    every: 31,
+    s0: 90,
+    hz: 2.7,
+    amp: 0.45,
+  },
 ]
 
 export interface Airway {
   readonly k: string
-  readonly dir: number
+  readonly dir: Degrees
   readonly h: number
   readonly v: number
   readonly every: number
@@ -201,7 +214,7 @@ export interface Airway {
 export const AIR: readonly Airway[] = [
   {
     k: 'jet',
-    dir: 62,
+    dir: asDegrees(62),
     h: 11278,
     v: 240,
     every: 85,
@@ -211,7 +224,7 @@ export const AIR: readonly Airway[] = [
   },
   {
     k: 'jet',
-    dir: 248,
+    dir: asDegrees(248),
     h: 10973,
     v: 228,
     every: 120,
@@ -221,7 +234,7 @@ export const AIR: readonly Airway[] = [
   },
   {
     k: 'jet',
-    dir: 165,
+    dir: asDegrees(165),
     h: 10668,
     v: 235,
     every: 160,
@@ -231,7 +244,7 @@ export const AIR: readonly Airway[] = [
   },
   {
     k: 'cessna',
-    dir: 12,
+    dir: asDegrees(12),
     h: 1067,
     v: 55,
     every: 105,
@@ -241,7 +254,7 @@ export const AIR: readonly Airway[] = [
   },
   {
     k: 'cessna',
-    dir: 201,
+    dir: asDegrees(201),
     h: 1372,
     v: 58,
     every: 170,
