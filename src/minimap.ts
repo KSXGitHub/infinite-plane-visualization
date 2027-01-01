@@ -141,7 +141,7 @@ export const wedgeHalfAngle = (state: Sandbox, aspect: number): number => {
 export const bandWidth = (state: Sandbox, aspect: number): number => frame(state) * aspect
 
 /** The colours the map paints the ground with, dimmed from the scene's own. */
-const PAINT = {
+export const PAINT = {
   plain: '#6d4540',
   meadow: '#4c6b3f',
   wood: '#2f5733',

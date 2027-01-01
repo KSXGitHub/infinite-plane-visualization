@@ -11,6 +11,7 @@ import {
   offMap,
   onMap,
   onScreen,
+  PAINT,
   reachFor,
   runs,
   wedgeHalfAngle,
@@ -381,11 +382,16 @@ const outlineOn = (state: Sandbox, isle: Island): readonly (readonly [number, nu
   })
 }
 
-/** How many corners of an island's outline the pen was asked to trace. */
-const cornersDrawn = (state: Sandbox, isle: Island): number => {
+/** The map drawn for a sandbox, as the pen wrote it down. */
+const mapAt = (state: Sandbox): Recorder => {
   const pen = new Recorder()
   drawMinimap(pen, EN, state, { size: WIDE, aspect: 1.5, dpr: 2 })
-  const drawn = traced(pen)
+  return pen
+}
+
+/** How many corners of an island's outline the pen was asked to trace. */
+const cornersDrawn = (state: Sandbox, isle: Island): number => {
+  const drawn = traced(mapAt(state))
   return outlineOn(state, isle).filter(([x, y]) => drawn.some(([mx, my]) => Math.hypot(mx - x, my - y) < 0.01)).length
 }
 
@@ -404,10 +410,14 @@ describe('drawIslands', () => {
   })
 
   /** An island that carries a wood is drawn as the wood, and a bare one as rock. */
-  test('draws a wooded island in the colour of a wood', () => {
+  test('draws a wooded island as a wood and a bare one as rock', () => {
     const wooded = ISLANDS.find(isle => isle.wood !== null)
-    ok(wooded !== undefined)
-    strictEqual(cornersDrawn(sandbox({ x: wooded.x, z: wooded.z, h: 900 }), wooded), 28)
+    const bare = ISLANDS.find(isle => isle.wood === null)
+    ok(wooded !== undefined && bare !== undefined)
+    const over = sandbox({ x: wooded.x, z: wooded.z, h: 900 })
+    strictEqual(cornersDrawn(over, wooded), 28)
+    ok(mapAt(over).fills.includes(PAINT.wood), 'no wood was painted')
+    ok(mapAt(sandbox({ x: bare.x, z: bare.z })).fills.includes(PAINT.rock), 'no rock was painted')
   })
 })
 
