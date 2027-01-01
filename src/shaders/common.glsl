@@ -45,12 +45,16 @@ float green(vec2 ground) {
 // Grassland in patches, kept off the track, the road, the dock and the painted square.
 // `src/terrain.ts` carries the same one for the CPU.
 float meadow(vec2 ground) {
+  float inland = green(ground);
+  if (inland <= 0.0) {
+    return 0.0;
+  }
   float patchiness = valueNoise(ground * 0.017 + 7.0) * 0.64 + valueNoise(ground * 0.063) * 0.26
     + valueNoise(ground * 0.21) * 0.10
     + 0.16 * smoothstep(-130.0, 0.0, forest(ground));
   vec2 offSquare = abs(ground - vec2(4.0, 18.0)) - 5.0;
   vec2 offDock = abs(ground - vec2(60.0, 142.0)) - vec2(14.0, 32.0);
-  return smoothstep(0.49, 0.57, patchiness) * green(ground)
+  return smoothstep(0.49, 0.57, patchiness) * inland
     * smoothstep(0.6, 2.5, max(offSquare.x, offSquare.y))
     * smoothstep(3.1, 4.2, abs(ground.x + 6.0))
     * smoothstep(4.9, 6.0, abs(ground.x - 40.0))
