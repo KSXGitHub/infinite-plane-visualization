@@ -89,6 +89,12 @@ float fallsAt(vec4 arc) {
 // under says the camera is below the ground and fromBelow says the meeting is
 // on the underside. relative gives a falling meeting as an offset from where
 // the centre sight line lands, which keeps metres exact at light-years.
+//
+// under and relative are never both true: the renderer leaves uFarFrame at 0
+// whenever the eye is below the ground. Nothing here enforces it, and the
+// relative offset this function builds is taken from the centre sight line's
+// falling crossing, which is not the crossing an eye below the ground is
+// shown.
 bool land(
   vec3 from, vec3 way, vec3 offset, float near, bool ball, float fallRadius, bool under, bool relative,
   out vec2 ground, out float along, out bool fromBelow
