@@ -32,8 +32,12 @@ void main(){
   if(uKind==3){ // plants: i0 = world x, z, size, heading; i1.x = a random number for the colour
     vec2 w=i0.xy;float s=i0.z,y=i0.w;vec4 h=vec4(fract(y*7.31),0,i1.x,0);
     p=vec3(p.x*cos(y)+p.z*sin(y),p.y,p.z*cos(y)-p.x*sin(y));n=vec3(n.x*cos(y)+n.z*sin(y),n.y,n.z*cos(y)-n.x*sin(y));
-    float gust=sin(uTime*1.7+w.x*.11+w.y*.07)+.5*sin(uTime*3.9+w.x*.9+h.x*6.);
-    p*=s;p.xz+=aW*uSway*s*gust*vec2(.8,.45);
+    // The gusts travel downwind at the speed the wind blows, so a plant bends
+    // after the one upwind of it rather than against it, and the bend is along
+    // the way the wind goes.
+    vec2 way=windWay();float sp=windSpeed(),ph=dot(w,way);
+    float gust=sin(.11*(ph-sp*uTime))+.5*sin(.9*(ph-sp*uTime)+h.x*6.);
+    p*=s;p.xz+=aW*uSway*s*gust*windShow(sp)*way;
     if(c.r>1.5)c=h.z<.14?vec3(.98,.80,.36):h.z<.28?vec3(.98,.96,.94):h.z<.42?vec3(.72,.44,.86):vec3(.96,.40,.52);
     else c*=vec3(.84,.88,.80)+vec3(.30,.22,.20)*h.z;
     O=vec3(w.x-uPosW.x,0,w.y-uPosW.y);

@@ -13,6 +13,7 @@
  */
 
 import { STANDING_HEIGHT } from './constants.ts'
+import { GENTLE_BREEZE } from './wind.ts'
 
 /** A switch the panel offers, as the number the shaders are given. */
 export type Flag = 0 | 1
@@ -52,6 +53,10 @@ export interface Sandbox {
   world: World
   /** What the grid on the ground draws. */
   grid: Grid
+  /** How hard the wind blows, in metres a second. */
+  wind: number
+  /** The bearing the wind blows from, in degrees clockwise from north. */
+  windFrom: number
   /** How strongly the grid is drawn, as a multiple of what the page draws it at. */
   gridInk: number
   /** Gravity in multiples of one standard gravity, 0 for straight light. */
@@ -102,6 +107,8 @@ export const initial = (): Sandbox => ({
   world: 0,
   grid: 3,
   gridInk: 1,
+  wind: GENTLE_BREEZE,
+  windFrom: 241,
   g: 0,
   air: 0,
   stop: 0,

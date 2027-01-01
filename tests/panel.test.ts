@@ -4,6 +4,7 @@ import { EN } from '../src/i18n/en.ts'
 import { VI } from '../src/i18n/vi.ts'
 import { bindPanel, findPanel, type Handlers, type Panel, refresh, speak, type Status } from '../src/panel.ts'
 import { ISOMETRIC_PITCH } from '../src/panel/wording.ts'
+import { FRESH_BREEZE, GENTLE_BREEZE, STORM, STRONG_GALE, WIND_TOP } from '../src/wind.ts'
 import {
   CLEAR,
   fovTo,
@@ -629,6 +630,62 @@ describe('the language menu', () => {
     const { panel, state, page } = bound({ gridInk: 2.5 })
     panel.gridPlain.click()
     strictEqual(state.gridInk, 1)
+    page.close()
+  })
+
+  test('sets each wind its marks name', () => {
+    const { panel, state, page } = bound()
+    for (const [mark, speed] of [
+      [panel.breezeMark, GENTLE_BREEZE],
+      [panel.freshMark, FRESH_BREEZE],
+      [panel.galeMark, STRONG_GALE],
+      [panel.stormMark, STORM],
+    ] as const) {
+      mark.click()
+      strictEqual(state.wind, speed)
+    }
+    page.close()
+  })
+
+  test('sets each bearing its marks name', () => {
+    const { panel, state, page } = bound()
+    for (const [mark, from] of [
+      [panel.eastMark, 90],
+      [panel.southMark, 180],
+      [panel.westMark, 270],
+    ] as const) {
+      mark.click()
+      strictEqual(state.windFrom, from)
+    }
+    page.close()
+  })
+
+  /** The wind's slider runs from still to the strongest the page blows. */
+  test('reads the wind off its slider', () => {
+    const { panel, state, calls, page } = bound()
+    panel.wind.value = '1'
+    panel.wind.dispatchEvent(new Event('input'))
+    strictEqual(state.wind, WIND_TOP)
+    panel.wind.value = '0'
+    panel.wind.dispatchEvent(new Event('input'))
+    strictEqual(state.wind, 0)
+    ok(calls.dirty > 0, 'setting the wind should ask for a frame')
+    page.close()
+  })
+
+  test('reads the bearing off its slider in degrees', () => {
+    const { panel, state, page } = bound()
+    panel.windFrom.value = '123'
+    panel.windFrom.dispatchEvent(new Event('input'))
+    strictEqual(state.windFrom, 123)
+    page.close()
+  })
+
+  test('puts the wind and its bearing on the sliders', () => {
+    const { panel, settle, page } = bound({ wind: STORM, windFrom: 200 })
+    settle()
+    ok(Math.abs(Number(panel.wind.value) - STORM / WIND_TOP) < 0.002, panel.wind.value)
+    strictEqual(panel.windFrom.value, '200')
     page.close()
   })
 })

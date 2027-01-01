@@ -80,8 +80,15 @@ vec3 paint(vec2 g,vec2 f,int r){
       c=mix(c,c*vec3(.45,1.16,.70),md*.94);
       c=mix(c,mix(vec3(.33,.42,.26),vec3(.18,.38,.25),smoothstep(.8,6.,f0))*(.78+.44*vn(w*.085)),k*.96);}
     if(sea>0.&&f0<3.){float a=1.-smoothstep(.6,3.,f0),b=vn(w*.13+uT*.11);
-      c*=1.+a*(.045*sin(w.x*.85+w.y*.30+uT*1.25+5.*b)+.035*sin(w.x*.35-w.y*1.10+uT*1.7+4.*b));
-      c+=a*.10*sea*smoothstep(.80,.93,vn(w*vec2(.55,1.7)+uT*vec2(.45,.12)));}}
+      // Two trains of wind waves, each a few tens of degrees off the way the
+      // wind goes, because the sea answers a wind with a spread of directions
+      // rather than one. Each runs at sqrt(g/k), the speed a deep-water wave
+      // of that size travels at, so a longer wave overtakes a shorter one.
+      vec2 way=windWay(),side=vec2(-way.y,way.x);float sp=windSpeed(),sh=windShow(sp);
+      vec2 k1=.901*normalize(way*.94+side*.34+1e-9),k2=1.154*normalize(way*.82-side*.57+1e-9);
+      c*=1.+a*sh*(.045*sin(dot(w,k1)-sqrt(9.80665*.901)*uT+5.*b)+.035*sin(dot(w,k2)-sqrt(9.80665*1.154)*uT+4.*b));
+      // The whitecaps drift with the wind, and a stronger wind leaves more of them.
+      c+=a*.10*sea*sh*smoothstep(.93-.26*sh,.93,vn(w*vec2(.55,1.7)-uWind*vec2(.55,1.7)*uT));}}
   c=mix(c,vec3(1.,.86,.72),strip(w.x,f.x,74.,80.));
   if(mx(w)<6e4&&f0<30.)c=mix(c,vec3(.93,.98,.98),.8*strip(w.x,f.x,80.,81.+2.2*vn(vec2(w.y*.09,uT*.22))+.9*sin(uT*.55+w.y*.021)));
   if(uShow.y==1){ // coast road and the way to the dock

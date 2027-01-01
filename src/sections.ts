@@ -17,6 +17,7 @@ export const SECTIONS = [
   'views',
   'gravity',
   'air',
+  'wind',
   'life',
   'sky',
   'overlays',

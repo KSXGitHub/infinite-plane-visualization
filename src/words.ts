@@ -26,6 +26,9 @@ export const sig = (say: Say, n: number, digits = 2): string =>
 /** A count of whole things, grouped the way the language groups digits. */
 export const count = (say: Say, n: number): string => Math.trunc(n).toLocaleString(say.tag)
 
+/** A speed in metres a second, to one more digit than a whole number gives. */
+export const speed = (say: Say, ms: number): string => say.panel.metresASecond(sig(say, ms, 3))
+
 /** A distance in metres, in the largest unit it fills. */
 export const dist = (say: Say, m: number): string =>
   m < 1

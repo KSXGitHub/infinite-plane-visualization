@@ -12,6 +12,7 @@
 
 import { ZOOM_IN, ZOOM_OUT } from './minimap.ts'
 import { GRID_INK } from './scales.ts'
+import { WIND_TOP } from './wind.ts'
 import { readFolded } from './sections.ts'
 
 import { type Flag, initial, isGrid, type Sandbox, type World } from './state.ts'
@@ -82,6 +83,8 @@ const NUMBERS = [
   ['air', 0, 1],
   ['mapZoom', ZOOM_OUT, ZOOM_IN],
   ['gridInk', GRID_INK[0], GRID_INK[1]],
+  ['wind', 0, WIND_TOP],
+  ['windFrom', 0, 360],
 ] as const satisfies readonly (readonly [keyof Sandbox, number, number])[]
 
 /** The switches, each of which is stored as the number the shaders are given. */

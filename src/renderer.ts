@@ -18,6 +18,7 @@ import { AU } from './constants.ts'
 import { type View, view as viewOf, L } from './camera.ts'
 import { extinction, frame } from './scales.ts'
 import { fall } from './projection.ts'
+import { windVector } from './wind.ts'
 import { COVER_VERTEX, GROUND_FRAGMENT, SPRITE_FRAGMENT, SPRITE_VERTEX } from './shaders/index.ts'
 import type { Sandbox } from './state.ts'
 import { FIXTURES } from './world.ts'
@@ -343,6 +344,7 @@ export class Renderer {
       gl.bindVertexArray(this.cover)
     }
     gl.uniform2i(u.at('uShow'), state.plants, state.traffic)
+    gl.uniform2fv(u.at('uWind'), windVector(state.wind, state.windFrom))
     // The grid's lines are bit 0 of the choice and its squares bit 1.
     gl.uniform2f(u.at('uGrid'), state.grid & 1 ? state.gridInk : 0, state.grid & 2 ? state.gridInk : 0)
     gl.uniform2f(u.at('uRg'), near ? cam.train : 0, near ? cam.cars : 0)

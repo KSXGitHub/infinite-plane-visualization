@@ -1010,6 +1010,75 @@
           </button>
         </div>
       </details>
+      <details class="sec" id="s-wind" open>
+        <summary class="lab"><span id="windl" data-say="wind">Wind</span><output id="windo"></output></summary>
+        <input id="wind" aria-labelledby="windl" type="range" min="0" max="1" step="0.002" />
+        <div class="marks two-rows" id="wm">
+          <button
+            class="bar"
+            id="wmb"
+            data-say="breezeMark"
+            data-say-attr="aria-label:setBreeze"
+            aria-label="Set to a gentle breeze"
+          >
+            Breeze</button
+          ><button
+            class="bar row-two label-left"
+            id="wmf"
+            data-say="freshMark"
+            data-say-attr="aria-label:setFresh"
+            aria-label="Set to a fresh breeze"
+          >
+            Fresh</button
+          ><button
+            class="bar"
+            id="wmg"
+            data-say="galeMark"
+            data-say-attr="aria-label:setGale"
+            aria-label="Set to a strong gale"
+          >
+            Gale</button
+          ><button
+            class="bar row-two"
+            id="wms"
+            data-say="stormMark"
+            data-say-attr="aria-label:setStorm"
+            aria-label="Set to a storm"
+          >
+            Storm
+          </button>
+        </div>
+        <label class="lab" for="wfrom"><span data-say="windFrom">Blowing from</span><output id="wfromo"></output></label
+        ><input id="wfrom" type="range" min="0" max="360" step="1" />
+        <div class="marks" id="wfm">
+          <span style="left: 0; transform: none; padding: 0" data-say="windNorth">North</span
+          ><button
+            class="bar"
+            id="wfe"
+            data-say="windEast"
+            data-say-attr="aria-label:setWindEast"
+            aria-label="Set to a wind from the east"
+          >
+            East</button
+          ><button
+            class="bar"
+            id="wfs"
+            data-say="windSouth"
+            data-say-attr="aria-label:setWindSouth"
+            aria-label="Set to a wind from the south"
+          >
+            South</button
+          ><button
+            class="bar"
+            id="wfw"
+            data-say="windWest"
+            data-say-attr="aria-label:setWindWest"
+            aria-label="Set to a wind from the west"
+          >
+            West</button
+          ><span style="right: 0; left: auto; transform: none; padding: 0" data-say="windNorth">North</span>
+        </div>
+      </details>
       <details class="sec" id="s-life" open>
         <summary data-say="life">Life on the plane</summary>
         <label class="chk"

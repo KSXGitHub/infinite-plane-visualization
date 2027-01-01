@@ -12,7 +12,9 @@ import type { Say } from '../i18n/say.ts'
 import { frame, frameTo, fovTo, gravityTo, heightTo, visibility } from '../scales.ts'
 import type { Sandbox } from '../state.ts'
 import { STOPS } from '../tour.ts'
-import { deg, dist, gfmt, sig } from '../words.ts'
+import { cardinal } from '../compass.ts'
+import { forceOf } from '../wind.ts'
+import { deg, dist, gfmt, sig, speed } from '../words.ts'
 
 /** The `data-v` values of the parallel-view buttons. */
 export type ViewName = 'iso' | 'under' | 'top' | 'edge'
@@ -57,6 +59,10 @@ export interface Wording {
   readonly size: number
   /** Whether the height slider's marks are hidden, which they are once it sets the frame height. */
   readonly marksHidden: boolean
+  /** How hard the wind blows and what a wind that hard does. */
+  readonly windOut: string
+  /** The bearing the wind blows from, named as a direction. */
+  readonly windFromOut: string
   /** How strongly the grid is drawn, as a multiple of what the page draws it at. */
   readonly gridInkOut: string
   readonly fovOut: string
@@ -123,6 +129,8 @@ export const wording = (say: Say, state: Sandbox, status: SkyStatus): Wording =>
     sizeOut: retreated ? dist(say, frame(state)) : h < 0 ? say.panel.belowGround(dist(say, -h)) : dist(say, h),
     size: retreated ? frameTo(frame(state)) : heightTo(h),
     marksHidden: retreated,
+    windOut: say.panel.windOut(speed(say, state.wind), say.panel[forceOf(state.wind)]),
+    windFromOut: say.panel.blowingFrom(deg(say, state.windFrom), say.compass[cardinal(state.windFrom)]),
     gridInkOut: state.grid === 0 ? say.panel.off : `${sig(say, state.gridInk, 2)}×`,
     fovOut: retreated ? '' : deg(say, state.fov),
     fov: fovTo(state.fov),

@@ -9,6 +9,15 @@ float meadow(vec2 w){ // grassland in patches, kept off the track, the road, the
   float n=vn(w*.017+7.)*.64+vn(w*.063)*.26+vn(w*.21)*.10+.16*smoothstep(-130.,0.,forest(w));
   vec2 q=abs(w-vec2(4.,18.))-5.,a=abs(w-vec2(60.,142.))-vec2(14.,32.);
   return smoothstep(.49,.57,n)*green(w)*smoothstep(.6,2.5,max(q.x,q.y))*smoothstep(3.1,4.2,abs(w.x+6.))*smoothstep(4.9,6.,abs(w.x-40.))*smoothstep(0.,2.,max(a.x,a.y));}
+// The wind, in metres a second east and north. Everything that moves with it reads this one value.
+uniform vec2 uWind;
+// The speed the wind blows at, and the way it blows, which is the zero vector where it is still.
+float windSpeed(){return length(uWind);}
+vec2 windWay(){float s=windSpeed();return s>1e-4?uWind/s:vec2(0);}
+// How strongly the wind shows against how it shows in a gentle breeze, which is 4.4 m/s.
+// It grows with the speed and runs out, because a plant already flat cannot bend further
+// and a wave steep enough to break stops growing taller.
+float windShow(float s){return 2.2*s/(s+5.5);}
 vec3 airc(float y){return mix(vec3(1.,.90,.83),vec3(.27,.58,.80),pow(clamp(y,0.,1.),.55));}
 // depth buffer value for a distance in metres, up to 10^27: the bits of a float, read as an integer, grow like its logarithm,
 // and unlike log2() they never lose the order of two nearby distances

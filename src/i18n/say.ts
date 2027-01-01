@@ -155,6 +155,19 @@ export interface HorizonWords {
 
 /** What the panel says that is worked out rather than written in the markup. */
 export interface PanelWords {
+  /** A speed in metres a second. */
+  readonly metresASecond: (n: string) => string
+  /** How hard the wind blows and what that does, as the readout beside its slider puts it. */
+  readonly windOut: (speed: string, force: string) => string
+  /** What a wind of each force does, which is what the Beaufort scale is defined by. */
+  readonly calm: string
+  readonly gentleBreeze: string
+  readonly freshBreeze: string
+  readonly strongGale: string
+  readonly storm: string
+  readonly violentStorm: string
+  /** The wind blowing from a direction, as the readout beside its slider puts it. */
+  readonly blowingFrom: (degrees: string, direction: string) => string
   readonly eyeHeight: string
   readonly frameHeight: string
   readonly belowGround: (distance: string) => string
@@ -234,6 +247,26 @@ export interface Ui {
   readonly fallingLight: string
   readonly gravityOff: string
   readonly oneGravity: string
+  /** The title of the section holding the wind. */
+  readonly wind: string
+  readonly breezeMark: string
+  readonly setBreeze: string
+  readonly freshMark: string
+  readonly setFresh: string
+  readonly galeMark: string
+  readonly setGale: string
+  readonly stormMark: string
+  readonly setStorm: string
+  /** What the slider for the bearing the wind blows from is called. */
+  readonly windFrom: string
+  /** The four directions as the wind's slider labels them, which a sentence does not. */
+  readonly windNorth: string
+  readonly windEast: string
+  readonly windSouth: string
+  readonly windWest: string
+  readonly setWindEast: string
+  readonly setWindSouth: string
+  readonly setWindWest: string
   /** The title of the section holding the grid on the ground. */
   readonly grid: string
   readonly gridOff: string

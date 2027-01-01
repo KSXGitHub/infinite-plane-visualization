@@ -145,6 +145,13 @@ describe('parse', () => {
     }
   })
 
+  /** The wind is read back against the span its slider covers. */
+  test('reads nothing where the wind is outside what the slider blows', () => {
+    for (const out of [{ wind: -1 }, { wind: 40 }, { windFrom: -10 }, { windFrom: 361 }]) {
+      strictEqual(parse(stored(out)), null, JSON.stringify(out))
+    }
+  })
+
   /** The grid is read back against the ones the page draws. */
   test('reads nothing where the grid is not one the page draws', () => {
     for (const out of [{ grid: 4 }, { grid: -1 }, { grid: '3' }, { grid: 1.5 }, { grid: null }]) {

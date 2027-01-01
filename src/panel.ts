@@ -36,6 +36,7 @@ import {
 import { latch, setB } from './camera.ts'
 import { STANDING_HEIGHT } from './constants.ts'
 import { clampZoom } from './minimap.ts'
+import { FRESH_BREEZE, GENTLE_BREEZE, STORM, STRONG_GALE, WIND_TOP } from './wind.ts'
 import { readFolded, type Section, SECTIONS, writeFolded } from './sections.ts'
 import { type Flag, flag, isGrid, type Sandbox, type World } from './state.ts'
 import { SQUARE_VIEW } from './world.ts'
@@ -79,6 +80,18 @@ export interface Panel {
   readonly air: HTMLInputElement
   readonly airOut: HTMLOutputElement
   readonly world: HTMLElement
+  readonly wind: HTMLInputElement
+  readonly windOut: HTMLOutputElement
+  readonly windMarks: HTMLElement
+  readonly breezeMark: HTMLButtonElement
+  readonly freshMark: HTMLButtonElement
+  readonly galeMark: HTMLButtonElement
+  readonly stormMark: HTMLButtonElement
+  readonly windFrom: HTMLInputElement
+  readonly windFromOut: HTMLOutputElement
+  readonly eastMark: HTMLButtonElement
+  readonly southMark: HTMLButtonElement
+  readonly westMark: HTMLButtonElement
   readonly grid: HTMLElement
   readonly gridInk: HTMLInputElement
   readonly gridInkOut: HTMLOutputElement
@@ -229,6 +242,18 @@ export const findPanel = (doc: Document): Panel => {
     air: inputById(doc, 'air'),
     airOut: outputById(doc, 'airo'),
     world: byId(doc, 'world'),
+    wind: inputById(doc, 'wind'),
+    windOut: outputById(doc, 'windo'),
+    windMarks: byId(doc, 'wm'),
+    breezeMark: buttonById(doc, 'wmb'),
+    freshMark: buttonById(doc, 'wmf'),
+    galeMark: buttonById(doc, 'wmg'),
+    stormMark: buttonById(doc, 'wms'),
+    windFrom: inputById(doc, 'wfrom'),
+    windFromOut: outputById(doc, 'wfromo'),
+    eastMark: buttonById(doc, 'wfe'),
+    southMark: buttonById(doc, 'wfs'),
+    westMark: buttonById(doc, 'wfw'),
     grid: byId(doc, 'grid'),
     gridInk: inputById(doc, 'gink'),
     gridInkOut: outputById(doc, 'ginko'),
@@ -314,6 +339,10 @@ export const refresh = (panel: Panel, words: Say, state: Sandbox, status: Status
   panel.airOut.value = say.airOut
   set(panel.air, state.air)
 
+  panel.windOut.value = say.windOut
+  set(panel.wind, state.wind / WIND_TOP)
+  panel.windFromOut.value = say.windFromOut
+  set(panel.windFrom, state.windFrom)
   for (const b of panel.grid.querySelectorAll('button')) {
     b.setAttribute('aria-pressed', String(Number(b.dataset.v) === state.grid))
   }
@@ -451,6 +480,13 @@ export const bindPanel = (panel: Panel, state: Sandbox, on: Handlers): void => {
   for (const [mark, set] of [
     [panel.horizonMark, (): void => void (state.g = HORIZON_GRAVITY)],
     [panel.gridPlain, (): void => void (state.gridInk = 1)],
+    [panel.breezeMark, (): void => void (state.wind = GENTLE_BREEZE)],
+    [panel.freshMark, (): void => void (state.wind = FRESH_BREEZE)],
+    [panel.galeMark, (): void => void (state.wind = STRONG_GALE)],
+    [panel.stormMark, (): void => void (state.wind = STORM)],
+    [panel.eastMark, (): void => void (state.windFrom = 90)],
+    [panel.southMark, (): void => void (state.windFrom = 180)],
+    [panel.westMark, (): void => void (state.windFrom = 270)],
     [panel.groundMark, (): void => void (state.h = 0)],
     [panel.standingMark, (): void => void (state.h = STANDING_HEIGHT)],
     [panel.naturalMark, (): void => void (state.fov = naturalFov(frameAspect(panel)))],
@@ -469,12 +505,19 @@ export const bindPanel = (panel: Panel, state: Sandbox, on: Handlers): void => {
     [panel.oneG, ONE_G],
     [panel.horizonMark, HORIZON],
     [panel.gridPlain, GRID_PLAIN],
+    [panel.breezeMark, GENTLE_BREEZE / WIND_TOP],
+    [panel.freshMark, FRESH_BREEZE / WIND_TOP],
+    [panel.galeMark, STRONG_GALE / WIND_TOP],
+    [panel.stormMark, STORM / WIND_TOP],
     [panel.groundMark, ON_GROUND],
     [panel.standingMark, STANDING],
     [panel.clearMark, CLEAR],
     [panel.lightMistMark, LIGHT_MIST],
     [panel.mistMark, MIST],
     [panel.heavyMistMark, HEAVY_MIST],
+    [panel.eastMark, 0.25],
+    [panel.southMark, 0.5],
+    [panel.westMark, 0.75],
   ] as const) {
     mark.style.left = markAt(at)
   }
@@ -494,6 +537,12 @@ export const bindPanel = (panel: Panel, state: Sandbox, on: Handlers): void => {
     }
   })
 
+  slider(panel.wind, v => {
+    state.wind = v * WIND_TOP
+  })
+  slider(panel.windFrom, v => {
+    state.windFrom = v
+  })
   panel.grid.addEventListener('click', e => {
     const grid = Number(buttonOf(e)?.dataset.v)
     if (isGrid(grid)) {
