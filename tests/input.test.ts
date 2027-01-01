@@ -332,3 +332,98 @@ describe('binding to a page', () => {
     page.close()
   })
 })
+
+/** Say that the pointer is the canvas's, as a browser does once it grants it. */
+const lockTo = (wired: Wired, element: Element | null): void => {
+  Object.defineProperty(wired.page.doc, 'pointerLockElement', { value: element, configurable: true })
+}
+
+/** A mouse movement of that much, which a taken pointer reports instead of a place. */
+const moved = (x: number, y: number): PointerEvent =>
+  new PointerEvent('pointermove', { pointerId: 1, movementX: x, movementY: y, bubbles: true })
+
+describe('looking with the pointer taken', () => {
+  /**
+   * With the pointer taken the mouse moves the view directly, so no button has
+   * to be held: a movement turns the view with no press before it, which is
+   * what a drag needs.
+   */
+  test('turns the view with no button held', () => {
+    const it = wired({ b: 0, fov: 80, yaw: 0, pitch: 0 })
+    lockTo(it, it.canvas)
+    it.canvas.dispatchEvent(moved(400, 0))
+    strictEqual(it.state.yaw, 40)
+    it.page.close()
+  })
+
+  /**
+   * The mouse and the view go the same way, which is the opposite of a drag:
+   * moving right looks right, and moving forwards looks up.
+   */
+  test('looks the way the mouse moves', () => {
+    const it = wired({ b: 0, fov: 80, yaw: 0, pitch: 0 })
+    lockTo(it, it.canvas)
+    it.canvas.dispatchEvent(moved(100, 100))
+    ok(it.state.yaw > 0, `${it.state.yaw}`)
+    ok(it.state.pitch < 0, `${it.state.pitch}`)
+    it.page.close()
+  })
+
+  /** A view pointed straight up or down goes no further, as a dragged one does. */
+  test('holds the pitch within a quarter turn either way', () => {
+    const it = wired({ b: 0, fov: 80, pitch: 0 })
+    lockTo(it, it.canvas)
+    for (let push = 0; push < 20; push++) {
+      it.canvas.dispatchEvent(moved(0, -400))
+    }
+    strictEqual(it.state.pitch, 90)
+    for (let push = 0; push < 40; push++) {
+      it.canvas.dispatchEvent(moved(0, 400))
+    }
+    strictEqual(it.state.pitch, -90)
+    it.page.close()
+  })
+
+  /**
+   * In parallel projection a pitch of exactly 0 is the edge-on view, which the
+   * pitch has to be able to leave again: a view that snapped to level and then
+   * read itself back as level would never move off it.
+   */
+  test('leaves the edge-on view again', () => {
+    const it = wired({ b: 1, pitch: 0 })
+    lockTo(it, it.canvas)
+    for (let push = 0; push < 5; push++) {
+      it.canvas.dispatchEvent(moved(0, -1))
+    }
+    ok(it.state.pitch !== 0, `the pitch stayed at ${it.state.pitch}`)
+    it.page.close()
+  })
+
+  /** The pointer is the page's only while the browser says it is. */
+  test('drags rather than looks once the pointer is given back', () => {
+    const it = wired({ b: 0, fov: 80, yaw: 0, pitch: 0 })
+    lockTo(it, null)
+    it.canvas.dispatchEvent(moved(400, 0))
+    strictEqual(it.state.yaw, 0)
+    it.page.close()
+  })
+
+  /** A taken pointer on another element is not this canvas's to read. */
+  test('leaves a pointer taken elsewhere alone', () => {
+    const it = wired({ b: 0, fov: 80, yaw: 0 })
+    lockTo(it, it.stick)
+    it.canvas.dispatchEvent(moved(400, 0))
+    strictEqual(it.state.yaw, 0)
+    it.page.close()
+  })
+
+  /** A travelling camera stops where it is, as it does for a drag. */
+  test('stops a travelling camera', () => {
+    const it = wired({ b: 0, fov: 80 })
+    lockTo(it, it.canvas)
+    it.canvas.dispatchEvent(moved(10, 0))
+    ok(it.calls.halt > 0)
+    ok(it.calls.dirty > 0)
+    it.page.close()
+  })
+})

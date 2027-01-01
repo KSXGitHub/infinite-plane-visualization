@@ -17,6 +17,7 @@ import { drawMinimap } from './minimap.ts'
 import { drawNames, drawOverlay } from './overlay.ts'
 import { bindPanel, type Panel, refresh, speak } from './panel.ts'
 import { bindShare, openShare } from './sharing.ts'
+import { askedFor, bindViewing, browserViewing, forThePage, showViewing } from './viewing.ts'
 import { describe, type Item } from './readout.ts'
 import { Renderer } from './renderer.ts'
 import type { Sandbox } from './state.ts'
@@ -77,6 +78,8 @@ export class App {
    * opened from a share link keeps the link in the address bar current.
    */
   private readonly alsoKeep: ((saved: Saved) => void) | null
+  /** Put both viewing modes back into their buttons, once they are wired. */
+  private showViewing: (() => void) | null = null
   /** When the sandbox was last stored, by the frame clock. */
   private keptAt = 0
   /** The sandbox as it was last stored, so one that has not changed is not written again. */
@@ -165,6 +168,9 @@ export class App {
     this.lang = lang
     this.say = resolve(lang, navigator.languages)
     speak(this.pieces.panel.card.ownerDocument, this.say)
+    // The two viewing buttons say what pressing them would do rather than
+    // carrying a key of their own, so the catalogue reaches them from here.
+    this.showViewing?.()
     this.frameNo = 0
     this.dirty()
   }
@@ -190,6 +196,7 @@ export class App {
       refresh: this.refresh,
       speak: this.speak,
     })
+    this.bindViewing(panel, canvas)
     openShare(panel.share)
     bindShare(panel.share, {
       saved: () => ({ state: this.state, lang: this.lang }),
@@ -266,6 +273,35 @@ export class App {
       save(this.shelf, text)
       this.alsoKeep?.(saved)
     }
+  }
+
+  /**
+   * Wire the two buttons that take more of the screen, and the key that works
+   * each of them.
+   *
+   * Neither mode is the page's to set, so what the buttons show is written
+   * from what the browser reports, whenever it reports a change and whenever
+   * the language changes.
+   */
+  private bindViewing(panel: Panel, canvas: HTMLCanvasElement): void {
+    const viewing = browserViewing(canvas)
+    const show = (): void => {
+      showViewing(panel.viewing, this.say.ui.viewing, viewing)
+    }
+    const toggles = bindViewing(panel.viewing, viewing, show)
+    for (const event of ['fullscreenchange', 'pointerlockchange'] as const) {
+      canvas.ownerDocument.addEventListener(event, show)
+    }
+    this.showViewing = show
+    window.addEventListener('keydown', event => {
+      const asked = askedFor(event.key, event)
+      if (asked === null || !forThePage(event.target)) {
+        return
+      }
+      event.preventDefault()
+      toggles[asked]()
+    })
+    show()
   }
 
   /** Follow how long the frames are taking, and resize the drawing to suit. */

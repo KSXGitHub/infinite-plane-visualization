@@ -12,6 +12,7 @@
 
 import type { Cardinal } from '../compass.ts'
 import type { PlaceKey, RegionKey } from '../places.ts'
+import type { ViewingWords } from '../viewing.ts'
 
 /** The things the crosshair names. */
 export type NameKey =
@@ -256,6 +257,8 @@ export interface Ui {
   readonly everyPixel: string
   readonly everyPixelHint: string
   /** The title of the section holding the share link. */
+  /** What each of the two viewing buttons does, which is what it says. */
+  readonly viewing: ViewingWords
   readonly share: string
   readonly shareHint: string
   readonly shareView: string
@@ -338,6 +341,10 @@ export interface Ui {
   readonly keysMove: string
   readonly keysFaster: string
   readonly keysHeight: string
+  /** What Enter does, beside its key cap in the list of controls. */
+  readonly keysImmerse: string
+  /** What Alt with Enter does, beside its key caps in the list of controls. */
+  readonly keysFill: string
   readonly creditsStars: string
   readonly creditsGalaxies: string
   readonly creditsRest: string

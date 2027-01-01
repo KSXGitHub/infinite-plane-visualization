@@ -42,6 +42,7 @@ import { type Flag, flag, isGrid, type Sandbox, type World } from './state.ts'
 import { SHARE_GROUPS } from './share.ts'
 import { SQUARE_VIEW } from './world.ts'
 import type { SharePieces } from './sharing.ts'
+import type { ViewingPieces } from './viewing.ts'
 import { applySay } from './i18n/apply.ts'
 import { isLang, type Lang } from './i18n/index.ts'
 import type { Say } from './i18n/say.ts'
@@ -130,6 +131,7 @@ export interface Panel {
   /** The overlay switches and the life and sky switches, by the field they set. */
   readonly checks: ReadonlyMap<FlagKey, HTMLInputElement>
   /** The share panel, whose boxes say what a link carries. */
+  readonly viewing: ViewingPieces
   readonly share: SharePieces
 }
 
@@ -224,6 +226,10 @@ export const findPanel = (doc: Document): Panel => {
     checks.set(key, inputById(doc, id))
   }
   return {
+    viewing: {
+      fill: buttonById(doc, 'fill'),
+      immerse: buttonById(doc, 'immerse'),
+    },
     share: {
       boxes: new Map(SHARE_GROUPS.map(group => [group, inputById(doc, `k${group}`)])),
       copy: buttonById(doc, 'sharego'),

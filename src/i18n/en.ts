@@ -50,6 +50,12 @@ export const EN: Say = {
     everyPixelHint:
       'Left off, the page draws fewer pixels while anything moves if the frames arrive late, and more again once ' +
       'they arrive in time. The frame it draws once everything has come to rest is at every pixel either way.',
+    viewing: {
+      fill: 'Fill the screen',
+      unfill: 'Leave the full screen',
+      immerse: 'Look by moving the mouse',
+      emerge: 'Give the mouse back',
+    },
     share: 'Share',
     shareHint:
       'A link carries the whole setup in its address, so whoever opens it sees the plane as it stands here. ' +
@@ -122,6 +128,8 @@ export const EN: Say = {
     keysMove: 'move,',
     keysFaster: 'faster',
     keysHeight: 'lower or higher, even underground',
+    keysImmerse: 'look by moving the mouse,',
+    keysFill: 'fill the screen',
     creditsStars: 'Sky data: 8,801 stars from the',
     creditsGalaxies: 'and 6,382 galaxies based on',
     creditsRest:

@@ -52,6 +52,12 @@ export const VI: Say = {
     everyPixelHint:
       'Khi tắt, trang vẽ bớt điểm ảnh lúc có vật chuyển động nếu khung hình đến trễ, và vẽ lại đủ hơn khi khung ' +
       'hình đến kịp. Khung hình vẽ lúc mọi thứ đã đứng yên thì luôn đủ mọi điểm ảnh.',
+    viewing: {
+      fill: 'Phủ kín màn hình',
+      unfill: 'Rời khỏi chế độ phủ kín',
+      immerse: 'Nhìn bằng cách di chuột',
+      emerge: 'Trả chuột lại',
+    },
     share: 'Chia sẻ',
     shareHint:
       'Một liên kết mang cả thiết lập trong địa chỉ của nó, nên ai mở liên kết cũng thấy mặt phẳng đúng như ở ' +
@@ -124,6 +130,8 @@ export const VI: Say = {
     keysMove: 'để di chuyển,',
     keysFaster: 'để đi nhanh hơn',
     keysHeight: 'để xuống thấp hoặc lên cao, kể cả xuống dưới mặt đất',
+    keysImmerse: 'để nhìn bằng cách di chuột,',
+    keysFill: 'để phủ kín màn hình',
     creditsStars: 'Dữ liệu bầu trời: 8.801 ngôi sao lấy từ',
     creditsGalaxies: 'và 6.382 thiên hà dựa trên',
     creditsRest:

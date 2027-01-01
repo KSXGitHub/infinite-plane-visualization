@@ -8,6 +8,7 @@
  */
 
 import type { Sandbox } from './state.ts'
+import { turnedBy } from './viewing.ts'
 
 /** What is being held down, which the loop reads once a frame. */
 export interface Motion {
@@ -44,6 +45,14 @@ const STICK_HALF = 52
 /** How far one notch of a wheel that reports lines is, in pixels. */
 const LINE = 20
 
+/**
+ * The field of view a taken pointer turns at where the camera is pulled back.
+ *
+ * A pulled-back camera has no field of view of its own, since its frame is
+ * measured in metres, so one is chosen that turns at a comfortable rate.
+ */
+const TAKEN_FOV = 60
+
 export class Input implements Motion {
   readonly keys = new Set<string>()
   joy: [number, number] = [0, 0]
@@ -52,6 +61,8 @@ export class Input implements Motion {
   private pinch = 0
   /** Where the pitch was when the drag started, which is clamped on the way. */
   private restPitch = 0
+  /** Whether the pointer was the page's at the last move it reported. */
+  private taken = false
 
   /**
    * Wire the canvas, the window and the stick.
@@ -69,6 +80,27 @@ export class Input implements Motion {
       cv.focus({ preventScroll: true })
     })
     cv.addEventListener('pointermove', e => {
+      // With the pointer taken there is nothing to drag: the mouse moves the
+      // view directly, and the same way it moves, so that looking right means
+      // moving right. A drag turns the other way about, since the viewer has
+      // hold of the scene rather than of their own head.
+      if (cv.ownerDocument.pointerLockElement === cv) {
+        const turn = (moved: number): number => turnedBy(moved, state.b ? TAKEN_FOV : state.fov, cv.clientHeight)
+        on.halt()
+        // The pitch carries on from where the view is, and then from itself,
+        // because in parallel projection a view that snapped to level would
+        // otherwise be read back as level and never leave it.
+        if (!this.taken) {
+          this.taken = true
+          this.restPitch = state.pitch
+        }
+        state.yaw += turn(e.movementX)
+        this.restPitch = Math.min(90, Math.max(-90, this.restPitch - turn(e.movementY)))
+        state.pitch = state.b === 1 && Math.abs(this.restPitch) < 0.35 ? 0 : this.restPitch
+        on.dirty()
+        return
+      }
+      this.taken = false
       const p = this.pointers.get(e.pointerId)
       if (!p) {
         return

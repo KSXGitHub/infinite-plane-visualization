@@ -130,7 +130,9 @@
       /* The globe and the source link are the page's own chrome, so they are
          quieter than the tour's buttons until the pointer is on them. */
       #globe,
-      #src {
+      #src,
+      #immerse,
+      #fill {
         display: block;
         padding: 3px;
         border-radius: 7px;
@@ -144,9 +146,28 @@
       }
       #globe:hover,
       #src:hover,
+      #immerse:hover,
+      #fill:hover,
       #pick[open] #globe {
         color: var(--ink);
         background: rgb(255 255 255/0.12);
+      }
+      /* The browser's own rule for the hidden attribute is written for HTML, so
+         it leaves an SVG showing. This one reaches every element, and carries
+         !important because an author's own display declaration would otherwise
+         beat a rule the browser supplies. */
+      [hidden] {
+        display: none !important;
+      }
+      /* These two sit beside the globe and the source link, so they drop what
+         a button carries and those two do not: the filled background, and the
+         40px a button keeps for a finger. A flex box is what leaves the icon
+         alone, since a button's line box would add room for a line of text. */
+      #immerse,
+      #fill {
+        display: flex;
+        min-height: 0;
+        background: none;
       }
       .ic {
         width: 19px;
@@ -542,6 +563,30 @@
         </div>
       </dl>
       <div id="chrome">
+        <button
+          id="immerse"
+          type="button"
+          aria-pressed="false"
+          aria-label="Look by moving the mouse"
+          title="Look by moving the mouse"
+        >
+          <svg class="ic" data-when="off" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="8" y="2.5" width="8" height="13" rx="4" />
+            <path d="M12 6v3M12 18v3.5M9.5 19.5L12 21.5l2.5-2" />
+          </svg>
+          <svg class="ic" data-when="on" viewBox="0 0 24 24" aria-hidden="true" hidden>
+            <rect x="8" y="2.5" width="8" height="13" rx="4" />
+            <path d="M12 6v3M4.5 20.5l15-15" />
+          </svg>
+        </button>
+        <button id="fill" type="button" aria-pressed="false" aria-label="Fill the screen" title="Fill the screen">
+          <svg class="ic" data-when="off" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6" />
+          </svg>
+          <svg class="ic" data-when="on" viewBox="0 0 24 24" aria-hidden="true" hidden>
+            <path d="M3 9h6V3M21 9h-6V3M3 15h6v6M21 15h-6v6" />
+          </svg>
+        </button>
         <details id="pick">
           <summary id="globe" data-say-attr="aria-label:language title:language" aria-label="Language" title="Language">
             <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
@@ -1176,7 +1221,11 @@
       <div class="keys">
         <span data-say="keysDrag">Drag to look, scroll to zoom</span><br /><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd>
         <kbd>D</kbd> <span data-say="keysMove">move,</span> <kbd>Shift</kbd> <span data-say="keysFaster">faster</span
-        ><br /><kbd>Q</kbd> <kbd>E</kbd> <span data-say="keysHeight">lower or higher, even underground</span>
+        ><br /><kbd>Q</kbd> <kbd>E</kbd> <span data-say="keysHeight">lower or higher, even underground</span><br /><kbd
+          >Enter</kbd
+        >
+        <span data-say="keysImmerse">look by moving the mouse,</span> <kbd>Alt</kbd> <kbd>Enter</kbd>
+        <span data-say="keysFill">fill the screen</span>
       </div>
       <p class="hint" id="perf"></p>
       <p class="hint">
