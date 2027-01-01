@@ -264,6 +264,13 @@ export interface Ui {
   /** What the link to the repository is called, for a reader who cannot see it. */
   /** What the map in the corner is called, for a reader who cannot see it. */
   readonly minimap: string
+  /** What each slider mark sets when it is pressed. */
+  readonly setGround: string
+  readonly setStanding: string
+  readonly setClear: string
+  readonly setLightMist: string
+  readonly setMist: string
+  readonly setHeavyMist: string
   /** What the map's zoom buttons do, for a reader who cannot see them. */
   readonly mapIn: string
   readonly mapOut: string

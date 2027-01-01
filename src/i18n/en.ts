@@ -76,6 +76,12 @@ export const EN: Say = {
     creditsRest:
       ', both CC BY-SA 4.0. Planets as on 30 December 2026. Most galaxy distances are estimated from redshift, and galaxies are drawn brighter than the eye would see them.',
     minimap: 'Map of where you are',
+    setGround: 'Set to ground level',
+    setStanding: "Set to a standing adult's eye height",
+    setClear: 'Set to a clear day',
+    setLightMist: 'Set to a light mist',
+    setMist: 'Set to a mist',
+    setHeavyMist: 'Set to a heavy mist',
     mapIn: 'Show less ground',
     mapOut: 'Show more ground',
     source: 'Source code on GitHub',

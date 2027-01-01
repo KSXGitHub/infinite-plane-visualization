@@ -27,6 +27,7 @@ import {
   STANDING,
 } from './scales.ts'
 import { latch, setB } from './camera.ts'
+import { STANDING_HEIGHT } from './constants.ts'
 import { clampZoom } from './minimap.ts'
 import { type Flag, flag, type Sandbox, type World } from './state.ts'
 import { SQUARE_VIEW } from './world.ts'
@@ -50,12 +51,12 @@ export interface Panel {
   readonly size: HTMLInputElement
   readonly sizeOut: HTMLOutputElement
   readonly heightMarks: HTMLElement
-  readonly groundMark: HTMLElement
-  readonly standingMark: HTMLElement
-  readonly clearMark: HTMLElement
-  readonly lightMistMark: HTMLElement
-  readonly mistMark: HTMLElement
-  readonly heavyMistMark: HTMLElement
+  readonly groundMark: HTMLButtonElement
+  readonly standingMark: HTMLButtonElement
+  readonly clearMark: HTMLButtonElement
+  readonly lightMistMark: HTMLButtonElement
+  readonly mistMark: HTMLButtonElement
+  readonly heavyMistMark: HTMLButtonElement
   readonly fov: HTMLInputElement
   readonly fovOut: HTMLOutputElement
   readonly proj: HTMLInputElement
@@ -139,6 +140,14 @@ const buttonById = (doc: Document, id: string): HTMLButtonElement => {
   return found
 }
 
+/**
+ * Where a mark sits along a slider, as a CSS length.
+ *
+ * It lines up with the middle of the thumb at that position, which the
+ * thumb's own radius holds 11px in from each end of the track.
+ */
+const markAt = (at: number): string => `calc(11px + (100% - 22px)*${at})`
+
 const canvasById = (doc: Document, id: string): HTMLCanvasElement => {
   const found = byId(doc, id)
   if (!(found instanceof HTMLCanvasElement)) {
@@ -174,12 +183,12 @@ export const findPanel = (doc: Document): Panel => {
     size: inputById(doc, 'size'),
     sizeOut: outputById(doc, 'sizeo'),
     heightMarks: byId(doc, 'gm'),
-    groundMark: byId(doc, 'gmg'),
-    standingMark: byId(doc, 'gms'),
-    clearMark: byId(doc, 'amc'),
-    lightMistMark: byId(doc, 'aml'),
-    mistMark: byId(doc, 'amm'),
-    heavyMistMark: byId(doc, 'amh'),
+    groundMark: buttonById(doc, 'gmg'),
+    standingMark: buttonById(doc, 'gms'),
+    clearMark: buttonById(doc, 'amc'),
+    lightMistMark: buttonById(doc, 'aml'),
+    mistMark: buttonById(doc, 'amm'),
+    heavyMistMark: buttonById(doc, 'amh'),
     fov: inputById(doc, 'fov'),
     fovOut: outputById(doc, 'fovo'),
     proj: inputById(doc, 'proj'),
@@ -387,8 +396,22 @@ export const bindPanel = (panel: Panel, state: Sandbox, on: Handlers): void => {
     state.g = 1
     on.dirty()
   })
-  // Each mark lines up with the middle of the thumb at that position, which
-  // the thumb's own radius holds 11px in from each end of the track.
+  // A mark sets the slider to the value it stands at, so that reaching a
+  // reading a reader wants is a press rather than a drag to the right pixel.
+  for (const [mark, set] of [
+    [panel.groundMark, (): void => void (state.h = 0)],
+    [panel.standingMark, (): void => void (state.h = STANDING_HEIGHT)],
+    [panel.clearMark, (): void => void (state.air = CLEAR)],
+    [panel.lightMistMark, (): void => void (state.air = LIGHT_MIST)],
+    [panel.mistMark, (): void => void (state.air = MIST)],
+    [panel.heavyMistMark, (): void => void (state.air = HEAVY_MIST)],
+  ] as const) {
+    mark.addEventListener('click', () => {
+      set()
+      on.dirty()
+    })
+  }
+
   for (const [mark, at] of [
     [panel.oneG, ONE_G],
     [panel.groundMark, ON_GROUND],
@@ -398,7 +421,7 @@ export const bindPanel = (panel: Panel, state: Sandbox, on: Handlers): void => {
     [panel.mistMark, MIST],
     [panel.heavyMistMark, HEAVY_MIST],
   ] as const) {
-    mark.style.left = `calc(11px + (100% - 22px)*${at})`
+    mark.style.left = markAt(at)
   }
 
   panel.langs.addEventListener('click', e => {

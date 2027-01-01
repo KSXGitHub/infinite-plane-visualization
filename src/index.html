@@ -681,6 +681,16 @@
         min-height: 0;
         background: none;
       }
+      /* A mark is a button, so it shows it can be pressed. */
+      .marks button {
+        cursor: pointer;
+        color: inherit;
+        border-radius: 5px;
+      }
+      .marks button:hover {
+        color: var(--ink);
+        background: rgb(255 255 255/0.12);
+      }
       .marks .bar::before {
         content: '';
         position: absolute;
@@ -782,8 +792,23 @@
         <label class="lab" for="size"><span id="sizel">Eye height</span><output id="sizeo"></output></label
         ><input id="size" type="range" min="0" max="1" step="0.001" />
         <div class="marks" id="gm">
-          <span class="bar label-left" id="gmg" data-say="groundMark">Ground</span
-          ><span class="bar label-right" id="gms" data-say="standingMark">Standing</span>
+          <button
+            class="bar label-left"
+            id="gmg"
+            data-say="groundMark"
+            data-say-attr="aria-label:setGround"
+            aria-label="Set to ground level"
+          >
+            Ground</button
+          ><button
+            class="bar label-right"
+            id="gms"
+            data-say="standingMark"
+            data-say-attr="aria-label:setStanding"
+            aria-label="Set to a standing adult's eye height"
+          >
+            Standing
+          </button>
         </div>
       </div>
       <div>
@@ -831,10 +856,39 @@
         <label class="lab" for="air"><span data-say="air">Air</span><output id="airo"></output></label
         ><input id="air" type="range" min="0" max="1" step="0.002" />
         <div class="marks two-rows" id="am">
-          <span class="bar" id="amc" data-say="clearMark">Clear</span
-          ><span class="bar row-two label-left" id="aml" data-say="lightMistMark">Light mist</span
-          ><span class="bar" id="amm" data-say="mistMark">Mist</span
-          ><span class="bar row-two label-left" id="amh" data-say="heavyMistMark">Heavy mist</span>
+          <button
+            class="bar"
+            id="amc"
+            data-say="clearMark"
+            data-say-attr="aria-label:setClear"
+            aria-label="Set to a clear day"
+          >
+            Clear</button
+          ><button
+            class="bar row-two label-left"
+            id="aml"
+            data-say="lightMistMark"
+            data-say-attr="aria-label:setLightMist"
+            aria-label="Set to a light mist"
+          >
+            Light mist</button
+          ><button
+            class="bar"
+            id="amm"
+            data-say="mistMark"
+            data-say-attr="aria-label:setMist"
+            aria-label="Set to a mist"
+          >
+            Mist</button
+          ><button
+            class="bar row-two label-left"
+            id="amh"
+            data-say="heavyMistMark"
+            data-say-attr="aria-label:setHeavyMist"
+            aria-label="Set to a heavy mist"
+          >
+            Heavy mist
+          </button>
         </div>
       </div>
       <fieldset>
