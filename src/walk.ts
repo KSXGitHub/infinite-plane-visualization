@@ -7,7 +7,7 @@
  * than change the eye's height.
  */
 
-import { asDegrees } from './angle.ts'
+import { asDegrees, radiansOf } from './angle.ts'
 import { H } from './camera.ts'
 import { frame, setFrame } from './scales.ts'
 import type { Sandbox } from './state.ts'
@@ -66,7 +66,7 @@ export const walk = (
     (state.b ? frame(state) * FRAME_WALK : Math.max(WALK_FLOOR, Math.abs(state.h) * WALK)) *
     (held('ShiftLeft', 'ShiftRight') ? SPRINT : 1) *
     dt
-  const y = (state.yaw * Math.PI) / 180
+  const y = radiansOf(state.yaw)
   state.x += (mx * Math.cos(y) + mz * Math.sin(y)) * speed
   state.z += (mz * Math.cos(y) - mx * Math.sin(y)) * speed
   if (my) {

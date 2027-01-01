@@ -12,6 +12,7 @@
  * four samples a pixel.
  */
 
+import { radiansOf } from './angle.ts'
 import type { Say } from './i18n/say.ts'
 import type { Named } from './life/scene.ts'
 import { AU } from './constants.ts'
@@ -326,8 +327,8 @@ export class Renderer {
       cull:
         state.b === 0 && !g && Math.abs(state.pitch) < 30
           ? [
-              Math.sin((state.yaw * Math.PI) / 180),
-              Math.cos((state.yaw * Math.PI) / 180),
+              Math.sin(radiansOf(state.yaw)),
+              Math.cos(radiansOf(state.yaw)),
               Math.atan(v.k * v.half * Math.hypot(1, (state.world === 2 ? w / 2 : w) / h)) * 1.12 + 0.04,
             ]
           : null,
