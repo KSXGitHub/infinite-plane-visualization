@@ -245,6 +245,7 @@ export class Gpu {
       gl.uniform3fv(p.at('uUp'), view.u)
       gl.uniform3fv(p.at('uFocus'), view.F)
       gl.uniform3fv(p.at('uStart'), view.start)
+      gl.uniform3fv(p.at('uEye'), view.eye)
       gl.uniform1f(p.at('uHalfFrame'), view.half)
       gl.uniform1f(p.at('uOverDist'), view.k)
       gl.uniform1f(p.at('uSpread'), view.G)

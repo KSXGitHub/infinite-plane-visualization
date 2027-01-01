@@ -7,7 +7,7 @@ in float vAlong, vHeight, vStart, vAlpha, vAway;
 in vec2 vSquare;
 out vec4 outColour;
 
-uniform vec3 uForward, uStart;
+uniform vec3 uForward, uEye;
 uniform float uFallRadius, uAir, uShift, uOverDist, uFlat;
 uniform int uPass, uThin;
 
@@ -18,7 +18,7 @@ void main() {
 
   // How far the light travelled through air on its way here, which is the
   // distance itself where the air is even and less where it thins with height.
-  float up = max(uStart.y, 0.0) / SCALE_HEIGHT;
+  float up = max(uEye.y, 0.0) / SCALE_HEIGHT;
   float thinner = up < 1e-3 ? 1.0 : (1.0 - exp(-up)) / up;
   float thickness = uOverDist == 0.0 && uFallRadius == 0.0
     ? SCALE_HEIGHT / max(abs(uForward.y), 1e-3)

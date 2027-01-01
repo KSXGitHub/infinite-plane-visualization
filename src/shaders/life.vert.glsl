@@ -12,7 +12,7 @@ layout(location = 5) in vec4 iTurn; // how it is turned, and its colour
 layout(location = 6) in vec4 iTint; // a second colour, and how much of it to take
 layout(location = 7) in vec4 iKind; // whatever else the kind needs
 
-uniform vec3 uForward, uRight, uUp, uFocus, uStart;
+uniform vec3 uForward, uRight, uUp, uFocus, uStart, uEye;
 uniform float uHalfFrame, uOverDist, uSpread, uFallRadius, uAsp, uTime, uSpan, uSway;
 uniform int uBall, uKind, uPass;
 uniform vec2 uPosW;
@@ -28,6 +28,11 @@ out vec2 vSquare;
 vec4 proj(vec3 at) {
   vStart = uStart.y;
   vHeight = at.y;
+  // Written here so that they are written on every way out. A vertex no sight
+  // line reaches leaves with a position off the frame, and a triangle with one
+  // such vertex is clipped rather than dropped, so the part of it that
+  // survives reads whatever these two were left holding.
+  vAlong = vAway = 0.0;
 
   // On a ball, a point is carried round the curve by its distance along it.
   if (uBall == 1) {
@@ -44,12 +49,24 @@ vec4 proj(vec3 at) {
   if (uFallRadius > 0.0 && uSpread == 0.0) {
     float eye = uStart.y, run = length(at.xz);
     vAlong = vAway = run;
+    // The two heights are subtracted before anything is multiplied out. A
+    // creature standing near eye height then has its difference taken exactly,
+    // where multiplying out first takes it between two large numbers that
+    // nearly cancel.
     at.y = eye
-      + (run * run / uFallRadius + at.y * (2.0 + at.y / uFallRadius) - eye * (2.0 + eye / uFallRadius))
+      + (run * run / uFallRadius + (at.y - eye) * (2.0 + (at.y + eye) / uFallRadius))
         / (2.0 * (1.0 + eye / uFallRadius));
-  } else if (uFallRadius > 0.0 && length(uForward.xz) > 1e-4) {
+  } else if (uFallRadius > 0.0 && length(uForward.xz) > 1e-30) {
     // Falling light under a camera that is not purely perspective: the light
     // path is solved for rather than inverted, since there is no inverse.
+    //
+    // A centre line pointing straight up or down is solved like any other,
+    // because the frame's own sight lines still lean away from it along the
+    // ground. Giving up on it instead would hand the vertex to the straight
+    // light, which measures depth along the view axis while the ground shader
+    // measures it by horizontal distance. The test is against a length of
+    // zero, which would leave `ahead` undefined, and which no pitch the panel
+    // reaches gives.
     vec3 fromStart = at - uStart;
     float fallRadius = uFallRadius, centreRun = length(uForward.xz);
     vec2 ahead = uForward.xz / centreRun;
@@ -58,7 +75,7 @@ vec4 proj(vec3 at) {
     float upAhead = dot(uUp.xz, ahead);
     float above = uStart.y / fallRadius;
     float rise = at.y / fallRadius * (at.y / fallRadius + 2.0);
-    float onFrameX = sideways, onFrameY;
+    float onFrameX = sideways, onFrameY = 0.0;
 
     if (uOverDist == 0.0) {
       // Parallel: the path is a quadratic in the height on the frame, so it is
@@ -103,7 +120,10 @@ vec4 proj(vec3 at) {
     return vec4(onFrameX / uHalfFrame / uAsp, onFrameY / uHalfFrame, 0.0, 1.0);
   } else {
     vAlong = dot(at - uStart, uForward);
-    vAway = length(at - uStart);
+    // How far the light came, which is measured from the eye rather than from
+    // where the sight lines start, because the air is what the eye looks
+    // through. The ground shader measures it from the same point.
+    vAway = length(at - uEye);
   }
 
   vec3 fromFocus = at - uFocus;
@@ -192,7 +212,8 @@ void main() {
       }
     } else if (uKind == 2) { // swimmers: the back arches, the tail beats up and down
       float back = vertex.z, arch = iKind.x;
-      float tail = pow(clamp((uSpan - back) / (2.0 * uSpan), 0.0, 1.0), 2.0);
+      float tail = clamp((uSpan - back) / (2.0 * uSpan), 0.0, 1.0);
+      tail *= tail;
       vertex.y += iKind.y * tail * sin(iTurn.w + back * 0.8);
       if (abs(arch) > 1e-4) {
         float angle = arch * back, height = vertex.y;
@@ -206,6 +227,10 @@ void main() {
       }
     } else {
       vertex *= iKind.xyz;
+      // A scale that differs along each axis turns a normal away from the
+      // face it stands on unless the normal is divided by that scale rather
+      // than multiplied. `life.frag.glsl` makes it a unit vector again.
+      normal /= iKind.xyz;
       colour = mix(colour, iTint.rgb, aBend * iTint.a);
       if (uPass == 2) {
         vAlpha *= aBend;
