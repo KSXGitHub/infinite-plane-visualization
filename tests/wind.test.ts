@@ -134,7 +134,10 @@ describe('the copy of the wind the GPU reads', () => {
    * back out of the shader rather than holding a third copy of them.
    */
   test('works the strength out the way the shader does', () => {
-    const found = /\bfloat windShow\(float s\)\{return ([\d.]+)\*s\/\(s\+([\d.]+)\);\}/.exec(GROUND_FRAGMENT)
+    const found =
+      /\bfloat\s+windShow\s*\(\s*float\s+s\s*\)\s*\{\s*return\s+([\d.]+)\s*\*\s*s\s*\/\s*\(\s*s\s*\+\s*([\d.]+)\s*\)\s*;\s*\}/.exec(
+        GROUND_FRAGMENT,
+      )
     ok(found, 'the shader should carry windShow in the shape this test reads')
     const [grow, soften] = [Number(found[1]), Number(found[2])]
     for (const speed of [0, 1, GENTLE_BREEZE, FRESH_BREEZE, STRONG_GALE, STORM, WIND_TOP]) {

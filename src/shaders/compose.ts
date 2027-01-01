@@ -10,7 +10,7 @@
 const MARKER = /^\/\/#common[^\n]*\n/m
 
 /** The entry point the meshes use, which the dot shader puts aside. */
-const MAIN = 'void main(){'
+const MAIN = 'void main() {'
 
 /** Put the shared functions into a shader that asks for them. */
 export const withCommon = (common: string, source: string): string => {
@@ -31,5 +31,5 @@ export const withOtherMain = (source: string, main: string): string => {
   if (!source.includes(MAIN)) {
     throw new Error('the shader has no main to put aside')
   }
-  return `${source.replace(MAIN, 'void main0(){').trimEnd()}\n${main}`
+  return `${source.replace(MAIN, 'void main0() {').trimEnd()}\n${main}`
 }

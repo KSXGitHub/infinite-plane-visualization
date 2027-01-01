@@ -38,9 +38,9 @@ describe('withOtherMain', () => {
    * name and the dot shader's own takes over.
    */
   test('puts the entry point aside and adds the one it was given', () => {
-    const out = withOtherMain('float proj(){}\nvoid main(){ a(); }\n', 'void main(){ b(); }\n')
-    ok(out.includes('void main0(){ a(); }'), out)
-    ok(out.includes('void main(){ b(); }'), out)
+    const out = withOtherMain('float proj(){}\nvoid main() { a(); }\n', 'void main() { b(); }\n')
+    ok(out.includes('void main0() { a(); }'), out)
+    ok(out.includes('void main() { b(); }'), out)
     ok(out.includes('float proj(){}'), out)
   })
 
@@ -50,7 +50,7 @@ describe('withOtherMain', () => {
 
   /** The trailing blank lines go, so the shader that follows starts on its own line. */
   test('starts what it adds on a line of its own', () => {
-    const out = withOtherMain('void main(){}\n\n\n', 'void main(){ b(); }\n')
-    ok(out.includes('}\nvoid main(){ b(); }'), JSON.stringify(out))
+    const out = withOtherMain('void main() {}\n\n\n', 'void main() { b(); }\n')
+    ok(out.includes('}\nvoid main() { b(); }'), JSON.stringify(out))
   })
 })

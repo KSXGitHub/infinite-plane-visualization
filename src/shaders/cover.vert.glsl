@@ -1,4 +1,7 @@
 #version 300 es
+
 // One triangle larger than the frame, rather than two covering it, so that no
 // pixel along the diagonal is drawn twice.
-void main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0,1);}
+void main() {
+  gl_Position = vec4(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0, 0.0, 1.0);
+}
