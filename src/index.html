@@ -288,6 +288,17 @@
       .fold[aria-expanded='false'] .fold-down {
         display: block;
       }
+      /* A panel that sits above its button folds downwards into it, so the
+         arrow points the other way round from the map's, whose panel is
+         below its button and folds up. */
+      .fold.above .fold-up,
+      .fold.above[aria-expanded='false'] .fold-down {
+        display: none;
+      }
+      .fold.above .fold-down,
+      .fold.above[aria-expanded='false'] .fold-up {
+        display: block;
+      }
       #close,
       #shareclose {
         min-height: 0;
@@ -548,7 +559,7 @@
       <div id="ballbox">
         <div id="ball"></div>
         <span id="balltag" data-say="sphereOfView">Your sphere of view</span>
-        <button class="fold" id="bmin" aria-expanded="true" aria-controls="ball">
+        <button class="fold above" id="bmin" aria-expanded="true" aria-controls="ball">
           <svg class="ic fold-up" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg
           ><svg class="ic fold-down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
         </button>
