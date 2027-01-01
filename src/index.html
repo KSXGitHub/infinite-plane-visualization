@@ -241,27 +241,43 @@
         right: 10px;
         top: 10px;
       }
-      #stage #card.min {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        width: auto;
-        max-width: calc(100% - 32px);
-        padding: 8px 8px 8px 14px;
+      /* A fold button shows which way its panel will move, and `aria-expanded`
+         is what already says which way that is. */
+      .fold {
+        min-height: 0;
+        padding: 4px;
+        line-height: 0;
       }
-      #card.min h1,
-      #card.min p,
-      #card.min #prev,
-      #card.min #sn {
+      .fold .ic {
+        width: 18px;
+        height: 18px;
+      }
+      .fold .fold-down,
+      .fold[aria-expanded='false'] .fold-up {
         display: none;
       }
-      #card.min h2 {
-        font-size: 16px;
-        margin: 0 6px 0 0;
+      .fold[aria-expanded='false'] .fold-down {
+        display: block;
+      }
+      #close {
+        min-height: 0;
+        padding: 8px;
+        line-height: 0;
+      }
+      /* Folded, the tour is its own button and nothing else, so that it
+         covers as little of the plane as a control can. */
+      #stage #card.min {
+        display: flex;
+        width: auto;
         padding: 0;
+        background: none;
+      }
+      #stage #card.min > :not(#tmin) {
+        display: none;
       }
       #card.min #tmin {
         position: static;
+        background: rgb(42 22 54/0.9);
       }
       #ballbox {
         position: absolute;
@@ -474,7 +490,10 @@
           <button id="prev" data-say="back">Back</button><button id="next" data-say="next">Next</button
           ><span id="sn"></span>
         </div>
-        <button id="tmin" aria-expanded="true" aria-controls="sp">Minimize</button>
+        <button class="fold" id="tmin" aria-expanded="true" aria-controls="sp">
+          <svg class="ic fold-up" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg
+          ><svg class="ic fold-down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+        </button>
       </section>
       <button id="open" data-say="controls">Controls</button>
       <div id="minibox">
@@ -495,7 +514,10 @@
             +
           </button>
         </div>
-        <button id="mmin" aria-expanded="true" aria-controls="mini"></button>
+        <button class="fold" id="mmin" aria-expanded="true" aria-controls="mini">
+          <svg class="ic fold-up" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg
+          ><svg class="ic fold-down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+        </button>
         <canvas id="mini" data-say-attr="aria-label:minimap" aria-label="Map of where you are"></canvas>
       </div>
       <div id="stick" aria-hidden="true"><i></i></div>
@@ -779,7 +801,9 @@
     <aside id="panel" data-say-attr="aria-label:controls" aria-label="Controls">
       <header>
         <h2 data-say="controls">Controls</h2>
-        <button id="close" data-say="hide">Hide</button>
+        <button id="close" data-say-attr="aria-label:hide title:hide" aria-label="Hide">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
       </header>
       <fieldset>
         <legend data-say="ground">Ground</legend>

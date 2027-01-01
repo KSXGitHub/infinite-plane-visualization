@@ -156,6 +156,12 @@ const markAt = (at: number): string => `calc(11px + (100% - 22px)*${at})`
 /** How wide the frame is drawn, as a multiple of its height. */
 const frameAspect = (panel: Panel): number => panel.frame.clientWidth / Math.max(1, panel.frame.clientHeight)
 
+/** Name a button that carries an icon rather than a word. */
+const label = (button: HTMLButtonElement, text: string): void => {
+  button.setAttribute('aria-label', text)
+  button.title = text
+}
+
 const canvasById = (doc: Document, id: string): HTMLCanvasElement => {
   const found = byId(doc, id)
   if (!(found instanceof HTMLCanvasElement)) {
@@ -310,9 +316,9 @@ export const refresh = (panel: Panel, words: Say, state: Sandbox, status: Status
   panel.card.ownerDocument.body.classList.toggle('shut', Boolean(state.shut))
   panel.card.classList.toggle('min', Boolean(state.min))
   panel.mapBox.classList.toggle('min', Boolean(state.mapMin))
-  panel.mapFold.textContent = say.mapFold
+  label(panel.mapFold, say.mapFold)
   panel.mapFold.setAttribute('aria-expanded', String(say.mapOpen))
-  panel.minimise.textContent = say.minimise
+  label(panel.minimise, say.minimise)
   panel.minimise.setAttribute('aria-expanded', String(say.expanded))
   const q = note(words, state)
   if (panel.title.textContent !== q.t) {
