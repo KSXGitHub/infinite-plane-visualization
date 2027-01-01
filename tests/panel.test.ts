@@ -759,6 +759,20 @@ describe("the wind's compass", () => {
     page.close()
   })
 
+  /**
+   * A shaft drawn the right way round with the head on its root end still
+   * reads as an arrow, and reads as a wind blowing back the way it came. So
+   * the head hangs off the end of the shaft the wind blows towards.
+   */
+  test("carries the head at the arrow's point rather than at its root", () => {
+    const { panel, page } = bound()
+    const { shaft } = panel.windCompass
+    strictEqual(shaft.getAttribute('marker-start'), null, 'the head sits at the root')
+    strictEqual(shaft.getAttribute('marker-end'), 'url(#wfhead)', 'the shaft carries no head at its point')
+    ok(page.doc.getElementById('wfhead'), 'the page holds no head for the shaft to carry')
+    page.close()
+  })
+
   test('rides the labels round as the viewer turns', () => {
     const { panel, state, settle, page } = bound({ yaw: 0 })
     const north = labelFor(panel, 'north')
