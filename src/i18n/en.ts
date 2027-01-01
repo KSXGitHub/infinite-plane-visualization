@@ -177,6 +177,8 @@ export const EN: Say = {
       } The GPU rests when nothing moves.`,
   },
 
+  compass: { north: 'north', east: 'east', south: 'south', west: 'west' },
+  compassMark: { north: 'N', east: 'E', south: 'S', west: 'W' },
   name: {
     booby: 'Brown booby',
     bus: 'Bus',

@@ -10,6 +10,8 @@
  * `src/i18n/index.ts` chooses between them.
  */
 
+import type { Cardinal } from '../compass.ts'
+
 /** The things the crosshair names. */
 export type NameKey =
   | 'booby'
@@ -282,6 +284,10 @@ export interface Say {
   readonly readout: ReadoutWords
   readonly horizon: HorizonWords
   readonly panel: PanelWords
+  /** What each direction is called. */
+  readonly compass: Readonly<Record<Cardinal, string>>
+  /** The letter each direction is marked with, where a name will not fit. */
+  readonly compassMark: Readonly<Record<Cardinal, string>>
   readonly name: Readonly<Record<NameKey, string>>
   readonly state: Readonly<Record<StateKey, string>>
   /** One entry per stop of the tour, in the order the tour visits them. */

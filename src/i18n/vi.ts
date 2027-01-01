@@ -180,6 +180,8 @@ export const VI: Say = {
       } GPU nghỉ khi không có gì chuyển động.`,
   },
 
+  compass: { north: 'bắc', east: 'đông', south: 'nam', west: 'tây' },
+  compassMark: { north: 'B', east: 'Đ', south: 'N', west: 'T' },
   name: {
     booby: 'Chim điên nâu',
     bus: 'Xe buýt',

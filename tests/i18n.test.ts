@@ -9,7 +9,7 @@ import { asLong, doing, named, thingName } from '../src/thing.ts'
 import { STOPS } from '../src/tour.ts'
 
 /** The groups of words every catalogue holds, each keyed the same way. */
-const GROUPS = ['ui', 'unit', 'readout', 'horizon', 'panel', 'name', 'state'] as const
+const GROUPS = ['ui', 'unit', 'readout', 'horizon', 'panel', 'compass', 'compassMark', 'name', 'state'] as const
 
 /** The entries of one group of a catalogue, which a test compares by key. */
 const entries = (say: Say, group: (typeof GROUPS)[number]): ReadonlyMap<string, unknown> =>
