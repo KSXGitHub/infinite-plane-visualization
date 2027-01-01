@@ -25,7 +25,7 @@
 import { ZOOM_IN, ZOOM_OUT } from './minimap.ts'
 import { fovAt, fovTo, GRID_INK, gridInkAt, gridInkTo } from './scales.ts'
 import { isLang, LANGS } from './i18n/index.ts'
-import { readFolded, type Section, SECTIONS, writeFolded } from './sections.ts'
+import { type Fold, FOLDS, readFolded, writeFolded } from './sections.ts'
 import { initial, type Sandbox } from './state.ts'
 import { STOPS } from './tour.ts'
 import { type Shareable, takeSandbox } from './store.ts'
@@ -177,20 +177,20 @@ const field = (key: NumberKey, codec: Codec): Entry => ({
 
 /**
  * Which sections of the controls panel are folded, as one bit each in the
- * order the panel shows them.
+ * order `src/sections.ts` lists the names a fold list may hold.
  *
- * The sandbox holds them as the text `src/sections.ts` writes, which names
- * each folded section in that same order, so a set of bits comes back as the
- * one text that stands for it.
+ * The sandbox holds them as the text that module writes, which names each
+ * folded section in that same order, so a set of bits comes back as the one
+ * text that stands for it.
  */
 const FOLDED: Entry = {
-  bits: SECTIONS.length,
+  bits: FOLDS.length,
   of: saved => {
-    const folded = readFolded(saved.state.folded) ?? new Set<Section>()
-    return SECTIONS.reduce((bits, name, index) => bits | (folded.has(name) ? 1 << (SECTIONS.length - 1 - index) : 0), 0)
+    const folded = readFolded(saved.state.folded) ?? new Set<Fold>()
+    return FOLDS.reduce((bits, name, index) => bits | (folded.has(name) ? 1 << (FOLDS.length - 1 - index) : 0), 0)
   },
   into: (stored, draft) => {
-    const folded = new Set(SECTIONS.filter((_, index) => (stored >>> (SECTIONS.length - 1 - index)) & 1))
+    const folded = new Set(FOLDS.filter((_, index) => (stored >>> (FOLDS.length - 1 - index)) & 1))
     draft.state.folded = writeFolded(folded)
     return true
   },

@@ -133,7 +133,8 @@
       #src,
       #immerse,
       #fill,
-      #shot {
+      #shot,
+      #shareopen {
         display: block;
         padding: 3px;
         border-radius: 7px;
@@ -150,6 +151,7 @@
       #immerse:hover,
       #fill:hover,
       #shot:hover,
+      #shareopen:hover,
       #pick[open] #globe {
         color: var(--ink);
         background: rgb(255 255 255/0.12);
@@ -161,13 +163,14 @@
       [hidden] {
         display: none !important;
       }
-      /* These three sit beside the globe and the source link, so they drop what
-         a button carries and those two do not: the filled background, and the
+      /* These sit beside the globe and the source link, so they drop what a
+         button carries and those two do not: the filled background, and the
          40px a button keeps for a finger. A flex box is what leaves the icon
          alone, since a button's line box would add room for a line of text. */
       #immerse,
       #fill,
-      #shot {
+      #shot,
+      #shareopen {
         display: flex;
         min-height: 0;
         background: none;
@@ -283,7 +286,8 @@
       .fold[aria-expanded='false'] .fold-down {
         display: block;
       }
-      #close {
+      #close,
+      #shareclose {
         min-height: 0;
         padding: 8px;
         line-height: 0;
@@ -633,6 +637,20 @@
             <circle cx="12" cy="13.2" r="3.7" />
           </svg>
         </button>
+        <button
+          id="shareopen"
+          type="button"
+          data-say-attr="aria-label:shareOpen title:shareOpen"
+          aria-label="Share a link to this setup"
+          title="Share a link to this setup"
+        >
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="18" cy="5" r="2.7" />
+            <circle cx="6" cy="12" r="2.7" />
+            <circle cx="18" cy="19" r="2.7" />
+            <path d="M8.4 10.7l7.2-4.2M8.4 13.3l7.2 4.2" />
+          </svg>
+        </button>
         <details id="pick">
           <summary id="globe" data-say-attr="aria-label:language title:language" aria-label="Language" title="Language">
             <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
@@ -702,12 +720,14 @@
       body.shut #panel {
         display: none;
       }
-      #panel header {
+      #panel header,
+      #sharebox header {
         display: flex;
         justify-content: space-between;
         align-items: center;
       }
-      #panel h2 {
+      #panel h2,
+      #sharebox h2 {
         font-size: 17px;
         font-weight: 600;
         margin: 0;
@@ -937,6 +957,42 @@
         line-height: 1.9;
         color: var(--soft);
       }
+      /* The dialog is laid out only while it is open, because the rule that
+         hides a closed one is the browser's own and any display an author
+         writes beats it. */
+      #sharebox[open] {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      #sharebox {
+        width: min(460px, calc(100% - 32px));
+        margin: auto;
+        padding: 14px 16px 18px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--plum);
+        color: var(--ink);
+      }
+      #sharebox::backdrop {
+        background: rgb(12 4 18/0.6);
+      }
+      /* The field and the button that copies it read as one control, so they
+         share a row and the field takes whatever the button leaves. */
+      #sharerow {
+        display: flex;
+        gap: 8px;
+      }
+      .code {
+        flex: 1;
+        min-width: 0;
+        font-family: ui-monospace, monospace;
+        font-size: 13px;
+        background: var(--lift);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 0 10px;
+      }
     </style>
     <aside id="panel" data-say-attr="aria-label:controls" aria-label="Controls">
       <header>
@@ -945,6 +1001,7 @@
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
       </header>
+      <p class="hint" id="visit" hidden></p>
       <details class="sec" id="s-ground" open>
         <summary data-say="ground">Ground</summary>
         <div class="seg" id="world">
@@ -1225,12 +1282,40 @@
           arrive in time. The frame it draws once everything has come to rest is at every pixel either way.
         </p>
       </details>
-      <details class="sec" id="s-share" open>
-        <summary data-say="share">Share</summary>
-        <p class="hint" data-say="shareHint">
-          A link carries the whole setup in its address, so whoever opens it sees the plane as it stands here. Leave a
-          part of it out and whoever opens the link keeps their own setting for that part.
-        </p>
+      <div class="keys">
+        <span data-say="keysDrag">Drag to look, scroll to zoom</span><br /><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd>
+        <kbd>D</kbd> <span data-say="keysMove">move,</span> <kbd>Shift</kbd> <span data-say="keysFaster">faster</span
+        ><br /><kbd>Q</kbd> <kbd>E</kbd> <span data-say="keysHeight">lower or higher, even underground</span><br /><kbd
+          >Enter</kbd
+        >
+        <span data-say="keysImmerse">look by moving the mouse,</span> <kbd>Alt</kbd> <kbd>Enter</kbd>
+        <span data-say="keysFill">fill the screen</span>
+      </div>
+      <p class="hint" id="perf"></p>
+      <p class="hint">
+        <span data-say="creditsStars">Sky data: 8,801 stars from the</span>
+        <a href="https://github.com/astronexus/HYG-Database">HYG database</a>
+        <span data-say="creditsGalaxies">and 6,382 galaxies based on</span>
+        <a href="https://github.com/mattiaverga/OpenNGC">OpenNGC</a
+        ><span data-say="creditsRest"
+          >, both CC BY-SA 4.0. Planets as on 30 December 2026. Most galaxy distances are estimated from redshift, and
+          galaxies are drawn brighter than the eye would see them.</span
+        >
+      </p>
+    </aside>
+
+    <dialog id="sharebox" aria-labelledby="sharetitle">
+      <header>
+        <h2 id="sharetitle" data-say="share">Share</h2>
+        <button id="shareclose" type="button" data-say-attr="aria-label:close title:close" aria-label="Close">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </header>
+      <p class="hint" data-say="shareHint">
+        A link carries the whole setup in its address, so whoever opens it sees the plane as it stands here. Leave a
+        part of it out and whoever opens the link keeps their own setting for that part.
+      </p>
+      <div id="shareparts">
         <label class="chk"
           ><input type="checkbox" id="kview" checked /><span data-say="shareView"
             >Where the viewer stands and looks</span
@@ -1257,31 +1342,19 @@
           ></label
         >
         <label class="chk"><input type="checkbox" id="klang" /><span data-say="shareLang">The language</span></label>
-        <button type="button" id="sharego" data-say="shareCopy">Copy the link</button>
-        <p class="hint" id="sharenote" hidden></p>
-        <input type="text" id="sharelink" class="code" readonly hidden data-say-attr="aria-label:shareLinkLabel" />
-      </details>
-      <div class="keys">
-        <span data-say="keysDrag">Drag to look, scroll to zoom</span><br /><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd>
-        <kbd>D</kbd> <span data-say="keysMove">move,</span> <kbd>Shift</kbd> <span data-say="keysFaster">faster</span
-        ><br /><kbd>Q</kbd> <kbd>E</kbd> <span data-say="keysHeight">lower or higher, even underground</span><br /><kbd
-          >Enter</kbd
-        >
-        <span data-say="keysImmerse">look by moving the mouse,</span> <kbd>Alt</kbd> <kbd>Enter</kbd>
-        <span data-say="keysFill">fill the screen</span>
       </div>
-      <p class="hint" id="perf"></p>
-      <p class="hint">
-        <span data-say="creditsStars">Sky data: 8,801 stars from the</span>
-        <a href="https://github.com/astronexus/HYG-Database">HYG database</a>
-        <span data-say="creditsGalaxies">and 6,382 galaxies based on</span>
-        <a href="https://github.com/mattiaverga/OpenNGC">OpenNGC</a
-        ><span data-say="creditsRest"
-          >, both CC BY-SA 4.0. Planets as on 30 December 2026. Most galaxy distances are estimated from redshift, and
-          galaxies are drawn brighter than the eye would see them.</span
-        >
-      </p>
-    </aside>
+      <div id="sharerow">
+        <input
+          type="text"
+          id="sharelink"
+          class="code"
+          readonly
+          data-say-attr="aria-label:shareLinkLabel"
+          aria-label="The link to this setup"
+        /><button type="button" id="sharego" data-say="shareCopy">Copy the link</button>
+      </div>
+      <p class="hint" id="sharenote" hidden></p>
+    </dialog>
 
     <script src="main.js" defer></script>
   </body>

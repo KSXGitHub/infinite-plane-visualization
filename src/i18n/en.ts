@@ -59,6 +59,8 @@ export const EN: Say = {
     },
     savePicture: 'Save a picture',
     share: 'Share',
+    shareOpen: 'Share a link to this setup',
+    close: 'Close',
     shareHint:
       'A link carries the whole setup in its address, so whoever opens it sees the plane as it stands here. ' +
       'Leave a part of it out and whoever opens the link keeps their own setting for that part.',

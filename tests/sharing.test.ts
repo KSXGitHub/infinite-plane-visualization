@@ -42,11 +42,23 @@ const shareOn = (
   return { pieces, ask, saved, chose }
 }
 
-/** Press the button that makes a link, and let whatever it awaited settle. */
+/** Open the dialog, as a reader asking to share what they are looking at. */
+const open = (pieces: SharePieces): void => {
+  pieces.show.click()
+}
+
+/** Press the button that copies the link, and let whatever it awaited settle. */
 const press = async (pieces: SharePieces): Promise<void> => {
   pieces.copy.click()
   await Promise.resolve()
   await Promise.resolve()
+}
+
+/** The setup the link in the field carries, read back from its code. */
+const carried = (pieces: SharePieces): Shareable => {
+  const read = decode(pieces.link.value.split('#')[1] ?? '')
+  ok(read.ok, 'the field holds no link that reads back')
+  return read.saved
 }
 
 describe('the address a code makes a link of', () => {
@@ -57,7 +69,7 @@ describe('the address a code makes a link of', () => {
   })
 })
 
-describe('the share panel', () => {
+describe('the share dialog', () => {
   test('opens with every part checked but the language', () => {
     const page = openPage()
     const { pieces } = shareOn(page)
@@ -67,93 +79,153 @@ describe('the share panel', () => {
     page.close()
   })
 
-  test('shows no link until one is asked for', () => {
+  /** Nothing of the dialog is on the page until the reader asks for it. */
+  test('stays shut until the button in the chrome is pressed', () => {
     const page = openPage()
     const { pieces } = shareOn(page)
-    strictEqual(pieces.link.hidden, true)
-    strictEqual(pieces.note.hidden, true)
+    strictEqual(pieces.dialog.open, false)
+    open(pieces)
+    strictEqual(pieces.dialog.open, true)
     page.close()
   })
 
-  /** The link is the page's own address with the code after the `#`. */
-  test('shows a link to the setup it was asked about', async () => {
+  /** The reader came to copy a link, so the link is there to be copied. */
+  test('holds the link to the setup as soon as it opens', () => {
     const page = openPage()
     const { pieces } = shareOn(page, { x: 4321, yaw: 90 })
-    await press(pieces)
-    strictEqual(pieces.link.hidden, false)
+    open(pieces)
     ok(pieces.link.value.startsWith('https://example.com/p/#'), pieces.link.value)
-    const read = decode(pieces.link.value.split('#')[1])
-    ok(read.ok)
-    strictEqual(read.saved.state.x, 4321)
-    strictEqual(read.saved.state.yaw, 90)
+    strictEqual(pieces.note.hidden, true)
+    const state = carried(pieces).state
+    strictEqual(state.x, 4321)
+    strictEqual(state.yaw, 90)
+    page.close()
+  })
+
+  /** Selected, the link is one keystroke from the clipboard however it is reached. */
+  test('selects the whole link it holds', () => {
+    const page = openPage()
+    const { pieces } = shareOn(page)
+    open(pieces)
+    strictEqual(pieces.link.selectionStart, 0)
+    strictEqual(pieces.link.selectionEnd, pieces.link.value.length)
+    page.close()
+  })
+
+  /**
+   * Selecting the link scrolls the field to the end of it, so a link too long
+   * for the field would show its last characters and say nothing about which
+   * page it opens.
+   */
+  test('winds the field back to the front of the link', () => {
+    const page = openPage()
+    const { pieces } = shareOn(page)
+    const wound: number[] = []
+    Object.defineProperty(pieces.link, 'scrollLeft', {
+      get: () => 0,
+      set: (value: number) => {
+        wound.push(value)
+      },
+    })
+    open(pieces)
+    deepStrictEqual(wound, [0])
+    page.close()
+  })
+
+  test('shuts again from its own button', () => {
+    const page = openPage()
+    const { pieces } = shareOn(page)
+    open(pieces)
+    pieces.close.click()
+    strictEqual(pieces.dialog.open, false)
+    page.close()
+  })
+
+  test('says the link was copied once the clipboard took it', async () => {
+    const page = openPage()
+    const { pieces } = shareOn(page)
+    open(pieces)
+    await press(pieces)
     strictEqual(pieces.note.textContent, EN.ui.shareCopied)
     page.close()
   })
 
+  /** A copy the clipboard has yet to make is no copy to tell the reader about. */
+  test('says nothing of a copy that has not happened', async () => {
+    const page = openPage()
+    const { pieces } = shareOn(page, {}, () => new Promise<void>(() => {}))
+    open(pieces)
+    await press(pieces)
+    strictEqual(pieces.note.hidden, true)
+    page.close()
+  })
+
   /** A browser that refuses the clipboard still leaves the link to copy by hand. */
-  test('says so where the clipboard was refused, and shows the link anyway', async () => {
+  test('says so where the clipboard was refused, and leaves the link selected', async () => {
     const page = openPage()
     const { pieces } = shareOn(page, {}, () => Promise.reject(new Error('refused')))
+    open(pieces)
     await press(pieces)
     strictEqual(pieces.note.textContent, EN.ui.shareManual)
-    strictEqual(pieces.link.hidden, false)
     ok(pieces.link.value.includes('#'), pieces.link.value)
+    strictEqual(pieces.link.selectionEnd, pieces.link.value.length)
+    page.close()
+  })
+
+  /** What the dialog said the last time it was open is no news this time. */
+  test('says nothing of its own when it opens again', async () => {
+    const page = openPage()
+    const { pieces } = shareOn(page)
+    open(pieces)
+    await press(pieces)
+    strictEqual(pieces.note.hidden, false)
+    pieces.close.click()
+    open(pieces)
+    strictEqual(pieces.note.hidden, true)
     page.close()
   })
 
   /** A link carrying no part of the setup would say nothing about the plane. */
-  test('asks for a part to carry where nothing is checked', async () => {
+  test('asks for a part to carry where nothing is checked', () => {
     const page = openPage()
     const { pieces } = shareOn(page)
     for (const box of pieces.boxes.values()) {
       box.checked = false
     }
-    await press(pieces)
+    open(pieces)
     strictEqual(pieces.note.textContent, EN.ui.shareNothing)
-    strictEqual(pieces.link.hidden, true)
+    strictEqual(pieces.link.value, '')
     page.close()
   })
 
-  /** A setup past what a link can carry has no link, which the panel says. */
-  test('says where the setup reaches further than a link can carry', async () => {
+  /** A setup past what a link can carry has no link, which the dialog says. */
+  test('says where the setup reaches further than a link can carry', () => {
     const page = openPage()
     const { pieces } = shareOn(page, { x: 1e39 })
-    await press(pieces)
+    open(pieces)
     strictEqual(pieces.note.textContent, EN.ui.shareTooFar)
-    strictEqual(pieces.link.hidden, true)
+    strictEqual(pieces.link.value, '')
     page.close()
   })
 
   /**
    * A box moved makes whatever link was shown stand for something else, so the
-   * link goes rather than sitting there meaning what it no longer means.
+   * link is written again rather than sitting there meaning what it no longer
+   * means.
    */
-  test('drops the link it showed once a box is moved', async () => {
-    const page = openPage()
-    const { pieces } = shareOn(page)
-    await press(pieces)
-    strictEqual(pieces.link.hidden, false)
-    const box = pieces.boxes.get('life')
-    ok(box)
-    box.checked = false
-    box.dispatchEvent(new Event('change'))
-    strictEqual(pieces.link.hidden, true)
-    strictEqual(pieces.note.hidden, true)
-    page.close()
-  })
-
-  /** Only the parts left checked reach the link. */
-  test('leaves out the parts that were unchecked', async () => {
+  test('writes the link again once a box is moved', () => {
     const page = openPage()
     const { pieces } = shareOn(page, { x: 4321, stars: 0 })
+    open(pieces)
+    const was = pieces.link.value
     const life = pieces.boxes.get('life')
     ok(life)
     life.checked = false
-    await press(pieces)
-    const read = decode(pieces.link.value.split('#')[1])
-    ok(read.ok)
-    strictEqual(read.saved.state.x, 4321)
-    strictEqual(read.saved.state.stars, initial().stars)
+    life.dispatchEvent(new Event('change'))
+    ok(pieces.link.value !== was, 'the link did not change')
+    const state = carried(pieces).state
+    strictEqual(state.x, 4321)
+    strictEqual(state.stars, initial().stars)
     page.close()
   })
 })

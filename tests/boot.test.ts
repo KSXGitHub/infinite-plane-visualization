@@ -119,7 +119,8 @@ describe('booting on a share link', () => {
     // them rather than as the number it was set to.
     ok(Math.abs(Number(panel.air.value) - 0.75) < 1e-4, panel.air.value)
     strictEqual(panel.world.querySelector('button[aria-pressed="true"]')?.getAttribute('data-v'), '2')
-    strictEqual(panel.share.note.textContent, EN.ui.shareVisit)
+    strictEqual(panel.visit.textContent, EN.ui.shareVisit)
+    strictEqual(panel.visit.hidden, false)
     page.close()
   })
 
@@ -171,7 +172,8 @@ describe('booting on a share link', () => {
     ] as const) {
       const page = openPage(1024, hash)
       boot(page.doc)
-      strictEqual(findPanel(page.doc).share.note.textContent, note)
+      strictEqual(findPanel(page.doc).visit.textContent, note)
+      strictEqual(findPanel(page.doc).visit.hidden, false)
       strictEqual(page.href(), 'https://example.com/')
       page.close()
     }
@@ -181,7 +183,7 @@ describe('booting on a share link', () => {
   test('says nothing about links where the address carries none', () => {
     const page = openPage()
     boot(page.doc)
-    strictEqual(findPanel(page.doc).share.note.hidden, true)
+    strictEqual(findPanel(page.doc).visit.hidden, true)
     strictEqual(page.href(), 'https://example.com/')
     page.close()
   })

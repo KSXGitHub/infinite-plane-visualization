@@ -80,16 +80,16 @@ export const boot = (doc: Document): void => {
   const overlay = canvasById(doc, 'ov')
   const say = resolve(lang, navigator.languages)
   speak(doc, say)
-  // What the fragment was, said where the share panel says everything else
-  // about links. It is said whichever screen the visit ends on, and stands
-  // until the reader asks for a link of their own.
+  // What the fragment was, said at the top of the controls rather than in the
+  // share dialog, which a reader who arrived on a link never has to open. It
+  // is said whichever screen the visit ends on, and stands for the visit.
   if (arrived !== null) {
-    panel.share.note.textContent = arrived.ok
+    panel.visit.textContent = arrived.ok
       ? say.ui.shareVisit
       : arrived.why === 'newer'
         ? say.ui.shareNewer
         : say.ui.shareUnread
-    panel.share.note.hidden = false
+    panel.visit.hidden = false
   }
   const made = Renderer.create({ canvas, ballBox: need(doc, 'ball') })
   if ('why' in made) {

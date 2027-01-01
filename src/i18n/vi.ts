@@ -60,6 +60,8 @@ export const VI: Say = {
     },
     savePicture: 'Lưu ảnh',
     share: 'Chia sẻ',
+    shareOpen: 'Chia sẻ liên kết tới thiết lập này',
+    close: 'Đóng',
     shareHint:
       'Một liên kết mang cả thiết lập trong địa chỉ của nó, nên ai mở liên kết cũng thấy mặt phẳng đúng như ở ' +
       'đây. Bỏ bớt một phần thì ai mở liên kết vẫn giữ thiết lập của riêng họ cho phần đó.',

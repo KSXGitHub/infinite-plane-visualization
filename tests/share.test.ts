@@ -231,6 +231,27 @@ describe('a share code', () => {
     strictEqual(back(coded(saved({ folded: 'not a list of sections' }))).state.folded, '')
   })
 
+  /**
+   * A code written by the page at commit 24bf11d, while the controls panel
+   * still drew a Share section of its own, for a setup 4,321 m east with the
+   * Ground section and the Share section folded.
+   */
+  const BEFORE_THE_DIALOG = 'A_RYcIAAAAAAA_2ZmaBbBbVAAA60UAAD-AAAAAAAAAOO0AAAAAAAAijXj3_kACgBAqEg'
+
+  /**
+   * The fold list gives one bit to each name `src/sections.ts` lists, in that
+   * order, so a name dropped from the list takes every bit after it one place
+   * along and every link already shared reads back as a different setup. The
+   * name of a section the panel no longer draws stays in the list, and what it
+   * stood for comes back folded nowhere.
+   */
+  test('reads back a link written before the Share section left the panel', () => {
+    const read = back(BEFORE_THE_DIALOG)
+    strictEqual(read.state.x, 4321)
+    strictEqual(read.state.folded, 'ground')
+    strictEqual(read.lang, 'en')
+  })
+
   /** Every section of the panel folds on its own, so each needs its own bit. */
   test('carries which sections of the panel are folded', () => {
     const folded = SECTIONS.filter((_, index) => index % 2 === 0).join(' ')

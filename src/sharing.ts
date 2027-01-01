@@ -1,23 +1,33 @@
 /**
- * The share panel: which parts of the setup a link carries, and the link.
+ * The share dialog: which parts of the setup a link carries, and the link.
  *
- * What the checkboxes hold is about sharing rather than about the plane, so it
- * is kept here rather than in the sandbox, and a visit opens with every part
- * checked but the language. A reader who opens a share link sees the plane as
- * the sharer left it whatever their own language is, which is why that one
- * part is left out by default.
+ * Sharing is not one of the plane's own settings, which is why it is asked for
+ * from a button in the page's chrome and answered in a dialog rather than
+ * sitting among the controls. What the checkboxes hold is about sharing
+ * rather than about the plane, so it is kept here rather than in the sandbox,
+ * and a visit opens with every part checked but the language. A reader who opens a share
+ * link sees the plane as the sharer left it whatever their own language is,
+ * which is why that one part is left out by default.
  *
- * The link is built from the address the page is open at, with whatever
- * followed the `#` replaced, so a link made from a share link carries the
- * setup as it stands now rather than the one it arrived with.
+ * The dialog holds the link for whatever is checked from the moment it opens,
+ * rather than making the reader ask for one. The link is built from the
+ * address the page is open at, with whatever followed the `#` replaced, so a
+ * link made from a share link carries the setup as it stands now rather than
+ * the one it arrived with.
  */
 
 import type { Say } from './i18n/say.ts'
 import { encode, SHARE_GROUPS, SHARED_BY_DEFAULT, type ShareGroup } from './share.ts'
 import type { Shareable } from './store.ts'
 
-/** The share panel's own elements. */
+/** The share dialog's own elements, and the button that brings it up. */
 export interface SharePieces {
+  /** The button in the page's chrome that opens the dialog. */
+  readonly show: HTMLButtonElement
+  /** The dialog, which takes the whole page while it is open. */
+  readonly dialog: HTMLDialogElement
+  /** The button that shuts the dialog, which the Escape key also does. */
+  readonly close: HTMLButtonElement
   /** One checkbox per group of fields, by the group it leaves in or out. */
   readonly boxes: ReadonlyMap<ShareGroup, HTMLInputElement>
   readonly copy: HTMLButtonElement
@@ -73,33 +83,67 @@ export const shareState = (
   return { note: '', link: linkTo(ask.here(), code) }
 }
 
-/** Wire the share panel. */
+/**
+ * Put the link in the reader's hands: in the field, focused and selected.
+ *
+ * Selecting it is what a reader who came to copy it needs, since a field
+ * holding a selection is one keystroke from the clipboard whether or not the
+ * browser lets the page reach it. Selecting it also scrolls the field to the
+ * end of the selection, which leaves a link too long for the field showing
+ * its last characters, so the field is wound back to where a link says which
+ * page it opens.
+ */
+const offer = (pieces: SharePieces): void => {
+  pieces.link.focus()
+  pieces.link.select()
+  pieces.link.scrollLeft = 0
+}
+
+/** Wire the share dialog and the button that opens it. */
 export const bindShare = (pieces: SharePieces, ask: ShareAsk): void => {
   const show = (note: string, link: string | null): void => {
     pieces.note.textContent = note
     pieces.note.hidden = note === ''
-    pieces.link.hidden = link === null
     pieces.link.value = link ?? ''
   }
-  // A box moved makes whatever link was shown stand for something else, so the
-  // link goes until it is asked for again.
+  /** Write the link for whatever is checked, or say why there is none. */
+  const made = (): void => {
+    const { note, link } = shareState(pieces, ask)
+    show(note, link)
+  }
+  // A box moved makes whatever link was shown stand for something else, so a
+  // new one is written in its place.
   for (const box of pieces.boxes.values()) {
     box.addEventListener('change', () => {
-      show('', null)
+      made()
       ask.chose(shareChoice(pieces))
     })
   }
+  pieces.show.addEventListener('click', () => {
+    made()
+    pieces.dialog.showModal()
+    offer(pieces)
+  })
+  pieces.close.addEventListener('click', () => {
+    pieces.dialog.close()
+  })
   pieces.copy.addEventListener('click', () => {
     const { note, link } = shareState(pieces, ask)
     if (link === null) {
       show(note, null)
       return
     }
-    show(ask.say().ui.shareCopied, link)
-    ask.copy(link).catch(() => {
-      show(ask.say().ui.shareManual, link)
-      pieces.link.select()
-    })
+    ask.copy(link).then(
+      () => {
+        show(ask.say().ui.shareCopied, link)
+      },
+      () => {
+        // The browser would not take it, so the reader is left with the link
+        // selected and told to take it themselves.
+        show(ask.say().ui.shareManual, link)
+        offer(pieces)
+      },
+    )
   })
 }
 

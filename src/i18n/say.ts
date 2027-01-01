@@ -267,8 +267,12 @@ export interface Ui {
   readonly viewing: ViewingWords
   /** What the button that saves the frame as a picture does. */
   readonly savePicture: string
-  /** The title of the section holding the share link. */
+  /** The title of the dialog holding the share link. */
   readonly share: string
+  /** What the button that opens the share dialog does. */
+  readonly shareOpen: string
+  /** What the button that shuts a dialog does. */
+  readonly close: string
   readonly shareHint: string
   readonly shareView: string
   readonly shareWorld: string

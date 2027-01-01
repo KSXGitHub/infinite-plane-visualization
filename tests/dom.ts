@@ -24,6 +24,7 @@ const GLOBALS = [
   'Event',
   'HTMLButtonElement',
   'HTMLCanvasElement',
+  'HTMLDialogElement',
   'HTMLDetailsElement',
   'HTMLElement',
   'HTMLInputElement',

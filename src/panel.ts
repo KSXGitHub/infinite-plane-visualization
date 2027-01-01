@@ -37,7 +37,7 @@ import { latch, setB } from './camera.ts'
 import { STANDING_HEIGHT } from './constants.ts'
 import { clampZoom } from './minimap.ts'
 import { FRESH_BREEZE, GENTLE_BREEZE, STORM, STRONG_GALE, WIND_TOP } from './wind.ts'
-import { readFolded, type Section, SECTIONS, writeFolded } from './sections.ts'
+import { type Fold, readFolded, type Section, SECTIONS, writeFolded } from './sections.ts'
 import { type Flag, flag, isGrid, type Sandbox, type World } from './state.ts'
 import { SHARE_GROUPS } from './share.ts'
 import { SQUARE_VIEW } from './world.ts'
@@ -136,8 +136,10 @@ export interface Panel {
   readonly viewing: ViewingPieces
   /** The button that saves the frame as a picture. */
   readonly picture: HTMLButtonElement
-  /** The share panel, whose boxes say what a link carries. */
+  /** The share dialog, whose boxes say what a link carries. */
   readonly share: SharePieces
+  /** Where the panel says what this visit was opened from, where it was a link. */
+  readonly visit: HTMLElement
 }
 
 /** Which checkbox sets which field of the sandbox. */
@@ -199,6 +201,14 @@ const label = (button: HTMLButtonElement, text: string): void => {
   button.title = text
 }
 
+const dialogById = (doc: Document, id: string): HTMLDialogElement => {
+  const found = byId(doc, id)
+  if (!(found instanceof HTMLDialogElement)) {
+    throw new Error(`the element ${id} is not a dialog`)
+  }
+  return found
+}
+
 const canvasById = (doc: Document, id: string): HTMLCanvasElement => {
   const found = byId(doc, id)
   if (!(found instanceof HTMLCanvasElement)) {
@@ -236,11 +246,15 @@ export const findPanel = (doc: Document): Panel => {
     },
     picture: buttonById(doc, 'shot'),
     share: {
+      show: buttonById(doc, 'shareopen'),
+      dialog: dialogById(doc, 'sharebox'),
+      close: buttonById(doc, 'shareclose'),
       boxes: new Map(SHARE_GROUPS.map(group => [group, inputById(doc, `k${group}`)])),
       copy: buttonById(doc, 'sharego'),
       note: byId(doc, 'sharenote'),
       link: inputById(doc, 'sharelink'),
     },
+    visit: byId(doc, 'visit'),
     sizeLabel: byId(doc, 'sizel'),
     size: inputById(doc, 'size'),
     sizeOut: outputById(doc, 'sizeo'),
@@ -393,7 +407,7 @@ export const refresh = (panel: Panel, words: Say, state: Sandbox, status: Status
   panel.card.ownerDocument.body.classList.toggle('shut', Boolean(state.shut))
   // A stored list the panel cannot read leaves every section as it is drawn,
   // which is open, rather than folding the whole panel away.
-  const folded = readFolded(state.folded) ?? new Set<Section>()
+  const folded = readFolded(state.folded) ?? new Set<Fold>()
   for (const [name, section] of panel.sections) {
     section.open = !folded.has(name)
   }
@@ -642,7 +656,7 @@ export const bindPanel = (panel: Panel, state: Sandbox, on: Handlers): void => {
   )
   for (const [name, section] of panel.sections) {
     section.addEventListener('toggle', () => {
-      const folded = readFolded(state.folded) ?? new Set<Section>()
+      const folded = readFolded(state.folded) ?? new Set<Fold>()
       if (section.open) {
         folded.delete(name)
       } else {
