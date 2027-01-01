@@ -100,6 +100,41 @@ describe('booting the page', () => {
     strictEqual(panel.world.querySelector('button[aria-pressed="true"]')?.getAttribute('data-v'), '1')
     page.close()
   })
+
+  /**
+   * On a screen the panel covers there is nothing to see behind it, so a
+   * visit opens on the plane whatever the last one was looking at.
+   */
+  test('hides the panel on a narrow screen even where a kept sandbox had it open', () => {
+    const page = openPage(400)
+    const kept = Object.assign(initial(), { shut: 0 as const })
+    shelf().setItem(KEY, written({ state: kept, lang: 'en', share: [...SHARED_BY_DEFAULT] }))
+    boot(page.doc)
+    ok(page.doc.body.classList.contains('shut'))
+    page.close()
+  })
+
+  /**
+   * Beside the frame the panel is a part of the sandbox, so a reader who hid
+   * it finds it hidden and one who left it open finds it open.
+   */
+  test('keeps the panel open on a wide screen where a kept sandbox had it open', () => {
+    const page = openPage(1200)
+    const kept = Object.assign(initial(), { shut: 0 as const })
+    shelf().setItem(KEY, written({ state: kept, lang: 'en', share: [...SHARED_BY_DEFAULT] }))
+    boot(page.doc)
+    strictEqual(page.doc.body.classList.contains('shut'), false)
+    page.close()
+  })
+
+  test('keeps the panel hidden on a wide screen where a kept sandbox had it hidden', () => {
+    const page = openPage(1200)
+    const kept = Object.assign(initial(), { shut: 1 as const })
+    shelf().setItem(KEY, written({ state: kept, lang: 'en', share: [...SHARED_BY_DEFAULT] }))
+    boot(page.doc)
+    ok(page.doc.body.classList.contains('shut'))
+    page.close()
+  })
 })
 
 /**

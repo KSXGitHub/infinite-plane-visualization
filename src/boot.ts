@@ -28,12 +28,16 @@ const NARROW = 680
 const SHORT = 480
 
 /**
- * Whether a first visit opens with the panel hidden, which is wherever the
- * panel would cover the frame rather than stand in a column beside it.
+ * Whether a visit opens with the panel hidden, which is wherever the panel
+ * would cover the screen rather than stand in a column beside the frame.
  *
- * `src/index.html` lays the panel out over the bottom of the frame at these
- * same two sizes, so a window that opens the panel hidden is a window whose
- * panel is a sheet.
+ * `src/index.html` lays the panel over the screen at these same two sizes, so
+ * a window that opens the panel hidden is a window whose panel is a sheet.
+ *
+ * Where the panel covers the screen it is something a reader opens and leaves
+ * rather than a part of the sandbox they set, so a visit opens on the plane
+ * whatever the last visit was looking at. Where it stands beside the frame it
+ * is a part of the sandbox, and a reader who hid it finds it hidden.
  */
 export const startsShut = (width: number, height: number): boolean => width <= NARROW || height <= SHORT
 
@@ -67,13 +71,14 @@ export const boot = (doc: Document): void => {
   // A link that leaves the language out is opened in the reader's own.
   const lang: Lang = (shared?.groups.has('lang') ? shared.saved.lang : mine?.lang) ?? 'auto'
   const state = kept?.state ?? initial()
+  // A screen the panel would cover opens on the plane, whether or not a
+  // sandbox was kept, since nothing of the plane shows from behind a panel
+  // over the whole screen. The test only ever hides the panel, so a wide
+  // screen keeps whatever the kept sandbox says.
+  if (startsShut(window.innerWidth, window.innerHeight)) {
+    state.shut = 1
+  }
   if (!kept) {
-    // A narrow or a short screen has no room for the panel beside the frame,
-    // so a first visit there opens with it shut. A kept sandbox says what the
-    // viewer chose after that, so it stands.
-    if (startsShut(window.innerWidth, window.innerHeight)) {
-      state.shut = 1
-    }
     Object.assign(state, STOPS[0].s)
     // A viewer who asked for less movement gets a still plane to open on. A
     // kept sandbox says what they chose after that, so it stands.
