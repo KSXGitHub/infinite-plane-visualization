@@ -121,5 +121,31 @@ export const openShare = (pieces: SharePieces, chosen: Iterable<ShareGroup> | nu
   }
 }
 
+/**
+ * The part of a browser's clipboard a link is put on.
+ *
+ * A browser that has no clipboard to offer has no such object either, which
+ * is why the caller may hand over nothing.
+ */
+export interface Clipboard {
+  writeText(text: string): Promise<void>
+}
+
+/**
+ * Put a link on the clipboard, or refuse.
+ *
+ * A browser offers the clipboard only to a page it trusts, which leaves the
+ * page served over plain HTTP with none at all. Reaching for a clipboard that
+ * is not there throws where it is reached for rather than handing back a
+ * promise to refuse, and this is an async function so that both refusals
+ * arrive the same way: as a promise the caller can catch.
+ */
+export const putOnClipboard = async (clipboard: Clipboard | undefined, text: string): Promise<void> => {
+  if (!clipboard) {
+    throw new Error('this browser offers no clipboard')
+  }
+  await clipboard.writeText(text)
+}
+
 /** Which groups the boxes have checked, for a caller that stores the choice. */
 export const shareChoice = (pieces: SharePieces): readonly ShareGroup[] => [...checked(pieces)]

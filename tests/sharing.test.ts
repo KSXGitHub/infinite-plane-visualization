@@ -1,9 +1,17 @@
-import { deepStrictEqual, ok, strictEqual } from 'node:assert/strict'
+import { deepStrictEqual, ok, rejects, strictEqual } from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import { EN } from '../src/i18n/en.ts'
 import { findPanel } from '../src/panel.ts'
 import { decode, SHARE_GROUPS, SHARED_BY_DEFAULT, type ShareGroup } from '../src/share.ts'
-import { bindShare, linkTo, openShare, shareState, type ShareAsk, type SharePieces } from '../src/sharing.ts'
+import {
+  bindShare,
+  linkTo,
+  openShare,
+  putOnClipboard,
+  shareState,
+  type ShareAsk,
+  type SharePieces,
+} from '../src/sharing.ts'
 import { initial, type Sandbox } from '../src/state.ts'
 import type { Shareable } from '../src/store.ts'
 import { openPage, type Page } from './dom.ts'
@@ -218,5 +226,30 @@ describe('remembering which boxes were checked', () => {
     ok(read.ok)
     deepStrictEqual(Object.keys(read.saved).sort(), ['lang', 'state'])
     page.close()
+  })
+})
+
+describe('putOnClipboard', () => {
+  test('writes the text to the clipboard the browser gives', async () => {
+    const written: string[] = []
+    await putOnClipboard(
+      {
+        writeText: async text => {
+          written.push(text)
+        },
+      },
+      'https://example.com/p/#CODE',
+    )
+    deepStrictEqual(written, ['https://example.com/p/#CODE'])
+  })
+
+  /** A page served over plain HTTP is given no clipboard to write to. */
+  test('refuses where the browser offers none', async () => {
+    await rejects(putOnClipboard(undefined, 'https://example.com/p/#CODE'))
+  })
+
+  /** A browser may offer a clipboard and still refuse the write. */
+  test('refuses where the write is refused', async () => {
+    await rejects(putOnClipboard({ writeText: () => Promise.reject(new Error('refused')) }, 'CODE'))
   })
 })

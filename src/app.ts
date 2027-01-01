@@ -18,7 +18,7 @@ import { drawNames, drawOverlay } from './overlay.ts'
 import { bindPanel, type Panel, refresh, speak } from './panel.ts'
 import { bindPicture, boxOn, savePicture } from './picture.ts'
 import { bindPausing } from './pausing.ts'
-import { bindShare, openShare } from './sharing.ts'
+import { bindShare, openShare, putOnClipboard } from './sharing.ts'
 import { SHARED_BY_DEFAULT, type ShareGroup } from './share.ts'
 import { askedFor, bindViewing, browserViewing, forThePage, showViewing } from './viewing.ts'
 import { describe, type Item } from './readout.ts'
@@ -234,7 +234,7 @@ export class App {
       saved: () => ({ state: this.state, lang: this.lang }),
       say: () => this.say,
       here: () => window.location.href,
-      copy: text => navigator.clipboard.writeText(text),
+      copy: text => putOnClipboard(navigator.clipboard, text),
       chose: groups => {
         this.share = groups
         this.dirty()
