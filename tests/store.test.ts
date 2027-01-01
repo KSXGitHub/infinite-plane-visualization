@@ -145,6 +145,20 @@ describe('parse', () => {
     }
   })
 
+  /**
+   * Where the viewer stands, which way they face, how high their eye is and
+   * whether they look up or down are all read back, so that a page opened
+   * again opens where it was left rather than back at the first tour stop.
+   */
+  test('reads back where the viewer was standing and looking', () => {
+    const viewer = { x: -412.5, z: 1870.25, h: 32.75, yaw: -17.142857142857142, pitch: -13.5 }
+    const read = parse(stored(viewer))
+    ok(read !== null)
+    for (const key of ['x', 'z', 'h', 'yaw', 'pitch'] as const) {
+      strictEqual(read.state[key], viewer[key], key)
+    }
+  })
+
   /** The wind is read back against the span its slider covers. */
   test('reads nothing where the wind is outside what the slider blows', () => {
     for (const out of [{ wind: -1 }, { wind: 40 }, { windFrom: -10 }, { windFrom: 361 }]) {
