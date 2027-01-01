@@ -1,5 +1,6 @@
 import { strictEqual } from 'node:assert/strict'
 import { EN } from '../src/i18n/en.ts'
+import { VI } from '../src/i18n/vi.ts'
 import { describe, test } from 'node:test'
 import { deg, dist, gfmt, sig, sup } from '../src/words.ts'
 
@@ -114,7 +115,17 @@ describe('deg', () => {
   /** Below a ten-thousandth of a degree the number says nothing a reader can use. */
   test('says only that the angle is tiny below a ten-thousandth', () => {
     strictEqual(deg(EN, 1e-5), 'under 0.0001°')
-    strictEqual(deg(EN, 0), 'under 0.0001°')
+    strictEqual(deg(EN, -1e-5), 'under 0.0001°')
+  })
+
+  /**
+   * An angle of exactly zero is not too small to write: it is a value a reader
+   * chose, as pressing North on the wind's compass does, and writing it as
+   * smaller than a ten-thousandth denies what they set.
+   */
+  test('writes an angle of exactly zero as a number', () => {
+    strictEqual(deg(EN, 0), '0°')
+    strictEqual(deg(VI, 0), '0°')
   })
 
   /** The sign is in the sentence around it, so the number itself is unsigned. */

@@ -166,6 +166,20 @@ interface Entry {
 /** Every number the sandbox holds, which is every field but two. */
 type NumberKey = { [K in keyof Sandbox]: Sandbox[K] extends number ? K : never }[keyof Sandbox]
 
+/**
+ * A slot a field of the sandbox once filled.
+ *
+ * A code writes each field at its own place in order, so a field that goes
+ * takes every field after it one place along and every link already shared
+ * reads back as a different setup. The slot stays instead: it is written as
+ * zero and what it holds is read and forgotten.
+ */
+const retired = (bits: number): Entry => ({
+  bits,
+  of: () => 0,
+  into: () => true,
+})
+
 const field = (key: NumberKey, codec: Codec): Entry => ({
   bits: codec.bits,
   of: saved => codec.from(saved.state[key]),
@@ -245,7 +259,10 @@ const GROUPS: Readonly<Record<ShareGroup, readonly Entry[]>> = {
     field('plants', flag),
     field('move', flag),
   ],
-  overlay: [field('eye', flag), field('sq', flag), field('ball', flag), field('full', flag)],
+  // The second slot switched the outline of the painted square, which the
+  // ground paints now. It is kept so that a link written while that switch
+  // existed still reads back as the setup it was written for.
+  overlay: [field('eye', flag), retired(flag.bits), field('ball', flag), field('full', flag)],
   ui: [
     field('shut', flag),
     FOLDED,

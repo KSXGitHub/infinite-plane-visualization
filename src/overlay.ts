@@ -1,18 +1,17 @@
 /**
- * What is drawn over the frame in 2D: the eye-level line, the painted square's
- * outline, the crosshair, the pane labels, and the names of the sky.
+ * What is drawn over the frame in 2D: the eye-level line, the crosshair, the
+ * pane labels, and the names of the sky.
  *
- * The square's outline is drawn as 24 straight pieces a side rather than as
- * four lines, because under falling light or on the round Earth each side is a
- * curve and four lines would cut across it.
+ * What is drawn here belongs to the frame rather than to the plane. Anything
+ * lying on the ground is painted by the ground shader instead, where it
+ * follows the light the ground follows and stands behind whatever stands on
+ * it: that is where the painted square's edge is drawn.
  */
 
 import { dist } from './words.ts'
 import type { View } from './camera.ts'
 import type { Say } from './i18n/say.ts'
-import { project } from './projection.ts'
 import type { Sandbox } from './state.ts'
-import { SQUARE_CORNERS } from './world.ts'
 import type { Label } from './sky/bodies.ts'
 
 /** A rectangle a name is kept clear of, as left, top, width and height. */
@@ -59,9 +58,6 @@ export interface Chrome {
   /** The tour card, which a name or a label is never drawn over. */
   readonly card: Box
 }
-
-/** How many straight pieces each side of the painted square is drawn as. */
-const PIECES = 24
 
 /** How many names are drawn at most, brightest first. */
 const NAMES = 26
@@ -113,7 +109,6 @@ export const drawOverlay = (
   const cardB = chrome.card[1] + chrome.card[3]
   for (const [x0, w, world] of panes) {
     const ball = world === 1
-    const sx = (a: number): number => x0 + w / 2 + (a * H) / 2
     const sy = (a: number): number => H / 2 - (a * H) / 2
     cx.save()
     cx.beginPath()
@@ -135,37 +130,6 @@ export const drawOverlay = (
           tag(cx, say.ui.eyeLevelTag, x0 + w - 10, ly, 'right')
         }
       }
-    }
-    if (state.sq) {
-      cx.lineWidth = 2.5
-      cx.strokeStyle = '#2a1636'
-      cx.lineJoin = 'round'
-      cx.beginPath()
-      let on = false
-      for (let i = 0; i < 4; i++) {
-        const a = SQUARE_CORNERS[i]
-        const b = SQUARE_CORNERS[(i + 1) % 4]
-        for (let j = 0; j <= PIECES; j++) {
-          const t = j / PIECES
-          const p = project(
-            state,
-            view,
-            [a[0] + (b[0] - a[0]) * t - state.x, 0, a[1] + (b[1] - a[1]) * t - state.z],
-            ball,
-          )
-          if (!p || Math.abs(p[0]) > 50 || Math.abs(p[1]) > 50) {
-            on = false
-            continue
-          }
-          if (on) {
-            cx.lineTo(sx(p[0]), sy(p[1]))
-          } else {
-            cx.moveTo(sx(p[0]), sy(p[1]))
-          }
-          on = true
-        }
-      }
-      cx.stroke()
     }
     cx.strokeStyle = '#fff'
     cx.lineWidth = 2

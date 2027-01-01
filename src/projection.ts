@@ -2,8 +2,8 @@
  * Where a point in the world lands on the frame, worked out on the CPU.
  *
  * The ground is drawn by solving each sight line in the shader, so this exists
- * for everything the shader cannot answer for: the labels on the sky, the
- * outline of the painted square, and what the crosshair is pointing at.
+ * for everything the shader cannot answer for: the labels on the sky, and what
+ * the crosshair is pointing at.
  *
  * Straight light inverts in closed form. Falling light does not, so `bend`
  * asks the opposite question instead, which sight line passes through this

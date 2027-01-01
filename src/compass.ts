@@ -23,6 +23,9 @@ export const CARDINALS: readonly Cardinal[] = ['north', 'east', 'south', 'west']
 /** A bearing folded into 0 up to 360 degrees. */
 export const bearing = (degrees: number): number => ((degrees % 360) + 360) % 360
 
+/** The bearing one of the four sits at, in degrees clockwise from north. */
+export const cardinalBearing = (which: Cardinal): number => CARDINALS.indexOf(which) * 90
+
 /** Which of the four a bearing is nearest, each owning the 90 degrees around it. */
 export const cardinal = (degrees: number): Cardinal => CARDINALS[Math.round(bearing(degrees) / 90) % 4]
 

@@ -111,7 +111,6 @@ const NUMBERS = [
 const FLAGS = [
   'full',
   'eye',
-  'sq',
   'ball',
   'stars',
   'planets',

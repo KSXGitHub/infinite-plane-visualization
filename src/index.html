@@ -929,6 +929,73 @@
       .marks .label-right::before {
         left: 0;
       }
+      /* The wind's direction is set on a compass turned the way the map in
+         the corner is turned. The range that carries the bearing is kept out
+         of sight rather than taken away, since it is what a keyboard reaches
+         and what a screen reader reads the value from, and the compass wears
+         the ring that says where the focus is. */
+      .windfrom {
+        position: relative;
+        margin-bottom: 6px;
+      }
+      .windfrom input[type='range'] {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        clip-path: inset(50%);
+      }
+      .windfrom input[type='range']:focus-visible ~ .compass {
+        outline: 3px solid #fff;
+        outline-offset: 2px;
+        border-radius: 50%;
+      }
+      .compass {
+        position: relative;
+        width: min(100%, 200px);
+        aspect-ratio: 1;
+        margin: 0 auto;
+        cursor: grab;
+        touch-action: none;
+      }
+      .compass:active {
+        cursor: grabbing;
+      }
+      .compass > svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .rim {
+        fill: rgb(255 255 255/0.06);
+        stroke: var(--line);
+        stroke-width: 1;
+      }
+      .shaft {
+        stroke: var(--coral);
+        stroke-width: 2.2;
+      }
+      /* Fill is inherited, so each end takes its colour through its marker. */
+      .head,
+      .tail {
+        fill: var(--coral);
+      }
+      /* A label rides the rim at the direction it names, so it is placed by
+         the middle of the word rather than by a corner of it. */
+      .compass .label {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        min-height: 0;
+        padding: 1px 5px;
+        background: none;
+        border-radius: 5px;
+        font-size: 13px;
+        color: var(--soft);
+      }
+      .compass .label:hover {
+        color: var(--ink);
+        background: rgb(255 255 255/0.12);
+      }
       #views {
         flex-wrap: wrap;
       }
@@ -990,7 +1057,18 @@
         background: rgb(12 4 18/0.6);
       }
       #setupbox {
-        width: min(460px, calc(100% - 32px));
+        width: min(520px, calc(100% - 32px));
+      }
+      /* A column of one short name per row would leave most of the width empty,
+         so the boxes stand side by side instead. A row with no room left wraps
+         by the box rather than by the word. */
+      #setupparts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 16px;
+      }
+      #setupparts .chk {
+        white-space: nowrap;
       }
       #picturebox {
         width: min(760px, calc(100% - 32px));
@@ -1251,35 +1329,88 @@
             Storm
           </button>
         </div>
-        <label class="lab" for="wfrom"><span data-say="windFrom">Blowing from</span><output id="wfromo"></output></label
-        ><input id="wfrom" type="range" min="0" max="360" step="1" />
-        <div class="marks" id="wfm">
-          <span style="left: 0; transform: none; padding: 0" data-say="windNorth">North</span
-          ><button
-            class="bar"
-            id="wfe"
-            data-say="windEast"
-            data-say-attr="aria-label:setWindEast"
-            aria-label="Set to a wind from the east"
-          >
-            East</button
-          ><button
-            class="bar"
-            id="wfs"
-            data-say="windSouth"
-            data-say-attr="aria-label:setWindSouth"
-            aria-label="Set to a wind from the south"
-          >
-            South</button
-          ><button
-            class="bar"
-            id="wfw"
-            data-say="windWest"
-            data-say-attr="aria-label:setWindWest"
-            aria-label="Set to a wind from the west"
-          >
-            West</button
-          ><span style="right: 0; left: auto; transform: none; padding: 0" data-say="windNorth">North</span>
+        <label class="lab" for="wfrom"
+          ><span data-say="windFrom">Blowing from</span><output id="wfromo"></output
+        ></label>
+        <div class="windfrom">
+          <input id="wfrom" type="range" min="0" max="360" step="1" />
+          <div class="compass" id="wfc">
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <defs>
+                <marker
+                  id="wfhead"
+                  class="head"
+                  viewBox="0 0 13 10"
+                  refX="13"
+                  refY="5"
+                  markerWidth="13"
+                  markerHeight="10"
+                  markerUnits="userSpaceOnUse"
+                  orient="auto"
+                >
+                  <path d="M0 0L13 5L0 10L4.2 5z" />
+                </marker>
+                <marker
+                  id="wftail"
+                  class="tail"
+                  viewBox="0 0 14 12"
+                  refX="0"
+                  refY="6"
+                  markerWidth="14"
+                  markerHeight="12"
+                  markerUnits="userSpaceOnUse"
+                  orient="auto"
+                >
+                  <path d="M14 6C9 6 5 4 0 0L7 0C10 2.6 11.5 5 14 6z" />
+                  <path d="M14 6C9 6 5 8 0 12L7 12C10 9.4 11.5 7 14 6z" />
+                </marker>
+              </defs>
+              <circle class="rim" cx="50" cy="50" r="49" />
+              <line
+                class="shaft"
+                id="wfshaft"
+                x1="50"
+                y1="50"
+                x2="50"
+                y2="50"
+                marker-start="url(#wftail)"
+                marker-end="url(#wfhead)"
+              />
+            </svg>
+            <button
+              class="label"
+              id="wfn"
+              data-say="windNorth"
+              data-say-attr="aria-label:setWindNorth"
+              aria-label="Set to a wind from the north"
+            >
+              North</button
+            ><button
+              class="label"
+              id="wfe"
+              data-say="windEast"
+              data-say-attr="aria-label:setWindEast"
+              aria-label="Set to a wind from the east"
+            >
+              East</button
+            ><button
+              class="label"
+              id="wfs"
+              data-say="windSouth"
+              data-say-attr="aria-label:setWindSouth"
+              aria-label="Set to a wind from the south"
+            >
+              South</button
+            ><button
+              class="label"
+              id="wfw"
+              data-say="windWest"
+              data-say-attr="aria-label:setWindWest"
+              aria-label="Set to a wind from the west"
+            >
+              West
+            </button>
+          </div>
         </div>
       </details>
       <details class="sec" id="s-life" open>
@@ -1320,11 +1451,6 @@
         <summary data-say="overlays">Overlays</summary>
         <label class="chk"
           ><input type="checkbox" id="oeye" checked /><span data-say="eyeLine">Eye-level line</span></label
-        >
-        <label class="chk"
-          ><input type="checkbox" id="osq" checked /><span data-say="squareOutline"
-            >Outline of the painted square</span
-          ></label
         >
       </details>
       <details class="sec" id="s-drawing" open>
@@ -1371,38 +1497,6 @@
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
       </header>
-      <p class="hint" data-say="shareHint">
-        A link carries the whole setup in its address, so whoever opens it sees the plane as it stands here. Leave a
-        part of it out and whoever opens the link keeps their own setting for that part.
-      </p>
-      <div id="setupparts">
-        <label class="chk"
-          ><input type="checkbox" id="kview" checked /><span data-say="shareView"
-            >Where the viewer stands and looks</span
-          ></label
-        >
-        <label class="chk"
-          ><input type="checkbox" id="kworld" checked /><span data-say="shareWorld"
-            >The plane, the light, the air and the wind</span
-          ></label
-        >
-        <label class="chk"
-          ><input type="checkbox" id="klife" checked /><span data-say="shareLife"
-            >What lives on the plane and in the sky</span
-          ></label
-        >
-        <label class="chk"
-          ><input type="checkbox" id="koverlay" checked /><span data-say="shareOverlay"
-            >The lines drawn over the frame</span
-          ></label
-        >
-        <label class="chk"
-          ><input type="checkbox" id="kui" checked /><span data-say="shareUi"
-            >The panel, the map and the tour</span
-          ></label
-        >
-        <label class="chk"><input type="checkbox" id="klang" /><span data-say="shareLang">The language</span></label>
-      </div>
       <div id="setuprow">
         <input
           type="text"
@@ -1415,10 +1509,29 @@
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
             <rect x="9" y="9" width="11" height="11" rx="2" />
             <path d="M6 15H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v1" /></svg
-          ><span data-say="shareCopy">Copy the link</span>
+          ><span data-say="shareCopy">Copy</span>
         </button>
       </div>
       <p class="hint" id="setupnote" hidden></p>
+      <p class="hint" data-say="shareHint">
+        A link carries the whole setup in its address, so whoever opens it sees the plane as it stands here. Leave a
+        part of it out and whoever opens the link keeps their own setting for that part.
+      </p>
+      <div id="setupparts">
+        <label class="chk" data-say-attr="title:shareViewHint" title="Where the viewer stands and looks"
+          ><input type="checkbox" id="kview" checked /><span data-say="shareView">View</span></label
+        ><label class="chk" data-say-attr="title:shareWorldHint" title="The plane, the light, the air and the wind"
+          ><input type="checkbox" id="kworld" checked /><span data-say="shareWorld">World</span></label
+        ><label class="chk" data-say-attr="title:shareLifeHint" title="What lives on the plane and in the sky"
+          ><input type="checkbox" id="klife" checked /><span data-say="shareLife">Life</span></label
+        ><label class="chk" data-say-attr="title:shareOverlayHint" title="The lines drawn over the frame"
+          ><input type="checkbox" id="koverlay" checked /><span data-say="shareOverlay">Overlays</span></label
+        ><label class="chk" data-say-attr="title:shareUiHint" title="The panel, the map and the tour"
+          ><input type="checkbox" id="kui" checked /><span data-say="shareUi">Controls</span></label
+        ><label class="chk" data-say-attr="title:shareLangHint" title="The language the page is read in"
+          ><input type="checkbox" id="klang" /><span data-say="shareLang">Language</span></label
+        >
+      </div>
     </dialog>
 
     <dialog id="picturebox" aria-labelledby="picturetitle">
