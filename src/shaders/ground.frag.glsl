@@ -435,10 +435,12 @@ vec3 shade(
     }
   }
 
-  float leaves = near;
-  if (fallRadius > 0.0) { // a falling sight line only counts from where it rises out of the ground
+  // The air along a falling sight line is counted from where the line starts,
+  // which is where the eye is. A line that came up out of the ground after
+  // that carries light only from where it did, so the count starts there.
+  float leaves = 0.0;
+  if (fallRadius > 0.0) {
     vec4 arc;
-    leaves = near * alongGround(way);
     if (arcOf(from, way, fallRadius, arc)) {
       leaves = max(leaves, fallRadius * risesAt(arc));
     }

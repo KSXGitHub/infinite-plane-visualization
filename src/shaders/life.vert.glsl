@@ -12,7 +12,7 @@ layout(location = 5) in vec4 iTurn; // how it is turned, and its colour
 layout(location = 6) in vec4 iTint; // a second colour, and how much of it to take
 layout(location = 7) in vec4 iKind; // whatever else the kind needs
 
-uniform vec3 uForward, uRight, uUp, uFocus, uStart;
+uniform vec3 uForward, uRight, uUp, uFocus, uStart, uEye;
 uniform float uHalfFrame, uOverDist, uSpread, uFallRadius, uAsp, uTime, uSpan, uSway;
 uniform int uBall, uKind, uPass;
 uniform vec2 uPosW;
@@ -120,7 +120,10 @@ vec4 proj(vec3 at) {
     return vec4(onFrameX / uHalfFrame / uAsp, onFrameY / uHalfFrame, 0.0, 1.0);
   } else {
     vAlong = dot(at - uStart, uForward);
-    vAway = length(at - uStart);
+    // How far the light came, which is measured from the eye rather than from
+    // where the sight lines start, because the air is what the eye looks
+    // through. The ground shader measures it from the same point.
+    vAway = length(at - uEye);
   }
 
   vec3 fromFocus = at - uFocus;
