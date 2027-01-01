@@ -5,6 +5,7 @@ import { describe, test } from 'node:test'
 import { type Camera, DOT, INSTANCE, Scene } from '../src/life/scene.ts'
 import { initial, type Sandbox } from '../src/state.ts'
 import { ISLANDS } from '../src/islands.ts'
+import { woodOn } from '../src/life/islands.ts'
 import { FIXTURES } from '../src/world.ts'
 
 /** A camera at the harbour, with the given fields changed. */
@@ -28,6 +29,9 @@ const camera = (fields: Partial<Camera> = {}): Camera =>
   )
 
 const shown = (fields: Partial<Sandbox> = {}): Sandbox => Object.assign(initial(), fields)
+
+/** The island with the largest wood on it, which every test of a wood uses. */
+const WOODED = ISLANDS.reduce((most, one) => (woodOn(one).length > woodOn(most).length ? one : most))
 
 /** How many instances were filled across every mesh of a list. */
 const count = (list: Map<string, number[]>): number =>
@@ -117,6 +121,66 @@ describe('Scene', () => {
     const scene = new Scene()
     scene.fill(5, camera({ near: false, base: FIXTURES }), shown())
     strictEqual(count(scene.list), FIXTURES.length + ISLANDS.length)
+  })
+
+  /** An island carries a wood, fallen stone and seabirds once a viewer is near it. */
+  test('stands the wood and the stone of an island the viewer is near on it', () => {
+    const isle = WOODED
+    const scene = new Scene()
+    scene.fill(5, camera({ x: isle.x, z: isle.z, base: null }), shown())
+    ok(isle.wood !== null)
+    strictEqual(scene.list.get(isle.wood)?.length ?? 0, INSTANCE * woodOn(isle).length)
+    ok((scene.list.get('boulder')?.length ?? 0) > 0, 'no stone was left on it')
+    ok((scene.list.get('seal')?.length ?? 0) > 0, 'no seal hauled out on it')
+  })
+
+  /** A tree or a block near enough to make out is a tree or a block to name. */
+  test('names what stands on an island the crosshair could reach', () => {
+    const isle = WOODED
+    const scene = new Scene()
+    scene.fill(5, camera({ x: isle.x, z: isle.z, base: null }), shown())
+    const named = new Set(scene.items.map(([thing]) => thingName(EN, thing)))
+    ok(isle.wood !== null)
+    ok(named.has(EN.name[isle.wood]), `no ${isle.wood} was named`)
+    ok(named.has(EN.name.boulder), 'no fallen block was named')
+  })
+
+  /** A colony is close enough to make out only from the rock it nests on. */
+  test('names a nesting bird of a stack the viewer is standing at', () => {
+    const stack = ISLANDS.reduce((least, one) => (one.r < least.r ? one : least))
+    const scene = new Scene()
+    scene.fill(5, camera({ x: stack.x, z: stack.z, base: null }), shown())
+    const named = new Set(scene.items.map(([thing]) => thingName(EN, thing)))
+    ok(named.has(EN.readout.doing(EN.name.gull, EN.state.nesting)), 'no bird was reported nesting')
+  })
+
+  /**
+   * What stands on an island reaches a fraction of the way the island itself
+   * does, since a wood a few kilometres out is already there in the green the
+   * island's own surface is painted. The nearer half of a wood is still inside
+   * that reach from just outside it, so it thins out rather than going at once.
+   */
+  test('thins out what stands on an island as it runs out of reach', () => {
+    const wood = WOODED.wood
+    ok(wood !== null)
+    const trees = (east: number): number => {
+      const scene = new Scene()
+      scene.fill(5, camera({ x: WOODED.x + east, z: WOODED.z, base: null }), shown())
+      return (scene.list.get(wood)?.length ?? 0) / INSTANCE
+    }
+    const near = trees(0)
+    const far = trees(3700)
+    ok(far > 0 && far < near / 2, `${far} trees of ${near} were left at 3,700 m`)
+  })
+
+  test('leaves out everything on an island too far off for any of it to show', () => {
+    const wood = WOODED.wood
+    ok(wood !== null)
+    const scene = new Scene()
+    scene.fill(5, camera({ x: WOODED.x + 9000, z: WOODED.z, base: null }), shown())
+    strictEqual(scene.list.get(wood), undefined)
+    strictEqual(scene.list.get('boulder'), undefined)
+    strictEqual(scene.list.get('seal'), undefined)
   })
 
   test('places the fixtures it was given', () => {

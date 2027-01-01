@@ -20,6 +20,7 @@ import { ISLANDS, reachOf } from '../islands.ts'
 import { C } from './mesh.ts'
 import { AIR, along, auto, CELL, type Diver, diver, FLIGHTS, LANES, LINES, SCHOOL, TRAIN } from './motion.ts'
 import { coconutCrabs, foragers, herd, PALM_STRAND, perchers, type Placed, shoreCrabs, WET_SAND } from './creatures.ts'
+import { type Flier, haulOut, nestingOn, type Standing, stoneOn, wheelingOver, woodOn } from './islands.ts'
 
 /** How many floats one instance takes. */
 export const INSTANCE = 16
@@ -67,6 +68,12 @@ export type Named = readonly [name: Thing, x: number, y: number, z: number, r: n
 
 /** What each kind of road vehicle is called, by the kind the traffic gives. */
 const CAR_NAMES: readonly NameKey[] = ['car', 'car', 'truck', 'bus']
+
+/** How far out the things standing on an island are placed, in metres. */
+const ASHORE = 3500
+
+/** How far out one of them is still worth reporting to the crosshair, in metres. */
+const NAMED_WITHIN = 160
 
 export class Scene {
   /**
@@ -232,6 +239,7 @@ export class Scene {
       this.mullet(T)
       this.turtles(T)
     }
+    this.ashore(T, cam, show)
   }
 
   /**
@@ -251,6 +259,73 @@ export class Scene {
         continue
       }
       this.put(isle.key, isle.x, 0, isle.z, 1)
+    }
+  }
+
+  /**
+   * The woods, the stone and the animals of every island near enough for them
+   * to show.
+   *
+   * They reach a fraction of the way the islands themselves do. A tree is a
+   * tree whatever it stands on, and a wood a few kilometres out is already
+   * there in the green the island's own surface is painted.
+   */
+  private ashore(T: number, cam: Camera, show: Sandbox): void {
+    const reach = ASHORE * Math.min(12, Math.max(1, cam.zoom))
+    for (const isle of ISLANDS) {
+      if (Math.hypot(isle.x - this.X, isle.z - this.Z) > reach + 1.2 * isle.r) {
+        continue
+      }
+      for (const stone of stoneOn(isle)) {
+        this.standing(stone, reach)
+      }
+      if (show.plants) {
+        for (const tree of woodOn(isle)) {
+          this.standing(tree, reach)
+        }
+      }
+      if (show.sea) {
+        for (const seal of haulOut(isle, T)) {
+          this.standing(seal, reach)
+        }
+      }
+      if (show.birds) {
+        for (const bird of nestingOn(isle, T)) {
+          this.seabird(T, bird, reach)
+        }
+        for (const bird of wheelingOver(isle, T)) {
+          this.seabird(T, bird, reach)
+        }
+      }
+    }
+  }
+
+  /** Put one thing standing on an island into the scene, unless it is out of reach. */
+  private standing(standing: Standing, reach: number): void {
+    const away = Math.hypot(standing.x - this.X, standing.z - this.Z)
+    if (away > reach) {
+      return
+    }
+    // It shrinks away over the last fifth of its reach, since a wood that ended
+    // at a line would be a row of trees appearing all at once.
+    const size = standing.size * smoothStep(reach, 0.8 * reach, away)
+    const [sx, sy, sz] = standing.stretch
+    this.put(standing.mesh, standing.x, standing.y, standing.z, size, standing.yaw, 0, 0, 0, standing.tint, sx, sy, sz)
+    if (away < NAMED_WITHIN) {
+      const tall = standing.tall * size
+      this.name(named(standing.name), standing.x, standing.y + 0.6 * tall, standing.z, 0.3 * tall)
+    }
+  }
+
+  /** Put one seabird of an island into the scene, unless it is out of reach. */
+  private seabird(T: number, bird: Flier, reach: number): void {
+    const away = Math.hypot(bird.x - this.X, bird.z - this.Z)
+    if (away > reach) {
+      return
+    }
+    this.put('gull', bird.x, bird.y, bird.z, 1, bird.yaw, bird.pitch, bird.roll, T * 17, null, bird.beat, bird.fold)
+    if (away < NAMED_WITHIN) {
+      this.name(bird.resting ? doing('gull', 'nesting') : named('gull'), bird.x, bird.y, bird.z, 1.2)
     }
   }
 
