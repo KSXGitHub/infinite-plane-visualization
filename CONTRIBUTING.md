@@ -37,9 +37,12 @@ Then open the port it prints. Serve it rather than opening `dist/index.html`
 from disk: the two sky catalogues are fetched, and a browser refuses that for a
 `file:` page.
 
-The page is built for Firefox 136 with WebGL2 and no WebGPU. A feature newer
-than that version needs a fallback that works without it, not only an
-`@supports` branch around it.
+The page is built for Firefox 136 on a desktop, Safari 17 on iOS and Chrome
+120 on Android, each with WebGL2 and no WebGPU. A feature newer than any of
+those versions needs a fallback that works without it, not only an `@supports`
+branch around it. Safari on iOS is the one to try first: it is the only engine
+a browser on that system may use, and it gives a page neither the pointer lock
+nor the element fullscreen this page asks for.
 
 ## Before you open a pull request
 
@@ -53,7 +56,9 @@ sub-recipe passing is not the same thing.
 `just all` draws no pixels, so a change to a shader, to the camera or to
 anything the page puts on screen needs a look in a browser too. Build it, serve
 it, and compare the views the change touches against what they looked like
-before.
+before. A change to the layout needs that look on a phone and a tablet as well
+as on a desktop, in both orientations, since a phone turned on its side is
+about 414 CSS pixels tall.
 
 ## What a reviewer looks for
 
