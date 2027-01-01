@@ -4,14 +4,14 @@
 
 A 3D sandbox for the question *if one stands on an infinite 2D plane, would one
 see a horizon?* It answers yes, at exactly eye level, at any height, and then
-lets you walk around in the answer.
+lets one walk around in the answer.
 
-Everything in it is a claim you can check by moving the camera:
+Everything in it is a claim the camera can check:
 
 | Claim                                                                     | Where to see it             |
 |---------------------------------------------------------------------------|-----------------------------|
 | An infinite plane has a horizon at eye level, at any height               | Tour stops 1 and 2          |
-| On Earth the horizon drops as you climb, and ships sink behind it         | Stops 2 and 3, side by side |
+| On Earth the horizon drops with height, and ships sink behind it          | Stops 2 and 3, side by side |
 | Parallel lines share one endpoint on the horizon                          | Stop 4                      |
 | Haze blurs the horizon, but only visibly from a height                    | Stop 5                      |
 | In uniform gravity light falls back, so the ground closes overhead        | Stop 6                      |
@@ -33,7 +33,7 @@ Drag to look, scroll to zoom, <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd>
 <kbd>D</kbd> to walk, <kbd>Q</kbd> and <kbd>E</kbd> to climb and sink. The
 panel sets the ground, the camera, gravity, the air and what lives on the
 plane. It reads in English or Vietnamese, and follows the browser's own
-preference until you pick one.
+preference until one is picked.
 
 It needs WebGL2 and nothing else: no server, no account, no network beyond the
 page itself.
