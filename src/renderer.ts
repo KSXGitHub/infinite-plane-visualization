@@ -19,6 +19,7 @@ import { type View, view as viewOf, L } from './camera.ts'
 import { extinction, frame } from './scales.ts'
 import { fall } from './projection.ts'
 import { windVector } from './wind.ts'
+import { CELL } from './life/motion.ts'
 import { COVER_VERTEX, GROUND_FRAGMENT, SPRITE_FRAGMENT, SPRITE_VERTEX } from './shaders/index.ts'
 import type { Sandbox } from './state.ts'
 import { FIXTURES } from './world.ts'
@@ -347,7 +348,10 @@ export class Renderer {
     gl.uniform2fv(u.at('uWind'), windVector(state.wind, state.windFrom))
     // The grid's lines are bit 0 of the choice and its squares bit 1.
     gl.uniform2f(u.at('uGrid'), state.grid & 1 ? state.gridInk : 0, state.grid & 2 ? state.gridInk : 0)
-    gl.uniform2f(u.at('uSolid'), near ? cam.train : 0, near ? cam.cars : 0)
+    // The modelled cars reach one cell further than cam.cars, so the painted
+    // ones stop one cell further too and neither a gap nor a doubled car is
+    // left where the two meet.
+    gl.uniform2f(u.at('uSolid'), near ? cam.train : 0, near ? cam.cars + CELL : 0)
     gl.uniform1f(u.at('uClock'), clock % 3600)
     gl.uniform2i(u.at('uBack'), state.stars ? 0 : 1, state.planets ? 0 : 1)
     gl.uniform1f(u.at('uNight'), real ? 1 : 0)

@@ -306,11 +306,18 @@ vec3 paint(vec2 ground, vec2 pixel, int origin) {
   colour = mix(colour, vec3(0.98, 0.80, 0.36), inner);
 
   if (uShow.y == 1 && abs(world.x) < 1e4) { // every train and car too far to model: endless rows, painted from above
+    // How far north of the viewer this pixel is, which is what decides whether
+    // a modelled vehicle already stands here. A falling sight line is measured
+    // from where the centre one lands rather than from the viewer, so the two
+    // frames are one offset apart; adding that offset keeps the test in the
+    // viewer's frame without subtracting two world positions, which at this
+    // range are large and nearly equal.
+    float fromViewer = ground.y + (uWorldAt[origin].y - uWorldAt[0].y);
     // The trains: one every 900 m, the nearest of them skipped where the
     // modelled one stands in its place.
     float trains = (ground.y + uTrainPhase[origin]) / 900.0;
-    float nearestTrain = ground.y - (trains - floor(trains + 0.5)) * 900.0;
-    if (origin == 1 || abs(nearestTrain) > uSolid.x) {
+    float nearestTrain = fromViewer - (trains - floor(trains + 0.5)) * 900.0;
+    if (abs(nearestTrain) > uSolid.x) {
       colour = mix(
         colour,
         mix(vec3(0.74, 0.74, 0.80), vec3(0.88, 0.27, 0.25), 0.35),
@@ -322,7 +329,7 @@ vec3 paint(vec2 ground, vec2 pixel, int origin) {
     for (int lane = 0; lane < 2; lane++) {
       float cars = (ground.y + uCarPhase[2 * origin + lane]) / 70.0;
       float cell = floor(cars), alongCell = (cars - cell) * 70.0;
-      if (origin == 0 && abs(ground.y - alongCell) < uSolid.y) {
+      if (abs(fromViewer - alongCell) < uSolid.y) {
         continue;
       }
       int which = (int(cell) + 32768) & 4095, seed = lane == 0 ? 3 : 4;
