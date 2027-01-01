@@ -288,10 +288,10 @@ describe('a map too small for its words', () => {
   test('leaves out a caption the disc cannot hold', () => {
     const pen = new Recorder()
     drawMinimap(pen, EN, sandbox({ x: 0, z: 60, yaw: 90 }), { size: 40, aspect: 1.3, dpr: 1 })
-    const written = pen.of('fillText').map(([text]) => String(text))
-    ok(!written.includes(EN.region.greenMeadows), 'the region caption was written anyway')
-    ok(!written.includes(EN.compass.east), 'the facing caption was written anyway')
-    ok(written.includes(EN.compassMark.north), 'the north mark should still fit')
+    const written = new Set(pen.of('fillText').map(([text]) => String(text)))
+    ok(!written.has(EN.region.greenMeadows), 'the region caption was written anyway')
+    ok(!written.has(EN.compass.east), 'the facing caption was written anyway')
+    ok(written.has(EN.compassMark.north), 'the north mark should still fit')
   })
 
   /**
