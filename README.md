@@ -30,13 +30,14 @@ centimetre to 10³³ metres, and every train, bird and whale is a pure function
 of the clock, so the same time always draws the same picture.
 
 Drag to look, scroll to zoom, <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd>
-<kbd>D</kbd> to walk, <kbd>Q</kbd> and <kbd>E</kbd> to climb and sink. The
-panel sets the ground, the camera, gravity, the air and what lives on the
-plane. It reads in English or Vietnamese, and follows the browser's own
-preference until one is picked.
+<kbd>D</kbd> to walk, <kbd>Q</kbd> and <kbd>E</kbd> to climb and sink. On a
+phone or a tablet, drag to look, pinch to zoom, and push the stick in the
+corner to walk. The panel sets the ground, the camera, gravity, the air and
+what lives on the plane. It reads in English or Vietnamese, and follows the
+browser's own preference until one is picked.
 
 It needs WebGL2 and nothing else: no server, no account, no network beyond the
-page itself.
+page itself. It runs on a desktop, a phone and a tablet.
 
 ## The sky
 

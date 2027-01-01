@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Infinite plane sandbox</title>
     <meta
       name="claude:search"
@@ -17,6 +17,13 @@
         --ink: #fff6f1;
         --soft: #dccbe2;
         --coral: #ff9583;
+        /* What the shape of the screen takes off each edge, which is nothing
+           on a screen with neither a notch nor a home indicator. Read once
+           here so that every control kept clear of one names the same thing. */
+        --safe-t: env(safe-area-inset-top, 0px);
+        --safe-r: env(safe-area-inset-right, 0px);
+        --safe-b: env(safe-area-inset-bottom, 0px);
+        --safe-l: env(safe-area-inset-left, 0px);
       }
       * {
         box-sizing: border-box;
@@ -25,6 +32,11 @@
       html,
       body {
         height: 100%;
+        /* A phone's browser moves its own bars as the page is used, and the
+           percentage is of the viewport with them away, so the readings and
+           the page's own chrome would sit under them. The percentage is left
+           above it, which a browser that does not know the unit takes. */
+        height: 100dvh;
       }
       body {
         margin: 0;
@@ -38,6 +50,10 @@
         overflow: hidden;
         display: grid;
         grid-template-columns: minmax(0, 1fr) 300px;
+        /* A finger may pan and pinch, which the panel scrolls by and the
+           frame reads as a zoom, but a tap twice over is not a zoom of the
+           page: it is two presses of whatever was tapped. */
+        touch-action: manipulation;
       }
       body.shut {
         grid-template-columns: minmax(0, 1fr);
@@ -86,6 +102,10 @@
         overflow: hidden;
         height: 100%;
         background: #14142e;
+        /* The panel is beside the frame on a wide window and over it on a
+           narrow one, so the frame is not as wide as the window. Every
+           control that rides the frame is laid out against this box. */
+        container: stage / inline-size;
       }
       #gl,
       #ov {
@@ -107,9 +127,9 @@
       }
       #card {
         position: absolute;
-        left: 16px;
-        top: 16px;
-        width: min(430px, calc(100% - 32px));
+        left: calc(16px + var(--safe-l));
+        top: calc(16px + var(--safe-t));
+        width: min(430px, calc(100% - 32px - var(--safe-l) - var(--safe-r)));
         background: rgb(42 22 54/0.9);
         border-radius: 12px;
         padding: 12px 14px;
@@ -120,11 +140,14 @@
         margin: 0;
         color: var(--soft);
       }
+      /* The row stands at the right end of the readings' own band, clear of
+         whatever a home indicator takes off the bottom of the screen. */
       #chrome {
         position: absolute;
-        right: 14px;
+        right: calc(14px + var(--safe-r));
         bottom: 0;
         height: var(--rb, 78px);
+        padding-bottom: var(--safe-b);
         display: flex;
         align-items: center;
         gap: 4px;
@@ -330,7 +353,7 @@
       }
       #ballbox {
         position: absolute;
-        left: 16px;
+        left: calc(16px + var(--safe-l));
         bottom: calc(var(--rb, 78px) + 14px);
         width: 150px;
         pointer-events: none;
@@ -381,8 +404,19 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 14px;
         background: rgb(42 22 54/0.9);
-        padding: 10px 72px 10px 16px;
+        /* How far short of the right edge of the frame the readings stop. */
+        --held: 72px;
+        padding: 10px calc(var(--held) + var(--safe-r)) calc(10px + var(--safe-b)) calc(16px + var(--safe-l));
         min-height: 78px;
+      }
+      /* The row of chrome stands over the right of the band and is wider than
+         the band stops short by, so the reading under the row gives up the
+         difference and the reading beside it keeps its width. The row's width
+         is measured rather than guessed, since it loses a button wherever the
+         browser will not do what it asks for, and a reading that ran under it
+         would be unreadable with nothing to report that it had. */
+      #read > div:last-child {
+        padding-right: max(0px, var(--rw, 58px) + 22px - var(--held));
       }
       #read dt {
         font-size: 13px;
@@ -395,8 +429,8 @@
       }
       #open {
         position: absolute;
-        right: 16px;
-        top: 16px;
+        right: calc(16px + var(--safe-r));
+        top: calc(16px + var(--safe-t));
         display: none;
       }
       body.shut #open {
@@ -404,8 +438,8 @@
       }
       #minibox {
         position: absolute;
-        right: 16px;
-        top: 16px;
+        right: calc(16px + var(--safe-r));
+        top: calc(16px + var(--safe-t));
         display: flex;
         flex-direction: column;
         align-items: flex-end;
@@ -453,7 +487,7 @@
       }
       #stick {
         position: absolute;
-        right: 20px;
+        right: calc(20px + var(--safe-r));
         bottom: calc(var(--rb, 78px) + 20px);
         width: 104px;
         height: 104px;
@@ -472,15 +506,38 @@
         border-radius: 50%;
         background: var(--ink);
       }
-      @media (pointer: coarse) and (max-width: 680px) {
-        #minibox,
-        body.shut #minibox {
-          bottom: calc(var(--rb, 78px) + 138px);
-        }
-      }
+      /* A finger lands on about 44 pixels, which is more than a control drawn
+         for a pointer takes, and it has no hover to find a small one by. The
+         controls below are given that much where the pointer is coarse, and
+         the stick appears there, since it is the only way to walk without a
+         keyboard. */
       @media (pointer: coarse) {
         #stick {
           display: block;
+        }
+        .fold,
+        #bmin,
+        #mbar button,
+        #close,
+        #setupclose {
+          width: 44px;
+          height: 44px;
+          min-height: 44px;
+        }
+        #immerse,
+        #fill,
+        #shot,
+        #setupask,
+        #globe,
+        #src {
+          width: 44px;
+          height: 44px;
+          padding: 0;
+          align-items: center;
+          justify-content: center;
+        }
+        #open {
+          min-height: 44px;
         }
       }
       #fail {
@@ -495,21 +552,11 @@
       #fail[hidden] {
         display: none;
       }
-      @media (max-width: 680px) {
-        /* The tour card fills the top of a narrow screen, so the map moves to
-           the bottom corner, and over the stick where there is one. Held
-           there by its bottom edge, the row of buttons goes under the map, so
-           that folding the map away leaves the row where it was. */
-        #minibox,
-        body.shut #minibox {
-          top: auto;
-          bottom: calc(var(--rb, 78px) + 14px);
-          flex-direction: column-reverse;
-        }
-        #mini {
-          width: 124px;
-          height: 124px;
-        }
+      /* The panel stands in a column beside the frame where the window has
+         room for one, and over the bottom of the frame where it has not. A
+         phone on its side is as short as a phone standing up is narrow, and a
+         column there would leave the frame too little width to look out of. */
+      @media (max-width: 680px), (max-height: 480px) {
         body {
           grid-template-columns: minmax(0, 1fr);
         }
@@ -521,6 +568,41 @@
           max-height: 56%;
           border-radius: 16px 16px 0 0;
           z-index: 2;
+          padding-bottom: calc(18px + var(--safe-b));
+        }
+      }
+      /* A frame this short has no room for the sphere of view, and none for
+         the stick under the map in the same corner, so the stick goes to the
+         other end of the frame. On the shortest frames the tour card reaches
+         down into that end, where the stick is drawn over it and still works.
+         The map would not: a map with a card over it cannot be read. */
+      @media (max-height: 560px) {
+        #ballbox {
+          display: none;
+        }
+        #mini {
+          width: 124px;
+          height: 124px;
+        }
+        #stick {
+          right: auto;
+          left: calc(20px + var(--safe-l));
+        }
+      }
+      /* The tour card fills the top of a narrow frame, so the map moves to
+         the bottom corner, and over the stick where there is one. Held there
+         by its bottom edge, the row of buttons goes under the map, so that
+         folding the map away leaves the row where it was. */
+      @container stage (max-width: 680px) {
+        #minibox,
+        body.shut #minibox {
+          top: auto;
+          bottom: calc(var(--rb, 78px) + 14px);
+          flex-direction: column-reverse;
+        }
+        #mini {
+          width: 124px;
+          height: 124px;
         }
         #card p {
           font-size: 14px;
@@ -529,13 +611,13 @@
           padding: 10px 12px;
         }
         body.shut #card {
-          width: calc(100% - 32px);
+          width: calc(100% - 32px - var(--safe-l) - var(--safe-r));
         }
         body.shut #open {
           top: auto;
           bottom: calc(var(--rb, 78px) + 14px);
           right: auto;
-          left: 16px;
+          left: calc(16px + var(--safe-l));
         }
         body.shut #ballbox {
           bottom: calc(var(--rb, 78px) + 66px);
@@ -544,15 +626,50 @@
         body.shut #ball {
           height: 120px;
         }
+        /* The readings and the row of chrome do not fit across a frame this
+           narrow side by side, so the chrome takes a row of its own along the
+           bottom of the band and both readings have the whole width. */
         #read {
-          padding: 8px 68px 8px 12px;
+          --held: 12px;
+          padding-top: 8px;
+          padding-bottom: calc(8px + 44px + var(--safe-b));
           gap: 10px;
           font-size: 13px;
         }
+        #read > div:last-child {
+          padding-right: 0;
+        }
+        #chrome {
+          height: calc(44px + var(--safe-b));
+          right: calc(12px + var(--safe-r));
+        }
       }
+      /* On a short frame the stick has the bottom left of the frame, so the
+         tour card keeps the width it takes on a wide frame rather than the
+         whole of a narrow one, and the button that opens the controls keeps
+         the corner it starts in. Both stand along the top, which is the part
+         of a short frame nothing else needs. */
       @media (max-height: 560px) {
-        #ballbox {
-          display: none;
+        body.shut #card {
+          width: min(430px, calc(100% - 32px - var(--safe-l) - var(--safe-r)));
+        }
+        body.shut #open {
+          top: calc(16px + var(--safe-t));
+          right: calc(16px + var(--safe-r));
+          bottom: auto;
+          left: auto;
+        }
+      }
+      /* The stick stands where the map would on a narrow frame, so the map is
+         lifted clear over it. A frame short enough to send the stick to the
+         other end has nothing left in that corner to lift over, which is why
+         the lift stops one pixel above the height that sends it. */
+      @media (pointer: coarse) and (min-height: 561px) {
+        @container stage (max-width: 680px) {
+          #minibox,
+          body.shut #minibox {
+            bottom: calc(var(--rb, 78px) + 138px);
+          }
         }
       }
     </style>
@@ -733,7 +850,7 @@
       #panel {
         background: var(--plum);
         overflow-y: auto;
-        padding: 14px 16px 18px;
+        padding: 14px calc(16px + var(--safe-r)) calc(18px + var(--safe-b)) 16px;
         display: flex;
         flex-direction: column;
         gap: 16px;
@@ -993,6 +1110,20 @@
         border-radius: 5px;
         font-size: 13px;
         color: var(--soft);
+      }
+      /* A label a finger can hit is taller than the band between the rim and
+         the end of the arrow, so the compass is drawn wider to make room for
+         one rather than letting a press meant for the arrow land on a label. */
+      @media (pointer: coarse) {
+        .compass {
+          width: min(100%, 260px);
+        }
+        .compass .label {
+          display: flex;
+          align-items: center;
+          min-height: 44px;
+          padding: 0 8px;
+        }
       }
       .compass .label:hover {
         color: var(--ink);
@@ -1331,9 +1462,7 @@
             Storm
           </button>
         </div>
-        <label class="lab" for="wfrom"
-          ><span data-say="windFrom">Blowing from</span><output id="wfromo"></output
-        ></label>
+        <label class="lab" for="wfrom"><span data-say="windFrom">Source</span><output id="wfromo"></output></label>
         <div class="windfrom">
           <input id="wfrom" type="range" min="0" max="360" step="1" />
           <div class="compass" id="wfc">
