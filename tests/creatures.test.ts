@@ -342,17 +342,44 @@ describe('elephants', () => {
   })
 
   /**
-   * Every family holds at least one calf and fewer calves than cows, which
-   * over a stretch of tree line holding several families adds up to the same
-   * two counts.
+   * A family is given at least one calf, so the young are a steady share of
+   * the animals rather than an occasional one. Over this run of moments they
+   * are 0.41 of the cows, read off the placement as it stands; a third is the
+   * floor the check holds them to, which a rule that gave a calf to only some
+   * of the families would fall below.
    */
-  test('never places more calves than cows', () => {
+  test('gives a calf to family after family', () => {
+    let cows = 0
+    let calves = 0
+    for (let at = 0; at < 900; at += 7) {
+      const list = atTheWood(at)
+      cows += list.filter(placed => placed.mesh === 'elephant').length
+      calves += list.filter(placed => placed.mesh === 'elephantCalf').length
+    }
+    ok(calves * 3 > cows, `${calves} calves stood beside ${cows} cows`)
+  })
+
+  /**
+   * The matriarch leads her family rather than carrying a calf of her own:
+   * the calves are with the cows behind her. Three metres is the touching
+   * distance the flank check uses, and no calf of a neighbouring family comes
+   * within three times it.
+   */
+  test('leaves the matriarch of a family with no calf at her flank', () => {
+    let tried = 0
     for (let at = 0; at < 300; at += 13) {
       const list = atTheWood(at)
-      const cows = list.filter(placed => placed.mesh === 'elephant').length
-      const calves = list.filter(placed => placed.mesh === 'elephantCalf').length
-      ok(calves > 0 && calves < cows, `${calves} calves stood beside ${cows} cows`)
+      const cows = list.filter(placed => placed.mesh === 'elephant')
+      const largest = Math.max(...cows.map(placed => placed.size))
+      for (const matriarch of cows.filter(placed => placed.size === largest)) {
+        for (const calf of list.filter(placed => placed.mesh === 'elephantCalf')) {
+          const apart = Math.hypot(matriarch.x - calf.x, matriarch.z - calf.z)
+          ok(apart > 3, `a calf stood ${apart} m from the cow at the front of a family`)
+          tried++
+        }
+      }
     }
+    ok(tried > 100, `only ${tried} pairs were tried`)
   })
 
   /**

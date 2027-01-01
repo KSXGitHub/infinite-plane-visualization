@@ -307,8 +307,8 @@ export const elephants = (clock: number, x0: number, z0: number, reach: number):
         continue
       }
       const cows = 2 + Math.floor(trait(which, 30) * 4)
-      // A family always holds a calf, and never more of them than it holds
-      // cows behind the matriarch to have borne one.
+      // A family is given at least one calf, and never more of them than it
+      // holds cows behind the matriarch to have borne one.
       const calves = 1 + Math.floor(trait(which, 31) * (cows - 1))
       const spread = 13 + 14 * trait(which, 32)
       const walk = wander(clock * 0.004 + trait(which, 33) * 13, 30, 1, 1.7)
