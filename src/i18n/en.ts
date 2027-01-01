@@ -56,6 +56,7 @@ export const EN: Say = {
       immerse: 'Look by moving the mouse',
       emerge: 'Give the mouse back',
     },
+    savePicture: 'Save a picture',
     share: 'Share',
     shareHint:
       'A link carries the whole setup in its address, so whoever opens it sees the plane as it stands here. ' +

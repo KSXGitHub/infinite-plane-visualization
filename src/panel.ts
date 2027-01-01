@@ -130,8 +130,11 @@ export interface Panel {
   readonly r2: HTMLElement
   /** The overlay switches and the life and sky switches, by the field they set. */
   readonly checks: ReadonlyMap<FlagKey, HTMLInputElement>
-  /** The share panel, whose boxes say what a link carries. */
+  /** The two buttons that take more of the screen than a page usually has. */
   readonly viewing: ViewingPieces
+  /** The button that saves the frame as a picture. */
+  readonly picture: HTMLButtonElement
+  /** The share panel, whose boxes say what a link carries. */
   readonly share: SharePieces
 }
 
@@ -230,6 +233,7 @@ export const findPanel = (doc: Document): Panel => {
       fill: buttonById(doc, 'fill'),
       immerse: buttonById(doc, 'immerse'),
     },
+    picture: buttonById(doc, 'shot'),
     share: {
       boxes: new Map(SHARE_GROUPS.map(group => [group, inputById(doc, `k${group}`)])),
       copy: buttonById(doc, 'sharego'),

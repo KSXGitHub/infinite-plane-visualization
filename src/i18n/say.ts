@@ -263,9 +263,11 @@ export interface Ui {
   readonly drawing: string
   readonly everyPixel: string
   readonly everyPixelHint: string
-  /** The title of the section holding the share link. */
   /** What each of the two viewing buttons does, which is what it says. */
   readonly viewing: ViewingWords
+  /** What the button that saves the frame as a picture does. */
+  readonly savePicture: string
+  /** The title of the section holding the share link. */
   readonly share: string
   readonly shareHint: string
   readonly shareView: string

@@ -58,6 +58,7 @@ export const VI: Say = {
       immerse: 'Nhìn bằng cách di chuột',
       emerge: 'Trả chuột lại',
     },
+    savePicture: 'Lưu ảnh',
     share: 'Chia sẻ',
     shareHint:
       'Một liên kết mang cả thiết lập trong địa chỉ của nó, nên ai mở liên kết cũng thấy mặt phẳng đúng như ở ' +

@@ -5,6 +5,7 @@ import { EN } from '../src/i18n/en.ts'
 import { isLang, LANGS, resolve } from '../src/i18n/index.ts'
 import type { Say } from '../src/i18n/say.ts'
 import { VI } from '../src/i18n/vi.ts'
+import { openPage } from './dom.ts'
 import { asLong, doing, named, thingName } from '../src/thing.ts'
 import { STOPS } from '../src/tour.ts'
 
@@ -373,5 +374,62 @@ describe('the sentences each catalogue builds', () => {
       const resting = say.panel.performance('SIZE', null, null)
       ok(resting.length < say.panel.performance('SIZE', 58, 'PARTS').length, say.tag)
     }
+  })
+})
+
+/**
+ * One key the markup names, as the English it was written with beside it.
+ *
+ * `wrote` is nothing where the markup left the attribute out, which leaves
+ * the element saying nothing at all until a catalogue is applied.
+ */
+interface Named {
+  readonly where: string
+  readonly key: string
+  readonly wrote: string | null
+}
+
+/** The markup wraps a long sentence over several lines, which renders as one space. */
+const squeezed = (text: string | null): string | null => text?.replaceAll(/\s+/g, ' ').trim() ?? null
+
+/** Every key the markup names, whether it says a word or labels something. */
+const namedIn = (doc: Document): readonly Named[] => {
+  const found: Named[] = []
+  for (const node of doc.querySelectorAll('[data-say]')) {
+    const key = node.getAttribute('data-say') ?? ''
+    found.push({ where: `data-say="${key}"`, key, wrote: squeezed(node.textContent) })
+  }
+  for (const node of doc.querySelectorAll('[data-say-attr]')) {
+    for (const pair of (node.getAttribute('data-say-attr') ?? '').split(' ')) {
+      const [attribute, key] = pair.split(':')
+      found.push({ where: `data-say-attr="${pair}"`, key: key ?? '', wrote: node.getAttribute(attribute ?? '') })
+    }
+  }
+  return found
+}
+
+describe('the keys the markup names', () => {
+  /** A key outliving its entry leaves that element saying the markup's own English for good. */
+  test('name a word the English catalogue holds', () => {
+    const page = openPage()
+    for (const { where, key } of namedIn(page.doc)) {
+      ok(typeof Reflect.get(EN.ui, key) === 'string', `${where} names no word`)
+    }
+    page.close()
+  })
+
+  /**
+   * A reader sees what the markup wrote until the catalogue is applied, so
+   * the two say the same thing. An element the markup wrote nothing into says
+   * nothing until then, which is the markup's to choose and no mismatch.
+   */
+  test('are written with the words the English catalogue holds', () => {
+    const page = openPage()
+    for (const { where, key, wrote } of namedIn(page.doc)) {
+      if (wrote !== null) {
+        strictEqual(wrote, Reflect.get(EN.ui, key), where)
+      }
+    }
+    page.close()
   })
 })
