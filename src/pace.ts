@@ -42,7 +42,9 @@ export class Pace {
     if (ms > SLOW) {
       this.fast = 0
       if (++this.slow > SLOW_RUN && this.quality > COARSEST) {
-        this.quality *= STEP
+        // Without the clamp a step from just above the floor lands beneath
+        // it, because the test that allows the step is made before it.
+        this.quality = Math.max(COARSEST, this.quality * STEP)
         this.slow = 0
       }
     } else {
