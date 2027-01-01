@@ -433,3 +433,33 @@ describe('the keys the markup names', () => {
     page.close()
   })
 })
+
+describe('a control that carries a symbol and a word', () => {
+  /**
+   * A catalogue is applied by writing an element's text, which would take
+   * away anything else that element holds. So a word that sits beside a
+   * symbol is in an element of its own, and the key is on that element
+   * rather than on the control.
+   */
+  test('keeps its key off whatever holds the symbol', () => {
+    const page = openPage()
+    for (const node of page.doc.querySelectorAll('[data-say]')) {
+      // What is counted rather than compared is the number of symbols, since
+      // a failed comparison of two elements is one nobody can read.
+      strictEqual(node.querySelectorAll('svg').length, 0, `${node.getAttribute('data-say')} would lose a symbol`)
+    }
+    page.close()
+  })
+
+  /** Both halves are what such a control is: a symbol the eye finds, and a word. */
+  test('carries both of them', () => {
+    const page = openPage()
+    const both = [...page.doc.querySelectorAll('.both')]
+    ok(both.length > 0, 'the page holds no such control')
+    for (const node of both) {
+      ok(node.querySelector('svg.ic'), `${node.id} carries no symbol`)
+      ok(node.querySelector('[data-say]'), `${node.id} carries no word`)
+    }
+    page.close()
+  })
+})
