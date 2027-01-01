@@ -134,7 +134,6 @@ export const EN: Say = {
     names: 'Names and distances',
     overlays: 'Overlays',
     eyeLine: 'Eye-level line',
-    squareOutline: 'Outline of the painted square',
     keysDrag: 'Drag to look, scroll to zoom',
     keysMove: 'move,',
     keysFaster: 'faster',

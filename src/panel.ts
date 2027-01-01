@@ -152,7 +152,6 @@ export interface Panel {
 const CHECKS: readonly (readonly [string, FlagKey])[] = [
   ['dfull', 'full'],
   ['oeye', 'eye'],
-  ['osq', 'sq'],
   ['kstars', 'stars'],
   ['kplanets', 'planets'],
   ['kgalaxies', 'galaxies'],

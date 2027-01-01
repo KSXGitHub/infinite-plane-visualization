@@ -135,7 +135,6 @@ export const VI: Say = {
     names: 'Tên và khoảng cách',
     overlays: 'Lớp phủ',
     eyeLine: 'Đường ngang tầm mắt',
-    squareOutline: 'Viền của hình vuông sơn trên mặt đất',
     keysDrag: 'Kéo để nhìn quanh, lăn chuột để phóng to thu nhỏ',
     keysMove: 'để di chuyển,',
     keysFaster: 'để đi nhanh hơn',

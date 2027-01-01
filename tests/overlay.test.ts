@@ -80,69 +80,40 @@ describe('drawOverlay', () => {
 
   /** The crosshair is four strokes, so it leaves the middle of the frame clear. */
   test('draws the crosshair as four strokes around the middle', () => {
-    const { pen } = draw(sandbox({ eye: 0, sq: 0 }))
+    const { pen } = draw(sandbox({ eye: 0 }))
     const middles = pen
       .of('moveTo')
       .filter(([x, y]) => Math.abs(Number(x) - 700) < 13 && Math.abs(Number(y) - 437.5) < 13)
     strictEqual(middles.length, 4)
   })
 
-  /**
-   * Each side is drawn as 24 straight pieces rather than as one line, because
-   * under falling light and on the round Earth each side is a curve.
-   */
-  test('draws each side of the square as several pieces', () => {
-    const { pen } = draw(sandbox({ b: 0, h: 1.7, yaw: 8, pitch: -6, sq: 1, eye: 0 }))
-    ok(pen.of('lineTo').length > 4 * 20, `only ${pen.of('lineTo').length} pieces were drawn`)
-  })
-
-  /**
-   * A side that leaves the frame breaks the outline rather than being drawn
-   * across it, so facing east with the square to the north draws fewer pieces
-   * than facing it does.
-   */
-  test('breaks the outline where a side leaves the frame', () => {
-    const facing = draw(sandbox({ b: 0, h: 1.7, yaw: 8, pitch: -6, sq: 1, eye: 0, fov: 110 })).pen
-    const away = draw(sandbox({ b: 0, h: 1.7, yaw: 90, pitch: -6, sq: 1, eye: 0, fov: 110 })).pen
-    ok(
-      away.of('lineTo').length < facing.of('lineTo').length,
-      `${away.of('lineTo').length} against ${facing.of('lineTo').length}`,
-    )
-  })
-
-  test('draws no square once it is switched off', () => {
-    const plain = draw(sandbox({ b: 0, h: 1.7, pitch: -6, sq: 0, eye: 0 })).pen
-    const square = draw(sandbox({ b: 0, h: 1.7, pitch: -6, sq: 1, eye: 0 })).pen
-    ok(plain.of('lineTo').length < square.of('lineTo').length)
-  })
-
   /** The eye-level line is dashed, and named where there is room for the name. */
   test('draws the eye-level line where it is switched on', () => {
-    const { pen } = draw(sandbox({ b: 0, h: 1.7, pitch: -6, eye: 1, sq: 0 }))
+    const { pen } = draw(sandbox({ b: 0, h: 1.7, pitch: -6, eye: 1 }))
     strictEqual(pen.of('setLineDash').length, 2)
     ok(pen.written.includes('Eye level'), pen.written.join())
   })
 
   test('draws no eye-level line once it is switched off', () => {
-    const { pen } = draw(sandbox({ b: 0, h: 1.7, pitch: -6, eye: 0, sq: 0 }))
+    const { pen } = draw(sandbox({ b: 0, h: 1.7, pitch: -6, eye: 0 }))
     strictEqual(pen.of('setLineDash').length, 0)
   })
 
   /** In parallel projection there is no horizon, so there is no line to draw. */
   test('draws no eye-level line in parallel projection', () => {
-    const { pen } = draw(sandbox({ b: 1, D: 70, Fy: 0, pitch: -35, eye: 1, sq: 0 }))
+    const { pen } = draw(sandbox({ b: 1, D: 70, Fy: 0, pitch: -35, eye: 1 }))
     strictEqual(pen.of('setLineDash').length, 0)
   })
 
   /** The line is off the frame looking far enough up or down, and then not drawn. */
   test('draws no eye-level line once it leaves the frame', () => {
-    const { pen } = draw(sandbox({ b: 0, h: 1.7, pitch: -60, eye: 1, sq: 0 }))
+    const { pen } = draw(sandbox({ b: 0, h: 1.7, pitch: -60, eye: 1 }))
     strictEqual(pen.of('setLineDash').length, 0)
   })
 
   /** The tour card covers the corner the name would sit in, so it is dropped. */
   test('drops the eye-level name where the tour card covers it', () => {
-    const covered = draw(sandbox({ b: 0, h: 1.7, pitch: -6, eye: 1, sq: 0 }), {
+    const covered = draw(sandbox({ b: 0, h: 1.7, pitch: -6, eye: 1 }), {
       readHeight: 60,
       card: [1000, 0, 400, 700],
     })
@@ -151,7 +122,7 @@ describe('drawOverlay', () => {
 
   /** With both panes shown each is clipped, labelled and parted by a rule. */
   test('draws two panes side by side where both worlds are shown', () => {
-    const { pen } = draw(sandbox({ world: 2, eye: 0, sq: 0 }))
+    const { pen } = draw(sandbox({ world: 2, eye: 0 }))
     strictEqual(pen.of('clip').length, 2)
     ok(pen.written.includes('Infinite plane'), pen.written.join())
     ok(pen.written.includes('Earth'), pen.written.join())
@@ -159,7 +130,7 @@ describe('drawOverlay', () => {
   })
 
   test('draws one pane where one world is shown', () => {
-    const { pen } = draw(sandbox({ world: 0, eye: 0, sq: 0 }))
+    const { pen } = draw(sandbox({ world: 0, eye: 0 }))
     strictEqual(pen.of('clip').length, 1)
     strictEqual(pen.of('fillRect').length, 0)
   })

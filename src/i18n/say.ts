@@ -360,7 +360,6 @@ export interface Ui {
   readonly names: string
   readonly overlays: string
   readonly eyeLine: string
-  readonly squareOutline: string
   readonly keysDrag: string
   readonly keysMove: string
   readonly keysFaster: string
