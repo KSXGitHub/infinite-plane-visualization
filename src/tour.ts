@@ -11,7 +11,7 @@
  * stop's travel matches dragging the slider by hand.
  */
 
-import { ONE_GRAVITY_TURN } from './constants.ts'
+import { ONE_GRAVITY_TURN, STANDING_HEIGHT } from './constants.ts'
 import { offGround } from './scales.ts'
 import type { Sandbox } from './state.ts'
 import { ships, SQUARE_VIEW } from './world.ts'
@@ -33,22 +33,22 @@ const ship = ships[5]
 
 export const STOPS: readonly Stop[] = [
   {
-    s: { x: 0, z: 0, h: 1.7, yaw: 0, pitch: -5, fov: 60 },
+    s: { x: 0, z: 0, h: STANDING_HEIGHT, yaw: 0, pitch: -5, fov: 60 },
   },
   {
     s: { x: 0, z: 0, h: 1e4, yaw: 20, pitch: -5, fov: 38, world: 2 },
   },
   {
-    s: { x: 0, z: 0, h: 1.7, yaw: ship[1], pitch: 0.02, fov: 0.7, world: 2 },
+    s: { x: 0, z: 0, h: STANDING_HEIGHT, yaw: ship[1], pitch: 0.02, fov: 0.7, world: 2 },
   },
   {
-    s: { x: -1.8, z: 0, h: 1.7, yaw: -4, pitch: -5, fov: 62 },
+    s: { x: -1.8, z: 0, h: STANDING_HEIGHT, yaw: -4, pitch: -5, fov: 62 },
   },
   {
     s: { x: -60, z: -300, h: 600, yaw: 25, pitch: -9, fov: 55, air: 0.5 },
   },
   {
-    s: { x: 0, z: 0, h: 1.7, yaw: 62, pitch: 24, fov: 95, g: 1 },
+    s: { x: 0, z: 0, h: STANDING_HEIGHT, yaw: 62, pitch: 24, fov: 95, g: 1 },
   },
   {
     s: { ...SQUARE_VIEW, yaw: 14, pitch: -14, fov: 50, D: 46, b: 0.02 },
@@ -64,7 +64,7 @@ export const STOPS: readonly Stop[] = [
     s: { x: 0, z: 0, h: -6, yaw: 0, pitch: 7, fov: 75 },
   },
   {
-    s: { x: 0, z: 0, h: 1.7, yaw: 120, pitch: 74, fov: 110, g: 1, stars: 1, planets: 1, galaxies: 1 },
+    s: { x: 0, z: 0, h: STANDING_HEIGHT, yaw: 120, pitch: 74, fov: 110, g: 1, stars: 1, planets: 1, galaxies: 1 },
   },
   {
     s: {

@@ -10,7 +10,7 @@
  * logarithmic between its two ends.
  */
 
-import { ONE_GRAVITY_TURN, RADIANS } from './constants.ts'
+import { ONE_GRAVITY_TURN, RADIANS, STANDING_HEIGHT } from './constants.ts'
 import type { Sandbox } from './state.ts'
 
 /** The height slider reaches 30,000 km each way, through the ground at its middle. */
@@ -19,6 +19,12 @@ const HEIGHT_SPAN = Math.asinh(3e7 / 0.5)
 export const heightAt = (v: number): number => 0.5 * Math.sinh((2 * v - 1) * HEIGHT_SPAN)
 
 export const heightTo = (h: number): number => (Math.asinh(h / 0.5) / HEIGHT_SPAN + 1) / 2
+
+/** Where the ground sits on the height slider, which its mark is placed at. */
+export const ON_GROUND = heightTo(0)
+
+/** Where a standing adult's eyes sit on the height slider, which its mark is placed at. */
+export const STANDING = heightTo(STANDING_HEIGHT)
 
 /**
  * Keep the eye clear of the ground plane by 5 cm.

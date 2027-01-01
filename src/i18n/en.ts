@@ -30,6 +30,7 @@ export const EN: Say = {
     split: 'Split',
     earth: 'Earth',
     groundMark: 'Ground',
+    standingMark: 'Standing',
     fieldOfView: 'Field of view',
     cameraDistance: 'Camera distance',
     perspective: 'Perspective',

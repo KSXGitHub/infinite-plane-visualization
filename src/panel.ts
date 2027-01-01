@@ -10,7 +10,18 @@
  * fight the drag.
  */
 
-import { frame, frameAt, fovAt, gravityAt, heightAt, offGround, ONE_G, setFrame } from './scales.ts'
+import {
+  frame,
+  frameAt,
+  fovAt,
+  gravityAt,
+  heightAt,
+  offGround,
+  ON_GROUND,
+  ONE_G,
+  setFrame,
+  STANDING,
+} from './scales.ts'
 import { latch, setB } from './camera.ts'
 import { type Flag, flag, type Sandbox, type World } from './state.ts'
 import { SQUARE_VIEW } from './world.ts'
@@ -33,7 +44,9 @@ export interface Panel {
   readonly sizeLabel: HTMLElement
   readonly size: HTMLInputElement
   readonly sizeOut: HTMLOutputElement
+  readonly heightMarks: HTMLElement
   readonly groundMark: HTMLElement
+  readonly standingMark: HTMLElement
   readonly fov: HTMLInputElement
   readonly fovOut: HTMLOutputElement
   readonly proj: HTMLInputElement
@@ -128,7 +141,9 @@ export const findPanel = (doc: Document): Panel => {
     sizeLabel: byId(doc, 'sizel'),
     size: inputById(doc, 'size'),
     sizeOut: outputById(doc, 'sizeo'),
-    groundMark: byId(doc, 'gm'),
+    heightMarks: byId(doc, 'gm'),
+    groundMark: byId(doc, 'gmg'),
+    standingMark: byId(doc, 'gms'),
     fov: inputById(doc, 'fov'),
     fovOut: outputById(doc, 'fovo'),
     proj: inputById(doc, 'proj'),
@@ -196,7 +211,7 @@ export const refresh = (panel: Panel, words: Say, state: Sandbox, status: Status
   panel.sizeLabel.textContent = say.sizeLabel
   panel.sizeOut.value = say.sizeOut
   set(panel.size, say.size)
-  panel.groundMark.style.visibility = say.groundHidden ? 'hidden' : ''
+  panel.heightMarks.style.visibility = say.marksHidden ? 'hidden' : ''
 
   panel.fovOut.value = say.fovOut
   panel.fov.disabled = say.fovDisabled
@@ -328,7 +343,15 @@ export const bindPanel = (panel: Panel, state: Sandbox, on: Handlers): void => {
     state.g = 1
     on.dirty()
   })
-  panel.oneG.style.left = `calc(11px + (100% - 22px)*${ONE_G})`
+  // Each mark lines up with the middle of the thumb at that position, which
+  // the thumb's own radius holds 11px in from each end of the track.
+  for (const [mark, at] of [
+    [panel.oneG, ONE_G],
+    [panel.groundMark, ON_GROUND],
+    [panel.standingMark, STANDING],
+  ] as const) {
+    mark.style.left = `calc(11px + (100% - 22px)*${at})`
+  }
 
   panel.langs.addEventListener('click', e => {
     const lang = buttonOf(e)?.dataset.l

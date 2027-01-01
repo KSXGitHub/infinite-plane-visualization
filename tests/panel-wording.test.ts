@@ -20,7 +20,7 @@ describe('the height slider', () => {
     strictEqual(say.sizeLabel, 'Eye height')
     strictEqual(say.sizeOut, '19.5 m')
     strictEqual(say.size, heightTo(19.5))
-    strictEqual(say.groundHidden, false)
+    strictEqual(say.marksHidden, false)
   })
 
   test('is the frame height for a retreated camera', () => {
@@ -37,7 +37,7 @@ describe('the height slider', () => {
 
   /** The mark showing the ground means nothing once the slider is a frame height. */
   test('hides the ground mark for a retreated camera', () => {
-    strictEqual(wording(EN, sandbox({ b: 0.5, D: 70 }), READY).groundHidden, true)
+    strictEqual(wording(EN, sandbox({ b: 0.5, D: 70 }), READY).marksHidden, true)
   })
 })
 

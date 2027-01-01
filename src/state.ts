@@ -12,6 +12,8 @@
  * parallel projection exactly.
  */
 
+import { STANDING_HEIGHT } from './constants.ts'
+
 /** A switch the panel offers, as the number the shaders are given. */
 export type Flag = 0 | 1
 
@@ -66,7 +68,7 @@ export interface Sandbox {
 export const initial = (): Sandbox => ({
   x: 0,
   z: 0,
-  h: 1.7,
+  h: STANDING_HEIGHT,
   yaw: 8,
   pitch: -6,
   fov: 65,

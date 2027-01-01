@@ -55,8 +55,8 @@ export interface Wording {
   readonly sizeLabel: string
   readonly sizeOut: string
   readonly size: number
-  /** Whether the mark showing the ground on the height slider is hidden. */
-  readonly groundHidden: boolean
+  /** Whether the marks on the height slider are hidden, the slider being another one. */
+  readonly marksHidden: boolean
   readonly fovOut: string
   readonly fov: number
   /** Whether the field of view is a control the viewer can reach. */
@@ -117,7 +117,7 @@ export const wording = (say: Say, state: Sandbox, status: SkyStatus): Wording =>
     sizeLabel: retreated ? say.panel.frameHeight : say.panel.eyeHeight,
     sizeOut: retreated ? dist(say, frame(state)) : h < 0 ? say.panel.belowGround(dist(say, -h)) : dist(say, h),
     size: retreated ? frameTo(frame(state)) : heightTo(h),
-    groundHidden: retreated,
+    marksHidden: retreated,
     fovOut: retreated ? '' : deg(say, state.fov),
     fov: fovTo(state.fov),
     fovDisabled: retreated,

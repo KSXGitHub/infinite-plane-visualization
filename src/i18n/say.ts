@@ -223,7 +223,10 @@ export interface Ui {
   readonly plane: string
   readonly split: string
   readonly earth: string
+  /** The height slider's mark at the ground. */
   readonly groundMark: string
+  /** The height slider's mark at a standing adult's eyes. */
+  readonly standingMark: string
   readonly fieldOfView: string
   readonly cameraDistance: string
   readonly perspective: string

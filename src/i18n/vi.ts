@@ -32,6 +32,7 @@ export const VI: Say = {
     split: 'Chia đôi',
     earth: 'Trái Đất',
     groundMark: 'Mặt đất',
+    standingMark: 'Đứng',
     fieldOfView: 'Góc nhìn',
     cameraDistance: 'Khoảng cách camera',
     perspective: 'Phối cảnh',
