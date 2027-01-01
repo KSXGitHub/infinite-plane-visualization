@@ -335,7 +335,11 @@ vec3 paint(vec2 ground, vec2 pixel, int origin) {
       if (abs(fromViewer - alongCell) < uSolid.y) {
         continue;
       }
-      int which = (int(cell) + 32768) & 4095, seed = lane == 0 ? 3 : 4;
+      // The cell number is taken modulo the 4,096 the road repeats over before
+      // it becomes an integer, because far along the road it runs past what an
+      // int holds and int() of that is undefined. `src/life/motion.ts` takes
+      // the same 4,096 for the cars near enough to be modelled.
+      int which = int(mod(cell, 4096.0)) & 4095, seed = lane == 0 ? 3 : 4;
       float occupied = hash2(ivec2(which, seed));
       float at = 8.0 + 46.0 * hash2(ivec2(which, seed + 20));
       // Further off than a cell is wide, the lane is a single faded line
