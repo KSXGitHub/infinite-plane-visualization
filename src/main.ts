@@ -34,15 +34,18 @@ const canvasById = (doc: Document, id: string): HTMLCanvasElement => {
 }
 
 const boot = (doc: Document): void => {
-  if (window.innerWidth <= NARROW) {
-    doc.body.classList.add('shut')
-  }
   // What the last visit left, where this browser kept it and the page can
   // still read it back.
   const kept = load(shelf())
   const lang: Lang = kept?.lang ?? 'auto'
   const state = kept?.state ?? initial()
   if (!kept) {
+    // A narrow screen has no room for the panel beside the frame, so a first
+    // visit there opens with it shut. A kept sandbox says what the viewer
+    // chose after that, so it stands.
+    if (window.innerWidth <= NARROW) {
+      state.shut = 1
+    }
     Object.assign(state, STOPS[0].s)
     // A viewer who asked for less movement gets a still plane to open on. A
     // kept sandbox says what they chose after that, so it stands.

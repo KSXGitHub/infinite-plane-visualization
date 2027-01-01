@@ -307,6 +307,7 @@ export const refresh = (panel: Panel, words: Say, state: Sandbox, status: Status
   panel.ballBox.style.visibility = state.ball ? '' : 'hidden'
   panel.stage.style.setProperty('--rb', `${panel.read.offsetHeight}px`)
 
+  panel.card.ownerDocument.body.classList.toggle('shut', Boolean(state.shut))
   panel.card.classList.toggle('min', Boolean(state.min))
   panel.mapBox.classList.toggle('min', Boolean(state.mapMin))
   panel.mapFold.textContent = say.mapFold
@@ -506,10 +507,11 @@ export const bindPanel = (panel: Panel, state: Sandbox, on: Handlers): void => {
     },
     { passive: false },
   )
-  const shut = (v: boolean): void => {
-    panel.card.ownerDocument.body.classList.toggle('shut', v)
+  const shut = (v: Flag): void => {
+    state.shut = v
+    on.refresh()
     on.dirty()
   }
-  panel.close.addEventListener('click', () => shut(true))
-  panel.open.addEventListener('click', () => shut(false))
+  panel.close.addEventListener('click', () => shut(1))
+  panel.open.addEventListener('click', () => shut(0))
 }

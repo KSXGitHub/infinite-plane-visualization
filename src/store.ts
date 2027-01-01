@@ -97,6 +97,7 @@ const FLAGS = [
   'sea',
   'plants',
   'move',
+  'shut',
   'mapMin',
   'min',
   'auto',

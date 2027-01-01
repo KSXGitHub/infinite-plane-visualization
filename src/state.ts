@@ -58,6 +58,8 @@ export interface Sandbox {
   sea: Flag
   plants: Flag
   move: Flag
+  /** Whether the controls panel is shut, leaving the frame its whole width. */
+  shut: Flag
   /** How far the map in the corner is zoomed, each step halving what it covers. */
   mapZoom: number
   /** Whether the map in the corner is folded down to its button. */
@@ -97,6 +99,7 @@ export const initial = (): Sandbox => ({
   sea: 1,
   plants: 1,
   move: 1,
+  shut: 0,
   mapZoom: 0,
   mapMin: 0,
   min: 0,
