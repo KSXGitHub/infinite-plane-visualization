@@ -97,7 +97,7 @@ export interface Units {
   readonly gravity: string
   /** The short form a name of the sky writes a light-year in. */
   readonly lightYearShort: string
-  /** What an angle below a ten-thousandth of a degree is written as. */
+  /** What an angle smaller than a ten-thousandth of a degree, but not zero, is written as. */
   readonly underAngle: string
 }
 
