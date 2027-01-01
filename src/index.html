@@ -491,9 +491,37 @@
         border-radius: 50%;
         background: var(--ink);
       }
+      /* A finger lands on about 44 pixels, which is more than a control drawn
+         for a pointer takes, and it has no hover to find a small one by. So
+         where the pointer is coarse the frame's own controls are drawn that
+         large, and the stick is the only way to walk without a keyboard. */
       @media (pointer: coarse) {
         #stick {
           display: block;
+        }
+        .fold,
+        #bmin,
+        #mbar button,
+        #close,
+        #setupclose {
+          width: 44px;
+          height: 44px;
+          min-height: 44px;
+        }
+        #immerse,
+        #fill,
+        #shot,
+        #setupask,
+        #globe,
+        #src {
+          width: 44px;
+          height: 44px;
+          padding: 0;
+          align-items: center;
+          justify-content: center;
+        }
+        #open {
+          min-height: 44px;
         }
       }
       #fail {
@@ -1036,6 +1064,20 @@
         border-radius: 5px;
         font-size: 13px;
         color: var(--soft);
+      }
+      /* A label a finger can hit is taller than the band between the rim and
+         the end of the arrow, so the compass is drawn wider to make room for
+         one rather than letting a press meant for the arrow land on a label. */
+      @media (pointer: coarse) {
+        .compass {
+          width: min(100%, 260px);
+        }
+        .compass .label {
+          display: flex;
+          align-items: center;
+          min-height: 44px;
+          padding: 0 8px;
+        }
       }
       .compass .label:hover {
         color: var(--ink);
