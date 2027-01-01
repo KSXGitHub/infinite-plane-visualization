@@ -49,8 +49,12 @@ vec4 proj(vec3 at) {
   if (uFallRadius > 0.0 && uSpread == 0.0) {
     float eye = uStart.y, run = length(at.xz);
     vAlong = vAway = run;
+    // The two heights are subtracted before anything is multiplied out. A
+    // creature standing near eye height then has its difference taken exactly,
+    // where multiplying out first takes it between two large numbers that
+    // nearly cancel.
     at.y = eye
-      + (run * run / uFallRadius + at.y * (2.0 + at.y / uFallRadius) - eye * (2.0 + eye / uFallRadius))
+      + (run * run / uFallRadius + (at.y - eye) * (2.0 + (at.y + eye) / uFallRadius))
         / (2.0 * (1.0 + eye / uFallRadius));
   } else if (uFallRadius > 0.0 && length(uForward.xz) > 1e-4) {
     // Falling light under a camera that is not purely perspective: the light

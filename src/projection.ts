@@ -102,7 +102,11 @@ export const project = (state: Sandbox, view: View, point: Vec3, ball: boolean):
     // from, and the ordinary projection then handles it.
     const r = Math.hypot(x, z)
     const e = A[1] / g
-    const C = e * (e + 2) - (y / g) * (y / g + 2)
+    // The two heights are subtracted before anything is multiplied out. A
+    // point near eye height then has its difference taken exactly, where
+    // multiplying out first takes it between two large numbers that nearly
+    // cancel.
+    const C = ((A[1] - y) / g) * ((A[1] + y) / g + 2)
     const X = r / g
     if (A[1] < 0 && X * X > -C) {
       return null
