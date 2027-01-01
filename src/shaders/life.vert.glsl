@@ -215,6 +215,10 @@ void main() {
       }
     } else {
       vertex *= iKind.xyz;
+      // A scale that differs along each axis turns a normal away from the
+      // face it stands on unless the normal is divided by that scale rather
+      // than multiplied. `life.frag.glsl` makes it a unit vector again.
+      normal /= iKind.xyz;
       colour = mix(colour, iTint.rgb, aBend * iTint.a);
       if (uPass == 2) {
         vAlpha *= aBend;
