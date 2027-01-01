@@ -8,7 +8,8 @@
  * back up once they do.
  */
 
-import { Pace } from './pace.ts'
+import { Pace, startingQuality } from './pace.ts'
+import { pixelRatio } from './pixels.ts'
 import { walk, zoomBy } from './walk.ts'
 import { type Lang, resolve } from './i18n/index.ts'
 import type { Say } from './i18n/say.ts'
@@ -75,7 +76,9 @@ export class App {
   private running = false
   private last = 0
   private idle = 0
-  private readonly pace = new Pace()
+  private readonly pace = new Pace(
+    startingQuality(pixelRatio(devicePixelRatio), matchMedia('(pointer: coarse)').matches),
+  )
   private frameNo = 0
   /** Where the sandbox is kept between visits. */
   private readonly shelf: Shelf
@@ -387,7 +390,7 @@ export class App {
     const state = this.state
     const W = canvas.clientWidth
     const H2 = canvas.clientHeight
-    const dpr = Math.min(devicePixelRatio || 1, 2)
+    const dpr = pixelRatio(devicePixelRatio)
     const ow = Math.round(W * dpr)
     const oh = Math.round(H2 * dpr)
     if (overlay.width !== ow || overlay.height !== oh) {
