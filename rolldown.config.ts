@@ -12,6 +12,11 @@ import { defineConfig } from 'rolldown'
  * A `.glsl` file is read as text and inlined as a string, which is what the
  * `with { type: 'text' }` on each shader import asks for and what
  * `src/shaders/glsl.d.ts` types.
+ *
+ * The bundle is published with a source map carrying the TypeScript inside it,
+ * so a reader can step through the modules the page was written as. The page
+ * never asks for the map: a browser fetches it only where the developer tools
+ * are open, which is why the sources travel in the map rather than beside it.
  */
 export default defineConfig({
   input: 'src/main.ts',
@@ -23,5 +28,6 @@ export default defineConfig({
     dir: 'dist',
     entryFileNames: 'main.js',
     format: 'iife',
+    sourcemap: true,
   },
 })
