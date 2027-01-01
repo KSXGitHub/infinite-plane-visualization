@@ -72,9 +72,16 @@
         min-height: 40px;
         padding: 6px 12px;
       }
-      button:hover:not(:disabled),
-      #pictureopen:hover {
-        background: var(--line);
+      /* A finger cannot hover, and the browser leaves the look of one on
+         whatever was tapped until something else is. So a look that only says
+         the pointer is over a control is drawn only where there is a pointer
+         that can be over one, and a tap leaves nothing behind that reads as a
+         control having been chosen. */
+      @media (hover: hover) {
+        button:hover:not(:disabled),
+        #pictureopen:hover {
+          background: var(--line);
+        }
       }
       button:disabled,
       input:disabled {
@@ -171,15 +178,22 @@
       #globe::-webkit-details-marker {
         display: none;
       }
-      #globe:hover,
-      #src:hover,
-      #immerse:hover,
-      #fill:hover,
-      #shot:hover,
-      #setupask:hover,
+      /* The globe wears this while its menu is open, which says what the page
+         is doing rather than where a pointer is, so a finger gets it too. */
       #pick[open] #globe {
         color: var(--ink);
         background: rgb(255 255 255/0.12);
+      }
+      @media (hover: hover) {
+        #globe:hover,
+        #src:hover,
+        #immerse:hover,
+        #fill:hover,
+        #shot:hover,
+        #setupask:hover {
+          color: var(--ink);
+          background: rgb(255 255 255/0.12);
+        }
       }
       /* The browser's own rule for the hidden attribute is written for HTML, so
          it leaves an SVG showing. This one reaches every element, and carries
@@ -281,8 +295,10 @@
         color: #2a1636;
         font-weight: 600;
       }
-      #next:hover {
-        background: #ffb3a5;
+      @media (hover: hover) {
+        #next:hover {
+          background: #ffb3a5;
+        }
       }
       #card h1,
       #card h2 {
@@ -926,8 +942,10 @@
       .sec[open] > summary::after {
         transform: translateY(1px) rotate(-135deg);
       }
-      .sec > summary:hover::after {
-        border-color: var(--ink);
+      @media (hover: hover) {
+        .sec > summary:hover::after {
+          border-color: var(--ink);
+        }
       }
       /* Shut, the title is the whole section, so it carries no gap under it. */
       .sec:not([open]) > summary {
@@ -1038,9 +1056,11 @@
         color: inherit;
         border-radius: 5px;
       }
-      .marks button:hover {
-        color: var(--ink);
-        background: rgb(255 255 255/0.12);
+      @media (hover: hover) {
+        .marks button:hover {
+          color: var(--ink);
+          background: rgb(255 255 255/0.12);
+        }
       }
       .marks .bar::before {
         content: '';
@@ -1156,9 +1176,11 @@
           padding: 0 8px;
         }
       }
-      .compass .label:hover {
-        color: var(--ink);
-        background: rgb(255 255 255/0.12);
+      @media (hover: hover) {
+        .compass .label:hover {
+          color: var(--ink);
+          background: rgb(255 255 255/0.12);
+        }
       }
       #views {
         flex-wrap: wrap;
