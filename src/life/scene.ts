@@ -16,6 +16,7 @@ import { hash2 } from '../hash.ts'
 import type { Vec3 } from '../math.ts'
 import type { Sandbox } from '../state.ts'
 import type { Fixture } from '../world.ts'
+import { ISLANDS, reachOf } from '../islands.ts'
 import { C } from './mesh.ts'
 import { AIR, along, auto, CELL, type Diver, diver, FLIGHTS, LANES, LINES, SCHOOL, TRAIN } from './motion.ts'
 import { coconutCrabs, foragers, herd, PALM_STRAND, perchers, type Placed, shoreCrabs, WET_SAND } from './creatures.ts'
@@ -199,6 +200,7 @@ export class Scene {
         this.put(o.mesh, o.x, 0, o.z, o.scale)
       }
     }
+    this.islands(cam)
     if (!near) {
       return
     }
@@ -229,6 +231,26 @@ export class Scene {
       this.flyingFish(T)
       this.mullet(T)
       this.turtles(T)
+    }
+  }
+
+  /**
+   * The islands out in the sea.
+   *
+   * They are placed before anything alive and given up last: an island is land
+   * rather than life, and the largest of them is still there to be drawn from a
+   * frame too wide for anything alive to show in.
+   *
+   * Nothing here names one for the crosshair. An island is too large to be
+   * reported by how near its middle is, so `src/world.ts` stands a stack of
+   * boxes where each one is and the crosshair tests a sight line against those.
+   */
+  private islands(cam: Camera): void {
+    for (const isle of ISLANDS) {
+      if (Math.hypot(isle.x - this.X, isle.z - this.Z) > reachOf(isle) * Math.max(1, cam.zoom)) {
+        continue
+      }
+      this.put(isle.key, isle.x, 0, isle.z, 1)
     }
   }
 

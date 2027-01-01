@@ -4,6 +4,7 @@ import { thingName } from '../src/thing.ts'
 import { describe, test } from 'node:test'
 import { type Camera, DOT, INSTANCE, Scene } from '../src/life/scene.ts'
 import { initial, type Sandbox } from '../src/state.ts'
+import { ISLANDS } from '../src/islands.ts'
 import { FIXTURES } from '../src/world.ts'
 
 /** A camera at the harbour, with the given fields changed. */
@@ -108,10 +109,14 @@ describe('Scene', () => {
     }
   })
 
-  test('fills nothing but the fixtures where nothing is near enough to see', () => {
+  /**
+   * An island is land rather than life, so it is still placed from a frame too
+   * wide for anything alive to show in.
+   */
+  test('fills nothing but the fixtures and the islands where nothing alive is near enough to see', () => {
     const scene = new Scene()
     scene.fill(5, camera({ near: false, base: FIXTURES }), shown())
-    strictEqual(count(scene.list), FIXTURES.length)
+    strictEqual(count(scene.list), FIXTURES.length + ISLANDS.length)
   })
 
   test('places the fixtures it was given', () => {

@@ -9,10 +9,15 @@
  * touching the top of every head, near and far, and the ships along another so
  * that a distant hull can be watched sinking behind Earth's horizon while the
  * plane shows it whole.
+ *
+ * The islands are not among them: each is drawn as a mesh of its own. What
+ * stands here for an island is the boxes the crosshair tests it against, as
+ * the harbour's parts do, since the crosshair has nothing to aim at otherwise.
  */
 
 import { RADIANS } from './constants.ts'
 import type { NameKey } from './i18n/say.ts'
+import { heightAt, type Island, ISLANDS, kindOf } from './islands.ts'
 import type { Vec3 } from './math.ts'
 
 /** One thing standing in one place. */
@@ -92,6 +97,42 @@ const dock: readonly Fixture[] = [
   { x: 62, z: 158.6, scale: 1, size: [5.1, 3.9, 12.5], mesh: 'containerStack' },
 ]
 
+/** How many boxes stand for the land of one island. */
+const STEPS = 5
+
+/** How many bearings the land round a circle is read at, to average them. */
+const AROUND = 24
+
+/** How high an island's land stands on average round a circle, in metres. */
+const aroundAt = (isle: Island, out: number): number => {
+  let total = 0
+  for (let step = 0; step < AROUND; step++) {
+    const way = (2 * Math.PI * step) / AROUND
+    total += heightAt(isle, out * Math.sin(way), out * Math.cos(way))
+  }
+  return total / AROUND
+}
+
+/**
+ * The boxes the crosshair tests one island against.
+ *
+ * `src/projection.ts` solves a sight line against a box, and an island is a
+ * dome, so each island is stood for by a stack of boxes, each narrower and
+ * taller than the one under it. Every box is as high as the land is on average
+ * round the circle it covers, so the stack is read off the island's own
+ * surface rather than written out a second time.
+ *
+ * It is a stepped stand-in, and both ways it is wrong are worth knowing: a
+ * sight line that grazes a shore can be reported as the sea behind it, and one
+ * that passes a few metres off a narrow headland can be reported as the
+ * island. Each is under a pixel at the distance an island is taken in from.
+ */
+const boxesFor = (isle: Island): Fixture[] =>
+  Array.from({ length: STEPS }, (_, step) => {
+    const out = (0.88 - 0.18 * step) * isle.r
+    return { x: isle.x, z: isle.z, scale: 1, size: [out, aroundAt(isle, out) / 2, out] as Vec3, mesh: kindOf(isle) }
+  })
+
 const place = (
   positions: readonly (readonly [number, number])[],
   bearings: boolean,
@@ -103,7 +144,7 @@ const place = (
     return { x, z, scale: 1, size, mesh }
   })
 
-/** Every fixed thing on the plane. */
+/** Every fixed thing drawn on the plane. */
 export const FIXTURES: readonly Fixture[] = [
   ...place(people, true, PERSON, 'person'),
   ...place(ships, true, SHIP, 'ship'),
@@ -117,6 +158,14 @@ export const FIXTURES: readonly Fixture[] = [
   ...place(towers, false, TOWER, 'tower'),
   ...dock,
 ]
+
+/**
+ * Every box the crosshair tests a sight line against: the fixed things, and
+ * the stack of boxes that stands for each island.
+ *
+ * The islands are not drawn from this list, so they are not in `FIXTURES`.
+ */
+export const BOXES: readonly Fixture[] = [...FIXTURES, ...ISLANDS.flatMap(boxesFor)]
 
 /**
  * Looking at the painted square from outside it, which the parallel views and

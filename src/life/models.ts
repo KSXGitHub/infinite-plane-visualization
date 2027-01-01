@@ -12,6 +12,7 @@ import { register as dock } from './models/dock.ts'
 import { register as fixtures } from './models/fixtures.ts'
 import { register as foam } from './models/foam.ts'
 import { register as grazers } from './models/grazers.ts'
+import { register as islands } from './models/islands.ts'
 import { register as plants } from './models/plants.ts'
 import { register as rail } from './models/rail.ts'
 import { register as road } from './models/road.ts'
@@ -22,7 +23,21 @@ import { register as ships } from './models/ships.ts'
 export const buildMeshes = (): Catalogue => {
   const catalogue: Catalogue = new Map()
   const def = defineInto(catalogue)
-  for (const register of [fixtures, ships, rail, road, aircraft, birds, sea, plants, dock, foam, shore, grazers]) {
+  for (const register of [
+    fixtures,
+    ships,
+    rail,
+    road,
+    aircraft,
+    birds,
+    sea,
+    plants,
+    dock,
+    foam,
+    shore,
+    grazers,
+    islands,
+  ]) {
     register(def)
   }
   return catalogue

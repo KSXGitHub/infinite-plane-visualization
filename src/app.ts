@@ -31,7 +31,7 @@ import { type Saved, save, type Shelf, shelf, written } from './store.ts'
 import { thingName } from './thing.ts'
 import { go, type Travel } from './tour.ts'
 import { count } from './words.ts'
-import { FIXTURES } from './world.ts'
+import { BOXES } from './world.ts'
 
 /** How many frames of rest it takes before the fine frame is drawn. */
 const REST = 8
@@ -434,7 +434,7 @@ export class App {
       view: drawn.view,
       aim: drawn.aim,
       items,
-      fixtures: FIXTURES,
+      fixtures: BOXES,
       height: H2,
     })
     panel.r1.textContent = words.aimed

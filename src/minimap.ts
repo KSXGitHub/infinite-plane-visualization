@@ -3,8 +3,8 @@
  * way they are looking.
  *
  * It shows the ground around wherever the viewer stands: the sea, the wood,
- * the ways across the land, the named places, the fixed things, and the wedge
- * of it the viewer is looking into. The plane has no edge, so the map has no
+ * the islands out in the water, the ways across the land, the named places,
+ * the fixed things, and the wedge of it the viewer is looking into. The plane has no edge, so the map has no
  * edge either, and how much of it a map holds follows the eye height, which
  * `reachFor` works out, and the zoom the viewer has set.
  *
@@ -21,6 +21,7 @@ import { L } from './camera.ts'
 import { cardinal } from './compass.ts'
 import { RADIANS } from './constants.ts'
 import type { Say } from './i18n/say.ts'
+import { edgeAt, ISLANDS } from './islands.ts'
 import type { Pen } from './overlay.ts'
 import { PLACES, regionAt } from './places.ts'
 import { frame } from './scales.ts'
@@ -145,6 +146,7 @@ const PAINT = {
   meadow: '#4c6b3f',
   wood: '#2f5733',
   sea: '#11454f',
+  rock: '#5d544e',
   paved: '#9a8f96',
   rail: '#7a5560',
 } as const
@@ -316,6 +318,7 @@ export const drawMinimap = (pen: MapPen, say: Say, state: Sandbox, on: MapFrame)
   pen.fillRect(0, 0, size, size)
   const out = view.reach * 3
   patch(pen, view, PAINT.sea, WATER, view.x + out + WATER, view.z - out, view.z + out)
+  drawIslands(pen, view)
   for (const run of runs(view)) {
     pen.fillStyle = run.cover === 'sunsetWood' ? PAINT.wood : PAINT.meadow
     pen.fillRect(run.x, run.y, run.w + 0.5, run.h + 0.5)
@@ -341,6 +344,40 @@ export const drawMinimap = (pen: MapPen, say: Say, state: Sandbox, on: MapFrame)
   drawEdge(pen, marks)
   pen.restore()
   drawRim(pen, size)
+}
+
+/** How many corners an island's outline is drawn with. */
+const OUTLINE = 28
+
+/**
+ * Draw the islands the map reaches, as the land each of them is.
+ *
+ * The outline is read from `edgeAt`, which is the waterline the island's own
+ * mesh is built to, so the map draws land exactly where there is land to stand
+ * on. Each is one colour: the green of a wood where it carries one, and bare
+ * rock where it does not.
+ */
+const drawIslands = (pen: MapPen, view: MapView): void => {
+  for (const isle of ISLANDS) {
+    const across = (isle.r * view.size) / (2 * view.reach)
+    if (!onScreen(view, isle.x, isle.z, 1.2 * across)) {
+      continue
+    }
+    pen.fillStyle = isle.wood === null ? PAINT.rock : PAINT.wood
+    pen.beginPath()
+    for (let corner = 0; corner < OUTLINE; corner++) {
+      const way = (2 * Math.PI * corner) / OUTLINE
+      const edge = edgeAt(isle, way)
+      const [mx, my] = onMap(view, isle.x + edge * Math.sin(way), isle.z + edge * Math.cos(way))
+      if (corner === 0) {
+        pen.moveTo(mx, my)
+      } else {
+        pen.lineTo(mx, my)
+      }
+    }
+    pen.closePath()
+    pen.fill()
+  }
 }
 
 /** Draw every fixed thing the map reaches, as a dot each. */

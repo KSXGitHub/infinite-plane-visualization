@@ -40,7 +40,7 @@ export interface MeshSpec extends Options {
 }
 
 /** The longest edge a mesh keeps unless it asks for another limit. */
-const LONGEST_EDGE = 13
+export const LONGEST_EDGE = 13
 
 /**
  * A catalogue, in the order the meshes were registered.
