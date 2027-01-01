@@ -23,9 +23,10 @@ describe('pixelRatio', () => {
 
   /**
    * The limit is two, which is the number a handheld's starting quality is
-   * the reciprocal of. At three a handheld would start below the coarsest the
+   * the reciprocal of. At three a handheld would start under the coarsest the
    * pacer shrinks to and open on the coarsest drawing there is, so moving the
-   * limit is a change to where a handheld starts as well.
+   * limit moves where a handheld starts as much as what the frame is drawn
+   * at.
    */
   test('holds the limit at two pixels of the display to one CSS pixel', () => {
     strictEqual(MAX_DPR, 2)

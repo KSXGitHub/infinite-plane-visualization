@@ -213,10 +213,7 @@ describe('a fragment changed on an open page', () => {
   })
 })
 
-/**
- * Where the panel would cover the frame rather than stand beside it, which
- * `src/index.html` lays out at the same two sizes.
- */
+/** Where the panel would cover the frame rather than stand in a column beside it. */
 describe('startsShut', () => {
   test('hides the panel on a screen as narrow as a phone standing up', () => {
     strictEqual(startsShut(414, 897), true)

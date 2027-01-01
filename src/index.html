@@ -34,8 +34,8 @@
         height: 100%;
         /* A phone's browser moves its own bars as the page is used, and the
            percentage is of the viewport with them away, so the readings and
-           the page's own chrome would sit under them. The percentage stays as
-           the reading for a browser that does not know the unit. */
+           the page's own chrome would sit under them. The percentage is left
+           above it, which a browser that does not know the unit takes. */
         height: 100dvh;
       }
       body {
@@ -140,8 +140,8 @@
         margin: 0;
         color: var(--soft);
       }
-      /* The row sits in the readings' own band, at its right end, and the
-         readings leave it that much room rather than running under it. */
+      /* The row stands at the right end of the readings' own band, clear of
+         whatever a home indicator takes off the bottom of the screen. */
       #chrome {
         position: absolute;
         right: calc(14px + var(--safe-r));
@@ -499,9 +499,10 @@
         background: var(--ink);
       }
       /* A finger lands on about 44 pixels, which is more than a control drawn
-         for a pointer takes, and it has no hover to find a small one by. So
-         where the pointer is coarse the frame's own controls are drawn that
-         large, and the stick is the only way to walk without a keyboard. */
+         for a pointer takes, and it has no hover to find a small one by. The
+         controls below are given that much where the pointer is coarse, and
+         the stick appears there, since it is the only way to walk without a
+         keyboard. */
       @media (pointer: coarse) {
         #stick {
           display: block;
@@ -652,9 +653,9 @@
         }
       }
       /* The stick stands where the map would on a narrow frame, so the map is
-         lifted clear over it. On a frame short enough for the stick to be at
-         the other end there is nothing in that corner to lift over, which is
-         every frame one pixel shorter than this. */
+         lifted clear over it. A frame short enough to send the stick to the
+         other end has nothing left in that corner to lift over, which is why
+         the lift stops one pixel above the height that sends it. */
       @media (pointer: coarse) and (min-height: 561px) {
         @container stage (max-width: 680px) {
           #minibox,

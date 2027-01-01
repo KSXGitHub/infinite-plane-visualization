@@ -427,7 +427,7 @@ describe('startingQuality', () => {
     strictEqual(startingQuality(1, true), 1)
   })
 
-  /** Below the floor the pacer cannot shrink any further, so there is nowhere to start. */
+  /** A start under the coarsest the pacer shrinks to is one it could never reach. */
   test('starts no lower than the coarsest the pacer would shrink to', () => {
     strictEqual(startingQuality(100, true), COARSEST)
   })
