@@ -36,6 +36,17 @@
   },
   "overrides": [
     {
+      // A `Degrees` or a `Radians` is a number the compiler has been told the
+      // unit of rather than shown it, and these two are where it is told:
+      // `src/angle.ts` for a number, and `src/state.ts` for the angles of a
+      // setup written out as numbers. Every other module converts through
+      // `src/angle.ts`, which this rule is what keeps true.
+      "files": ["src/angle.ts", "src/state.ts"],
+      "rules": {
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    },
+    {
       // `node:test` returns a promise from `describe` and from `test`, and
       // nothing is meant to await it: the runner collects them itself.
       "files": ["tests/**/*.ts"],
