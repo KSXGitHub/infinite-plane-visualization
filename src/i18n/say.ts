@@ -20,8 +20,11 @@ export type NameKey =
   | 'bus'
   | 'bush'
   | 'car'
+  | 'coconutCrab'
+  | 'crab'
   | 'containerShip'
   | 'containerStack'
+  | 'deer'
   | 'dolphin'
   | 'eagle'
   | 'egret'
@@ -32,6 +35,7 @@ export type NameKey =
   | 'goose'
   | 'ground'
   | 'gull'
+  | 'hermitCrab'
   | 'jupiter'
   | 'mars'
   | 'mercury'
@@ -53,6 +57,7 @@ export type NameKey =
   | 'ship'
   | 'slipwayShed'
   | 'sparrow'
+  | 'stag'
   | 'starling'
   | 'sun'
   | 'tanker'
@@ -69,10 +74,12 @@ export type NameKey =
 export type StateKey =
   | 'climbing'
   | 'diving'
+  | 'grazing'
   | 'hunting'
   | 'jumping'
   | 'onWater'
   | 'onWaterWithFish'
+  | 'perching'
   | 'resting'
   | 'soaring'
   | 'takingABreath'
@@ -256,9 +263,11 @@ export interface Ui {
   readonly drawing: string
   readonly everyPixel: string
   readonly everyPixelHint: string
-  /** The title of the section holding the share link. */
   /** What each of the two viewing buttons does, which is what it says. */
   readonly viewing: ViewingWords
+  /** What the button that saves the frame as a picture does. */
+  readonly savePicture: string
+  /** The title of the section holding the share link. */
   readonly share: string
   readonly shareHint: string
   readonly shareView: string
@@ -336,7 +345,6 @@ export interface Ui {
   readonly overlays: string
   readonly eyeLine: string
   readonly squareOutline: string
-  readonly sphereOverlay: string
   readonly keysDrag: string
   readonly keysMove: string
   readonly keysFaster: string

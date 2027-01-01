@@ -16,6 +16,8 @@ import { Input } from './input.ts'
 import { drawMinimap } from './minimap.ts'
 import { drawNames, drawOverlay } from './overlay.ts'
 import { bindPanel, type Panel, refresh, speak } from './panel.ts'
+import { bindPicture, boxOn, savePicture } from './picture.ts'
+import { bindPausing } from './pausing.ts'
 import { bindShare, openShare } from './sharing.ts'
 import { SHARED_BY_DEFAULT, type ShareGroup } from './share.ts'
 import { askedFor, bindViewing, browserViewing, forThePage, showViewing } from './viewing.ts'
@@ -81,6 +83,8 @@ export class App {
   private readonly alsoKeep: ((saved: Saved) => void) | null
   /** Put both viewing modes back into their buttons, once they are wired. */
   private showViewing: (() => void) | null = null
+  /** Whether the reader has asked for a picture and has yet to be given one. */
+  private picture = false
   /**
    * Which groups the share panel's boxes have checked.
    *
@@ -185,6 +189,18 @@ export class App {
     this.dirty()
   }
 
+  /**
+   * Ask for a picture of the frame.
+   *
+   * Nothing is read here: the pixels a picture is made of last only as long
+   * as the frame that drew them, so the loop is asked for a frame and the
+   * picture is taken at the end of it.
+   */
+  private askPicture = (): void => {
+    this.picture = true
+    this.dirty()
+  }
+
   private go = (index: number): void => {
     this.travel = go(this.state, index, this.reduced)
     this.dirty()
@@ -207,6 +223,12 @@ export class App {
       speak: this.speak,
     })
     this.bindViewing(panel, canvas)
+    bindPicture(panel.picture, this.askPicture)
+    const moves = panel.checks.get('move')
+    if (moves === undefined) {
+      throw new Error('the panel has no box for whether everything moves')
+    }
+    bindPausing(moves, window)
     openShare(panel.share, this.share)
     bindShare(panel.share, {
       saved: () => ({ state: this.state, lang: this.lang }),
@@ -256,11 +278,14 @@ export class App {
     if (on) {
       this.clock += dt
     }
+    // The picture is taken from a frame drawn as a frame of rest is drawn, and
+    // the loop draws one as soon as a picture is asked for rather than waiting
+    // for the rest, since a plane with life moving on it never comes to rest.
     if (this.need || on) {
-      const same = !this.need
+      const same = !this.need && !this.picture
       this.need = false
       this.idle = 0
-      this.draw(false, same)
+      this.draw(this.picture, same)
       requestAnimationFrame(this.tick)
     } else if (++this.idle < REST) {
       requestAnimationFrame(this.tick)
@@ -360,6 +385,18 @@ export class App {
         }
       }
       this.mapFrame(dpr)
+    }
+    // Every canvas holds this frame now, and the browser has yet to show it,
+    // so this is the one point where its pixels can be read back. The map is
+    // drawn in a corner of the frame rather than over the whole of it, so it
+    // is placed by where the page is showing it.
+    if (fine && this.picture) {
+      this.picture = false
+      savePicture(canvas.ownerDocument, { width: W, height: H2 }, [
+        { of: canvas, at: null },
+        { of: overlay, at: null },
+        { of: panel.map, at: boxOn(canvas, panel.map) },
+      ])
     }
     const items: Item[] = renderer.items.map(([thing, x, y, z, radius]) => ({
       name: thingName(this.say, thing),

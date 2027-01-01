@@ -13,7 +13,8 @@ export const EN: Say = {
 
   ui: {
     title: 'Infinite plane sandbox',
-    canvas: '3D view of the plane. Drag to look, W A S D to move, Q and E to change height, scroll to zoom.',
+    canvas:
+      '3D view of the plane. Drag to look, W A S D to move, Q and E to change height, scroll to zoom, P to stop and start everything that moves.',
     sphereOfView: 'Your sphere of view',
     back: 'Back',
     next: 'Next',
@@ -56,6 +57,7 @@ export const EN: Say = {
       immerse: 'Look by moving the mouse',
       emerge: 'Give the mouse back',
     },
+    savePicture: 'Save a picture',
     share: 'Share',
     shareHint:
       'A link carries the whole setup in its address, so whoever opens it sees the plane as it stands here. ' +
@@ -123,7 +125,6 @@ export const EN: Say = {
     overlays: 'Overlays',
     eyeLine: 'Eye-level line',
     squareOutline: 'Outline of the painted square',
-    sphereOverlay: 'Sphere of view',
     keysDrag: 'Drag to look, scroll to zoom',
     keysMove: 'move,',
     keysFaster: 'faster',
@@ -281,9 +282,12 @@ export const EN: Say = {
     bus: 'Bus',
     bush: 'Bush',
     car: 'Car',
+    crab: 'crab',
+    coconutCrab: 'coconut crab',
     containerShip: 'Container ship',
     containerStack: 'Stack of containers',
     dolphin: 'Bottlenose dolphin',
+    deer: 'deer',
     eagle: 'White-headed eagle',
     egret: 'Egret',
     ferry: 'Ferry',
@@ -293,6 +297,7 @@ export const EN: Say = {
     goose: 'Greylag goose',
     ground: 'Ground',
     gull: 'Gull',
+    hermitCrab: 'hermit crab',
     jupiter: 'Jupiter',
     mars: 'Mars',
     mercury: 'Mercury',
@@ -315,6 +320,7 @@ export const EN: Say = {
     slipwayShed: 'Slipway shed',
     sparrow: 'Sparrow',
     starling: 'Starling',
+    stag: 'stag',
     sun: 'Sun',
     tanker: 'Tanker',
     tower: 'Tower',
@@ -330,11 +336,13 @@ export const EN: Say = {
   state: {
     climbing: 'climbing',
     diving: 'diving',
+    grazing: 'grazing',
     hunting: 'hunting',
     jumping: 'jumping',
     onWater: 'on the water',
     onWaterWithFish: 'on the water with a fish',
     resting: 'resting',
+    perching: 'perching',
     soaring: 'soaring',
     takingABreath: 'taking a breath',
   },

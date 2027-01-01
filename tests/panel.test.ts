@@ -243,6 +243,22 @@ describe('the map in the corner', () => {
     strictEqual(state.mapMin, 0)
     page.close()
   })
+
+  /**
+   * The sphere of view is an inset of its own, as the map is, so it is shown
+   * and hidden from its own button rather than from the controls panel.
+   */
+  test('folds the sphere away from its own button and back', () => {
+    const { panel, state, settle, page } = bound({ ball: 1 })
+    panel.sphereFold.click()
+    strictEqual(state.ball, 0)
+    settle()
+    ok(panel.ballBox.classList.contains('min'))
+    strictEqual(panel.sphereFold.getAttribute('aria-expanded'), 'false')
+    panel.sphereFold.click()
+    strictEqual(state.ball, 1)
+    page.close()
+  })
 })
 
 describe('the controls panel', () => {
@@ -434,15 +450,15 @@ describe('the remaining controls', () => {
   })
 
   test('turns a flag on and off from its checkbox', () => {
-    const { panel, state, page } = bound({ ball: 0 })
-    const box = panel.checks.get('ball')
+    const { panel, state, page } = bound({ stars: 0 })
+    const box = panel.checks.get('stars')
     ok(box)
     box.checked = true
     box.dispatchEvent(new Event('change', { bubbles: true }))
-    strictEqual(state.ball, 1)
+    strictEqual(state.stars, 1)
     box.checked = false
     box.dispatchEvent(new Event('change', { bubbles: true }))
-    strictEqual(state.ball, 0)
+    strictEqual(state.stars, 0)
     page.close()
   })
 })
@@ -480,13 +496,19 @@ describe('writing the state back', () => {
     page.close()
   })
 
-  /** The sphere of view is drawn only while it is turned on. */
-  test('hides the sphere of view when it is off', () => {
+  /**
+   * The sphere of view is folded away by a class on its box rather than by
+   * hiding the box, because the button that brings it back sits in that box
+   * and has to stay where it is.
+   */
+  test('folds the sphere of view away and keeps its button', () => {
     const { panel, page } = bound()
     refresh(panel, EN, Object.assign(initial(), { ball: 0 }), READY)
-    strictEqual(panel.ballBox.style.visibility, 'hidden')
+    ok(panel.ballBox.classList.contains('min'))
+    strictEqual(panel.sphereFold.getAttribute('aria-expanded'), 'false')
     refresh(panel, EN, Object.assign(initial(), { ball: 1 }), READY)
-    strictEqual(panel.ballBox.style.visibility, '')
+    ok(!panel.ballBox.classList.contains('min'))
+    strictEqual(panel.sphereFold.getAttribute('aria-expanded'), 'true')
     page.close()
   })
 })

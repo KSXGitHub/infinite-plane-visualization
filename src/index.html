@@ -132,7 +132,8 @@
       #globe,
       #src,
       #immerse,
-      #fill {
+      #fill,
+      #shot {
         display: block;
         padding: 3px;
         border-radius: 7px;
@@ -148,6 +149,7 @@
       #src:hover,
       #immerse:hover,
       #fill:hover,
+      #shot:hover,
       #pick[open] #globe {
         color: var(--ink);
         background: rgb(255 255 255/0.12);
@@ -159,12 +161,13 @@
       [hidden] {
         display: none !important;
       }
-      /* These two sit beside the globe and the source link, so they drop what
+      /* These three sit beside the globe and the source link, so they drop what
          a button carries and those two do not: the filled background, and the
          40px a button keeps for a finger. A flex box is what leaves the icon
          alone, since a button's line box would add room for a line of text. */
       #immerse,
-      #fill {
+      #fill,
+      #shot {
         display: flex;
         min-height: 0;
         background: none;
@@ -306,6 +309,10 @@
         bottom: calc(var(--rb, 78px) + 14px);
         width: 150px;
         pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
         text-align: center;
         font-size: 13px;
         text-shadow:
@@ -313,8 +320,31 @@
           0 0 6px #2a1636;
       }
       #ball {
+        width: 100%;
         height: 150px;
         border-radius: 50%;
+      }
+      /* The box is held by its bottom edge, so the fold button rides that edge
+         and keeps its place when the sphere above it goes. The box itself
+         takes no pointer events, so the one control in it takes its own. */
+      #bmin {
+        pointer-events: auto;
+        display: flex;
+        width: 24px;
+        height: 24px;
+        min-height: 0;
+        padding: 0;
+        background: rgb(42 22 54/0.9);
+        align-items: center;
+        justify-content: center;
+      }
+      #bmin .ic {
+        width: 16px;
+        height: 16px;
+      }
+      #ballbox.min #ball,
+      #ballbox.min #balltag {
+        display: none;
       }
       #read {
         position: absolute;
@@ -506,12 +536,16 @@
         id="gl"
         tabindex="0"
         data-say-attr="aria-label:canvas"
-        aria-label="3D view of the plane. Drag to look, W A S D to move, Q and E to change height, scroll to zoom."
+        aria-label="3D view of the plane. Drag to look, W A S D to move, Q and E to change height, scroll to zoom, P to stop and start everything that moves."
       ></canvas>
       <canvas id="ov" aria-hidden="true"></canvas>
       <div id="ballbox">
         <div id="ball"></div>
-        <span data-say="sphereOfView">Your sphere of view</span>
+        <span id="balltag" data-say="sphereOfView">Your sphere of view</span>
+        <button class="fold" id="bmin" aria-expanded="true" aria-controls="ball">
+          <svg class="ic fold-up" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg
+          ><svg class="ic fold-down" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+        </button>
       </div>
       <section id="card" aria-live="polite">
         <h1 data-say="title">Infinite plane sandbox</h1>
@@ -585,6 +619,18 @@
           </svg>
           <svg class="ic" data-when="on" viewBox="0 0 24 24" aria-hidden="true" hidden>
             <path d="M3 9h6V3M21 9h-6V3M3 15h6v6M21 15h-6v6" />
+          </svg>
+        </button>
+        <button
+          id="shot"
+          type="button"
+          data-say-attr="aria-label:savePicture title:savePicture"
+          aria-label="Save a picture"
+          title="Save a picture"
+        >
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 8h3.6l1.9-3h7l1.9 3H21v11.5H3z" />
+            <circle cx="12" cy="13.2" r="3.7" />
           </svg>
         </button>
         <details id="pick">
@@ -1167,9 +1213,6 @@
           ><input type="checkbox" id="osq" checked /><span data-say="squareOutline"
             >Outline of the painted square</span
           ></label
-        >
-        <label class="chk"
-          ><input type="checkbox" id="oball" checked /><span data-say="sphereOverlay">Sphere of view</span></label
         >
       </details>
       <details class="sec" id="s-drawing" open>
