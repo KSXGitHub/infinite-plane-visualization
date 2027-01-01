@@ -16,9 +16,11 @@ import { Input } from './input.ts'
 import { drawMinimap } from './minimap.ts'
 import { drawNames, drawOverlay } from './overlay.ts'
 import { bindPanel, type Panel, refresh, speak } from './panel.ts'
+import { putTextOnClipboard } from './clipboard.ts'
+import { underModal } from './modal.ts'
 import { bindPicture, boxOn, savePicture } from './picture.ts'
 import { bindPausing } from './pausing.ts'
-import { bindShare, openShare, putOnClipboard } from './sharing.ts'
+import { bindShare, openShare } from './sharing.ts'
 import { SHARED_BY_DEFAULT, type ShareGroup } from './share.ts'
 import { askedFor, bindViewing, browserViewing, forThePage, showViewing } from './viewing.ts'
 import { describe, type Item } from './readout.ts'
@@ -228,13 +230,13 @@ export class App {
     if (moves === undefined) {
       throw new Error('the panel has no box for whether everything moves')
     }
-    bindPausing(moves, window)
+    bindPausing(moves, window, () => underModal(canvas.ownerDocument))
     openShare(panel.share, this.share)
     bindShare(panel.share, {
       saved: () => ({ state: this.state, lang: this.lang }),
       say: () => this.say,
       here: () => window.location.href,
-      copy: text => putOnClipboard(navigator.clipboard, text),
+      copy: text => putTextOnClipboard(navigator.clipboard, text),
       chose: groups => {
         this.share = groups
         this.dirty()
@@ -334,7 +336,7 @@ export class App {
     this.showViewing = show
     window.addEventListener('keydown', event => {
       const asked = askedFor(event.key, event)
-      if (asked === null || !forThePage(event.target)) {
+      if (asked === null || !forThePage(event.target) || underModal(canvas.ownerDocument)) {
         return
       }
       event.preventDefault()

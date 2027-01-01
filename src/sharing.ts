@@ -16,18 +16,15 @@
  * the one it arrived with.
  */
 
+import { bindModal, type ModalPieces } from './modal.ts'
 import type { Say } from './i18n/say.ts'
 import { encode, SHARE_GROUPS, SHARED_BY_DEFAULT, type ShareGroup } from './share.ts'
 import type { Shareable } from './store.ts'
 
 /** The share dialog's own elements, and the button that brings it up. */
-export interface SharePieces {
+export interface SharePieces extends ModalPieces {
   /** The button in the page's chrome that opens the dialog. */
   readonly show: HTMLButtonElement
-  /** The dialog, which takes the whole page while it is open. */
-  readonly dialog: HTMLDialogElement
-  /** The button that shuts the dialog, which the Escape key also does. */
-  readonly close: HTMLButtonElement
   /** One checkbox per group of fields, by the group it leaves in or out. */
   readonly boxes: ReadonlyMap<ShareGroup, HTMLInputElement>
   readonly copy: HTMLButtonElement
@@ -119,13 +116,11 @@ export const bindShare = (pieces: SharePieces, ask: ShareAsk): void => {
       ask.chose(shareChoice(pieces))
     })
   }
+  const modal = bindModal(pieces)
   pieces.show.addEventListener('click', () => {
     made()
-    pieces.dialog.showModal()
+    modal.open()
     offer(pieces)
-  })
-  pieces.close.addEventListener('click', () => {
-    pieces.dialog.close()
   })
   pieces.copy.addEventListener('click', () => {
     const { note, link } = shareState(pieces, ask)
@@ -163,32 +158,6 @@ export const openShare = (pieces: SharePieces, chosen: Iterable<ShareGroup> | nu
       box.checked = want.has(group)
     }
   }
-}
-
-/**
- * The part of a browser's clipboard a link is put on.
- *
- * A browser that has no clipboard to offer has no such object either, which
- * is why the caller may hand over nothing.
- */
-export interface Clipboard {
-  writeText(text: string): Promise<void>
-}
-
-/**
- * Put a link on the clipboard, or refuse.
- *
- * A browser offers the clipboard only to a page it trusts, which leaves the
- * page served over plain HTTP with none at all. Reaching for a clipboard that
- * is not there throws where it is reached for rather than handing back a
- * promise to refuse, and this is an async function so that both refusals
- * arrive the same way: as a promise the caller can catch.
- */
-export const putOnClipboard = async (clipboard: Clipboard | undefined, text: string): Promise<void> => {
-  if (!clipboard) {
-    throw new Error('this browser offers no clipboard')
-  }
-  await clipboard.writeText(text)
 }
 
 /** Which groups the boxes have checked, for a caller that stores the choice. */

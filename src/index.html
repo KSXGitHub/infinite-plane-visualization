@@ -721,13 +721,13 @@
         display: none;
       }
       #panel header,
-      #sharebox header {
+      .modal header {
         display: flex;
         justify-content: space-between;
         align-items: center;
       }
       #panel h2,
-      #sharebox h2 {
+      .modal h2 {
         font-size: 17px;
         font-weight: 600;
         margin: 0;
@@ -957,16 +957,15 @@
         line-height: 1.9;
         color: var(--soft);
       }
-      /* The dialog is laid out only while it is open, because the rule that
+      /* A dialog is laid out only while it is open, because the rule that
          hides a closed one is the browser's own and any display an author
          writes beats it. */
-      #sharebox[open] {
+      .modal[open] {
         display: flex;
         flex-direction: column;
         gap: 12px;
       }
-      #sharebox {
-        width: min(460px, calc(100% - 32px));
+      .modal {
         margin: auto;
         padding: 14px 16px 18px;
         border: 1px solid var(--line);
@@ -974,8 +973,11 @@
         background: var(--plum);
         color: var(--ink);
       }
-      #sharebox::backdrop {
+      .modal::backdrop {
         background: rgb(12 4 18/0.6);
+      }
+      #sharebox {
+        width: min(460px, calc(100% - 32px));
       }
       /* The field and the button that copies it read as one control, so they
          share a row and the field takes whatever the button leaves. */
@@ -1304,7 +1306,7 @@
       </p>
     </aside>
 
-    <dialog id="sharebox" aria-labelledby="sharetitle">
+    <dialog id="sharebox" class="modal" aria-labelledby="sharetitle">
       <header>
         <h2 id="sharetitle" data-say="share">Share</h2>
         <button id="shareclose" type="button" data-say-attr="aria-label:close title:close" aria-label="Close">

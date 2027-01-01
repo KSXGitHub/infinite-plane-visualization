@@ -85,7 +85,8 @@ test('bindPausing flips the box and says so', () => {
   ok(view !== null)
   let told = 0
   box.addEventListener('change', () => told++)
-  bindPausing(box, view)
+  let busy = false
+  bindPausing(box, view, () => busy)
 
   const press = (key: string): void => {
     page.doc.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
@@ -99,5 +100,11 @@ test('bindPausing flips the box and says so', () => {
 
   press('q')
   strictEqual(told, 2, 'another key moved the box')
+
+  // A dialog open over the page has the press, and the scene behind it is
+  // not what the reader is looking at.
+  busy = true
+  press('p')
+  strictEqual(told, 2, 'the key moved the box while a dialog had the page')
   page.close()
 })

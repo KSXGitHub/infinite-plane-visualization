@@ -58,10 +58,14 @@ export const typingIn = (target: EventTarget | null): boolean => {
  *
  * The box is flipped and told that it changed, which is the path a click on it
  * takes, so the scene, the panel and the stored sandbox stay in step.
+ *
+ * `busy` says whether something has taken the page over, which a dialog
+ * opened over it has: the scene behind one is not what the reader is looking
+ * at, and a press that stopped it would be a change they could not see.
  */
-export const bindPausing = (box: HTMLInputElement, page: Window): void => {
+export const bindPausing = (box: HTMLInputElement, page: Window, busy: () => boolean): void => {
   page.addEventListener('keydown', event => {
-    if (!asksToPause(event.key, event) || typingIn(event.target)) {
+    if (!asksToPause(event.key, event) || typingIn(event.target) || busy()) {
       return
     }
     event.preventDefault()
