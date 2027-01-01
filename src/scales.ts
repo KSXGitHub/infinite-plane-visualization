@@ -68,8 +68,34 @@ export const setFrame = (state: Sandbox, w: number): void => {
   state.D = Math.min(1e26, Math.max(2, w)) / (2 * Math.tan((state.fov * RADIANS) / 2))
 }
 
+/** How far the air lets the viewer see with none of it, in metres. */
+const SEE_FAR = 400e3
+
+/** How far the air lets the viewer see with all of it, in metres. */
+const SEE_NEAR = 2e3
+
 /** How far the air lets the viewer see, in metres. */
-export const visibility = (state: Sandbox): number => 400e3 * (2e3 / 400e3) ** state.air
+export const visibility = (state: Sandbox): number => SEE_FAR * (SEE_NEAR / SEE_FAR) ** state.air
+
+/** Where a visibility sits on the air slider. */
+export const airTo = (metres: number): number => Math.log(metres / SEE_FAR) / Math.log(SEE_NEAR / SEE_FAR)
+
+/**
+ * The weathers the air slider marks, as where each sits on it.
+ *
+ * Each is measured at a boundary of the World Meteorological Organization's
+ * visibility bands: 20 to 50 km is a very clear day, 4 to 10 km a light haze,
+ * 2 to 4 km a mist, and 1 to 2 km the heaviest mist before fog. Fog itself,
+ * under 1 km, is past the end of the slider.
+ *
+ * None of them is at 0, which is no air at all: the clearest sky Earth can
+ * have reaches about 300 km, which the slider passes within its first
+ * twentieth.
+ */
+export const CLEAR = airTo(30e3)
+export const LIGHT_MIST = airTo(10e3)
+export const MIST = airTo(4e3)
+export const HEAVY_MIST = airTo(2e3)
 
 /**
  * How fast light is lost to the air per metre, which the shaders take as

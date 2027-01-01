@@ -11,11 +11,15 @@
  */
 
 import {
+  CLEAR,
   frame,
   frameAt,
   fovAt,
   gravityAt,
+  HEAVY_MIST,
   heightAt,
+  LIGHT_MIST,
+  MIST,
   offGround,
   ON_GROUND,
   ONE_G,
@@ -47,6 +51,10 @@ export interface Panel {
   readonly heightMarks: HTMLElement
   readonly groundMark: HTMLElement
   readonly standingMark: HTMLElement
+  readonly clearMark: HTMLElement
+  readonly lightMistMark: HTMLElement
+  readonly mistMark: HTMLElement
+  readonly heavyMistMark: HTMLElement
   readonly fov: HTMLInputElement
   readonly fovOut: HTMLOutputElement
   readonly proj: HTMLInputElement
@@ -144,6 +152,10 @@ export const findPanel = (doc: Document): Panel => {
     heightMarks: byId(doc, 'gm'),
     groundMark: byId(doc, 'gmg'),
     standingMark: byId(doc, 'gms'),
+    clearMark: byId(doc, 'amc'),
+    lightMistMark: byId(doc, 'aml'),
+    mistMark: byId(doc, 'amm'),
+    heavyMistMark: byId(doc, 'amh'),
     fov: inputById(doc, 'fov'),
     fovOut: outputById(doc, 'fovo'),
     proj: inputById(doc, 'proj'),
@@ -349,6 +361,10 @@ export const bindPanel = (panel: Panel, state: Sandbox, on: Handlers): void => {
     [panel.oneG, ONE_G],
     [panel.groundMark, ON_GROUND],
     [panel.standingMark, STANDING],
+    [panel.clearMark, CLEAR],
+    [panel.lightMistMark, LIGHT_MIST],
+    [panel.mistMark, MIST],
+    [panel.heavyMistMark, HEAVY_MIST],
   ] as const) {
     mark.style.left = `calc(11px + (100% - 22px)*${at})`
   }

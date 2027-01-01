@@ -459,6 +459,7 @@
       .marks > * {
         position: absolute;
         top: 0;
+        white-space: nowrap;
         transform: translateX(-50%);
         height: 24px;
         line-height: 24px;
@@ -477,6 +478,23 @@
         border-radius: 2px;
         background: var(--ink);
         pointer-events: none;
+      }
+      /* A second row, for a slider with more marks than fit side by side. */
+      .marks.two-rows {
+        height: 44px;
+      }
+      /* Four labels only fit this width with less room around each. */
+      .marks.two-rows > * {
+        padding: 0 4px;
+      }
+      .marks .row-two {
+        top: 20px;
+      }
+      /* The line runs the whole way down to its own label, so that a reader
+         matches the two by the line rather than by which is nearest. */
+      .marks .row-two::before {
+        top: -42px;
+        height: 42px;
       }
       /* Two marks close together still read where each label sits to one side
          of its own line rather than across it. */
@@ -598,6 +616,12 @@
       <div>
         <label class="lab" for="air"><span data-say="air">Air</span><output id="airo"></output></label
         ><input id="air" type="range" min="0" max="1" step="0.002" />
+        <div class="marks two-rows" id="am">
+          <span class="bar" id="amc" data-say="clearMark">Clear</span
+          ><span class="bar row-two label-left" id="aml" data-say="lightMistMark">Light mist</span
+          ><span class="bar" id="amm" data-say="mistMark">Mist</span
+          ><span class="bar row-two label-left" id="amh" data-say="heavyMistMark">Heavy mist</span>
+        </div>
       </div>
       <fieldset>
         <legend data-say="life">Life on the plane</legend>

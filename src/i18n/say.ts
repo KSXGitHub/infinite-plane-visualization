@@ -227,6 +227,14 @@ export interface Ui {
   readonly groundMark: string
   /** The height slider's mark at a standing adult's eyes. */
   readonly standingMark: string
+  /** The air slider's mark at a clear day. */
+  readonly clearMark: string
+  /** The air slider's mark at a light mist. */
+  readonly lightMistMark: string
+  /** The air slider's mark at a mist. */
+  readonly mistMark: string
+  /** The air slider's mark at the heaviest mist short of fog. */
+  readonly heavyMistMark: string
   readonly fieldOfView: string
   readonly cameraDistance: string
   readonly perspective: string
