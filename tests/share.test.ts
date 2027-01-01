@@ -232,6 +232,28 @@ describe('a share code', () => {
   })
 
   /**
+   * A code written by the page at commit 9ae0ac3, while the painted square's
+   * outline was still drawn over the frame and switched by a field of the
+   * sandbox, for a setup 4,321 m east at the sixth tour stop, read in
+   * Vietnamese, with the four overlay switches set off, on, off, on.
+   *
+   * The slot that switch filled is kept in a code rather than dropped, so
+   * every field written after it is read where it was written: the two
+   * switches after it would come back the other way round otherwise.
+   */
+  const BEFORE_THE_PAINT = 'A_RYcIAAAAAAA_2ZmaBbBbVAAA60UAAD-AAAAAAAAAOO0AAAAAAAAijXj39QAAgqAHqA'
+
+  test('reads back a link written before the square was painted', () => {
+    const read = back(BEFORE_THE_PAINT)
+    strictEqual(read.state.x, 4321)
+    strictEqual(read.state.eye, 0)
+    strictEqual(read.state.ball, 0)
+    strictEqual(read.state.full, 1)
+    strictEqual(read.state.stop, 5)
+    strictEqual(read.lang, 'vi')
+  })
+
+  /**
    * A code written by the page at commit 24bf11d, while the controls panel
    * still drew a Share section of its own, for a setup 4,321 m east with the
    * Ground section and the Share section folded.
@@ -393,7 +415,6 @@ describe('reading a share code', () => {
         air: 0.5,
         stop: 4,
         eye: 0,
-        sq: 0,
         ball: 0,
         stars: 0,
         planets: 0,

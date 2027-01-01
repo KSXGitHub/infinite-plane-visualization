@@ -20,6 +20,7 @@
 import { L } from './camera.ts'
 import { cardinal } from './compass.ts'
 import { RADIANS } from './constants.ts'
+import { dialAt } from './dial.ts'
 import type { Say } from './i18n/say.ts'
 import type { Pen } from './overlay.ts'
 import { PLACES, regionAt } from './places.ts'
@@ -448,11 +449,7 @@ const drawViewer = (pen: MapPen, size: number): void => {
 const RIM = 9
 
 /** Where the mark for north sits, as the map is turned away from it. */
-export const northAt = (size: number, yaw: number): readonly [number, number] => {
-  const mid = size / 2
-  const turn = yaw * RADIANS
-  return [mid - Math.sin(turn) * (mid - RIM), mid - Math.cos(turn) * (mid - RIM)]
-}
+export const northAt = (size: number, yaw: number): readonly [number, number] => dialAt(size, RIM, 0, yaw)
 
 /**
  * How far from the middle a caption of that width can sit, in pixels, or

@@ -5,8 +5,8 @@ import { elementIn, type Page, openPage } from './dom.ts'
 
 /** A dialog of the page, which the share dialog stands in for. */
 const pieces = (page: Page): ModalPieces => ({
-  dialog: elementIn(page, 'sharebox', HTMLDialogElement),
-  close: elementIn(page, 'shareclose', HTMLButtonElement),
+  dialog: elementIn(page, 'setupbox', HTMLDialogElement),
+  close: elementIn(page, 'setupclose', HTMLButtonElement),
 })
 
 describe('bindModal', () => {

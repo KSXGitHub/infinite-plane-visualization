@@ -73,7 +73,6 @@ export interface Sandbox {
   /** Which tour stop the note is showing. */
   stop: number
   eye: Flag
-  sq: Flag
   ball: Flag
   stars: Flag
   planets: Flag
@@ -121,7 +120,6 @@ export const initial = (): Sandbox => ({
   air: 0,
   stop: 0,
   eye: 1,
-  sq: 1,
   ball: 1,
   stars: 1,
   planets: 1,

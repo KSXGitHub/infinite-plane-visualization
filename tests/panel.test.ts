@@ -2,6 +2,7 @@ import { deepStrictEqual, ok, strictEqual, throws } from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import { EN } from '../src/i18n/en.ts'
 import { VI } from '../src/i18n/vi.ts'
+import type { Cardinal } from '../src/compass.ts'
 import { bindPanel, findPanel, type Handlers, type Panel, refresh, speak, type Status } from '../src/panel.ts'
 import { ISOMETRIC_PITCH } from '../src/panel/wording.ts'
 import { FRESH_BREEZE, GENTLE_BREEZE, STORM, STRONG_GALE, WIND_TOP } from '../src/wind.ts'
@@ -19,7 +20,8 @@ import {
 } from '../src/scales.ts'
 import { initial, type Sandbox } from '../src/state.ts'
 import { SQUARE_VIEW } from '../src/world.ts'
-import { openPage, type Page } from './dom.ts'
+import { arrowOf, BOX } from '../src/windcompass.ts'
+import { boxOf, openPage, type Page } from './dom.ts'
 
 /** A resting page: both sky catalogues read, no slider held, in English. */
 const READY: Status = { skyFailed: false, skyLoading: false, dragging: false, lang: 'auto' }
@@ -79,6 +81,34 @@ const bound = (fields: Partial<Sandbox> = {}): Bound => {
 const slide = (input: HTMLInputElement, to: number): void => {
   input.value = String(to)
   input.dispatchEvent(new Event('input', { bubbles: true }))
+}
+
+/** How wide the wind's compass is in these tests, whose middle is at 100, 100. */
+const SIZE = 200
+
+/**
+ * The wind's compass, made to report a box `size` pixels wide.
+ *
+ * happy-dom lays nothing out, so a press is read against a box a test gives
+ * the compass rather than against one the page measured.
+ */
+const laidOut = (panel: Panel, size: number): HTMLElement => {
+  const { compass } = panel.windCompass
+  compass.getBoundingClientRect = () => boxOf(0, 0, size, size)
+  return compass
+}
+
+/** A press, a move or a release of the pointer at that point of the page. */
+const press = (kind: string, x: number, y: number): PointerEvent =>
+  new PointerEvent(kind, { bubbles: true, pointerId: 1, clientX: x, clientY: y })
+
+/** The label for a direction on the wind's compass, which carries one of each. */
+const labelFor = (panel: Panel, which: Cardinal): HTMLButtonElement => {
+  const found = panel.windCompass.labels.get(which)
+  if (!found) {
+    throw new Error(`the compass carries no label for ${which}`)
+  }
+  return found
 }
 
 describe('the sliders', () => {
@@ -520,10 +550,12 @@ describe('reading the markup', () => {
    * viewer presses it.
    */
   test('says which element is missing', () => {
-    const page = openPage()
-    page.doc.getElementById('fov')?.remove()
-    throws(() => findPanel(page.doc), /no element with the id fov/)
-    page.close()
+    for (const id of ['fov', 'wfshaft']) {
+      const page = openPage()
+      page.doc.getElementById(id)?.remove()
+      throws(() => findPanel(page.doc), new RegExp(`no element with the id ${id}`))
+      page.close()
+    }
   })
 
   test('says which element is not the kind it has to be', () => {
@@ -669,15 +701,17 @@ describe('the language menu', () => {
     page.close()
   })
 
-  test('sets each bearing its marks name', () => {
+  /** Each label of the compass sets the wind to blow from the direction it names. */
+  test('sets each bearing its compass labels name', () => {
     const { panel, state, page } = bound()
-    for (const [mark, from] of [
-      [panel.eastMark, 90],
-      [panel.southMark, 180],
-      [panel.westMark, 270],
+    for (const [which, from] of [
+      ['north', 0],
+      ['east', 90],
+      ['south', 180],
+      ['west', 270],
     ] as const) {
-      mark.click()
-      strictEqual(state.windFrom, from)
+      labelFor(panel, which).click()
+      strictEqual(state.windFrom, from, which)
     }
     page.close()
   })
@@ -695,19 +729,136 @@ describe('the language menu', () => {
     page.close()
   })
 
-  test('reads the bearing off its slider in degrees', () => {
+  /** The compass is drawn for a range, and that range is what a keyboard sets. */
+  test('reads the bearing off the range in degrees', () => {
     const { panel, state, page } = bound()
-    panel.windFrom.value = '123'
-    panel.windFrom.dispatchEvent(new Event('input'))
+    panel.windCompass.range.value = '123'
+    panel.windCompass.range.dispatchEvent(new Event('input'))
     strictEqual(state.windFrom, 123)
     page.close()
   })
 
-  test('puts the wind and its bearing on the sliders', () => {
+  test('puts the wind on its slider and the bearing on its range', () => {
     const { panel, settle, page } = bound({ wind: STORM, windFrom: 200 })
     settle()
     ok(Math.abs(Number(panel.wind.value) - STORM / WIND_TOP) < 0.002, panel.wind.value)
-    strictEqual(panel.windFrom.value, '200')
+    strictEqual(panel.windCompass.range.value, '200')
+    page.close()
+  })
+})
+
+describe("the wind's compass", () => {
+  /** The arrow runs away from the source, so a wind from the west points east. */
+  test('draws the arrow from where the wind comes from', () => {
+    const { panel, settle, page } = bound({ windFrom: 270, yaw: 0 })
+    settle()
+    const { shaft, root } = panel.windCompass
+    ok(Number(shaft.getAttribute('x1')) < BOX / 2, `the root sits at ${shaft.getAttribute('x1')}`)
+    ok(Number(shaft.getAttribute('x2')) > BOX / 2, `the point sits at ${shaft.getAttribute('x2')}`)
+    strictEqual(root.getAttribute('cx'), shaft.getAttribute('x1'), 'the disc is not at the root')
+    page.close()
+  })
+
+  /**
+   * A shaft drawn the right way round with the head on its root end still
+   * reads as an arrow, and reads as a wind blowing back the way it came. So
+   * the head hangs off the end of the shaft the wind blows towards.
+   */
+  test("carries the head at the arrow's point rather than at its root", () => {
+    const { panel, page } = bound()
+    const { shaft } = panel.windCompass
+    strictEqual(shaft.getAttribute('marker-start'), null, 'the head sits at the root')
+    strictEqual(shaft.getAttribute('marker-end'), 'url(#wfhead)', 'the shaft carries no head at its point')
+    ok(page.doc.getElementById('wfhead'), 'the page holds no head for the shaft to carry')
+    page.close()
+  })
+
+  test('rides the labels round as the viewer turns', () => {
+    const { panel, state, settle, page } = bound({ yaw: 0 })
+    const north = labelFor(panel, 'north')
+    settle()
+    ok(Math.abs(Number.parseFloat(north.style.left) - 50) < 0.01, `north sits across at ${north.style.left}`)
+    ok(Number.parseFloat(north.style.top) < 50, `north sits down at ${north.style.top}`)
+    state.yaw = 90
+    settle()
+    ok(Number.parseFloat(north.style.left) < 50, `facing east, north sits across at ${north.style.left}`)
+    ok(Math.abs(Number.parseFloat(north.style.top) - 50) < 0.01, `facing east, north sits down at ${north.style.top}`)
+    page.close()
+  })
+
+  /** A number says nothing about which direction it is, so the range says both. */
+  test('gives the range the sentence the readout shows', () => {
+    const { panel, settle, page } = bound({ windFrom: 241 })
+    settle()
+    const said = panel.windCompass.range.getAttribute('aria-valuetext')
+    ok(said !== null && said !== '', 'the range says nothing')
+    strictEqual(said, panel.windFromOut.value)
+    page.close()
+  })
+
+  test('drags the root to where the wind comes from', () => {
+    const { panel, state, calls, page } = bound({ windFrom: 270, yaw: 0 })
+    const compass = laidOut(panel, SIZE)
+    const { root } = arrowOf(SIZE, 270, 0)
+    compass.dispatchEvent(press('pointerdown', root[0], root[1]))
+    compass.dispatchEvent(press('pointermove', 100, 40))
+    strictEqual(state.windFrom, 0)
+    compass.dispatchEvent(press('pointermove', 160, 100))
+    strictEqual(state.windFrom, 90)
+    ok(calls.halt > 0, 'a travelling camera should stop')
+    page.close()
+  })
+
+  /** Dragging the point pushes the wind along rather than turning it back. */
+  test('drags the point to where the wind blows', () => {
+    const { panel, state, page } = bound({ windFrom: 270, yaw: 0 })
+    const compass = laidOut(panel, SIZE)
+    const { point } = arrowOf(SIZE, 270, 0)
+    compass.dispatchEvent(press('pointerdown', point[0], point[1]))
+    compass.dispatchEvent(press('pointermove', 100, 40))
+    strictEqual(state.windFrom, 180)
+    page.close()
+  })
+
+  test('leaves the bearing alone for a press in the middle', () => {
+    const { panel, state, page } = bound({ windFrom: 270, yaw: 0 })
+    const compass = laidOut(panel, SIZE)
+    compass.dispatchEvent(press('pointerdown', 104, 97))
+    compass.dispatchEvent(press('pointermove', 100, 40))
+    strictEqual(state.windFrom, 270)
+    page.close()
+  })
+
+  /** A label sets the direction it names, so a press on one starts no drag. */
+  test('leaves the bearing alone for a press on a label', () => {
+    const { panel, state, page } = bound({ windFrom: 270, yaw: 0 })
+    const compass = laidOut(panel, SIZE)
+    labelFor(panel, 'east').dispatchEvent(press('pointerdown', 20, 20))
+    compass.dispatchEvent(press('pointermove', 100, 40))
+    strictEqual(state.windFrom, 270)
+    page.close()
+  })
+
+  test('stops following the pointer once it is let go', () => {
+    const { panel, state, page } = bound({ windFrom: 270, yaw: 0 })
+    const compass = laidOut(panel, SIZE)
+    const { root } = arrowOf(SIZE, 270, 0)
+    compass.dispatchEvent(press('pointerdown', root[0], root[1]))
+    compass.dispatchEvent(press('pointermove', 100, 40))
+    compass.dispatchEvent(press('pointerup', 100, 40))
+    compass.dispatchEvent(press('pointermove', 160, 100))
+    strictEqual(state.windFrom, 0)
+    page.close()
+  })
+
+  test('stops following a pointer the browser takes away', () => {
+    const { panel, state, page } = bound({ windFrom: 270, yaw: 0 })
+    const compass = laidOut(panel, SIZE)
+    const { root } = arrowOf(SIZE, 270, 0)
+    compass.dispatchEvent(press('pointerdown', root[0], root[1]))
+    compass.dispatchEvent(press('pointercancel', root[0], root[1]))
+    compass.dispatchEvent(press('pointermove', 100, 40))
+    strictEqual(state.windFrom, 270)
     page.close()
   })
 })
