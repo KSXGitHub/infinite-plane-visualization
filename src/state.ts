@@ -13,7 +13,7 @@
  */
 
 import { STANDING_HEIGHT } from './constants.ts'
-import { GENTLE_BREEZE } from './wind.ts'
+import { GENTLE_BREEZE, PREVAILING } from './wind.ts'
 
 /** A switch the panel offers, as the number the shaders are given. */
 export type Flag = 0 | 1
@@ -115,7 +115,7 @@ export const initial = (): Sandbox => ({
   gridInk: 1,
   full: 0,
   wind: GENTLE_BREEZE,
-  windFrom: 241,
+  windFrom: PREVAILING,
   g: 0,
   air: 0,
   stop: 0,
