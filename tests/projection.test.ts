@@ -292,3 +292,33 @@ describe('pick', () => {
     ok(k.s !== 1, `the ratio is ${k.s}`)
   })
 })
+
+describe('what the crosshair aims at under falling light', () => {
+  /**
+   * A fixture the light passes over is not what the crosshair is on, even
+   * where the straight line to it would have crossed its box. The viewer
+   * stands by the railway looking a little up, under gravity weak enough
+   * that the light rises over a figure ahead and comes down on the sea.
+   */
+  test('passes over a fixture the light path clears', () => {
+    const state = sandbox({ g: 1e-4, h: 0.5, pitch: 1, yaw: 45, x: -6, z: 159, b: 0 })
+    strictEqual(pick(state, view(state), false, FIXTURES).what, 'sea')
+  })
+
+  /**
+   * From above the plane every falling sight line comes back down to it, so
+   * the crosshair always has a ground to report, whichever way it is turned.
+   * The fixtures are only ever tested against a sight line that has one.
+   */
+  test('always finds the ground from above the plane', () => {
+    for (const g of [1e-3, 1, 1e3]) {
+      for (const pitch of [-89, -45, 0, 45, 89]) {
+        for (const h of [0.5, 1.7, 1e3, 1e6]) {
+          const state = sandbox({ g, h, pitch, yaw: 30, b: 0 })
+          const v = view(state)
+          ok(fall(v.start, v.f, L(state), v.start[1] < 0), `g ${g}, pitch ${pitch}, height ${h} found no ground`)
+        }
+      }
+    }
+  })
+})

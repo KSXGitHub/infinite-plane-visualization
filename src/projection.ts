@@ -237,6 +237,9 @@ export const pick = (state: Sandbox, view: View, ball: boolean, fixtures: readon
         continue
       }
       if (g) {
+        // The loop runs only for an eye above the plane, and from there every
+        // falling sight line comes back down to it, so this narrows the type
+        // rather than answering a sight line.
         if (!ground) {
           continue
         }
