@@ -1,7 +1,7 @@
 import { ok, strictEqual } from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { describe, test } from 'node:test'
-import { view } from '../src/camera.ts'
+import { L, view } from '../src/camera.ts'
 import { fillBall } from '../src/sky/ball.ts'
 import { parse, Sky } from '../src/sky/catalogue.ts'
 import { Sprites, STRIDE } from '../src/sky/sprites.ts'
@@ -31,6 +31,18 @@ const faintest = (state: Sandbox): number => {
 }
 
 describe('fillBall', () => {
+  /**
+   * Under very weak falling light the turn is longer than the camera can be
+   * taken out, so a camera pulled far enough back sits a whole turn below the
+   * plane. No light path reaches it from anywhere, so the sphere stays empty.
+   */
+  test('draws nothing for a camera a whole turn below the plane', () => {
+    const state = sandbox({ g: 1e-7, b: 0.3, pitch: 30, D: 1e24, h: -3e7, Fy: 0, yaw: 0, stars: 1, planets: 1 })
+    const v = view(state)
+    ok(v.eye[1] <= -L(state), `the camera is not below the turn: ${v.eye[1]}`)
+    strictEqual(fillBall(new Sprites(), state, v, sky, 1), 0)
+  })
+
   /**
    * The sphere shows every direction the viewer could look, with the near half
    * cut away, so the dots on it are the sky seen from behind and above.

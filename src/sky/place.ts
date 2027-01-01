@@ -145,11 +145,16 @@ export const place = (
       const c = e * (e + 2) + 2 * t * a0 * Pw - Pw * Pw - (y / g) * (y / g + 2)
       const B = a0 / m0
       const s = B * B - c
+      // Written out, this is (a0 * t - Pw)^2 + (1 + y / g)^2, a sum of two
+      // squares, so only a rounding error can bring it under zero.
       if (s < 0) {
         return false
       }
       const h = -c / (B + Math.sqrt(s))
       const a = a0 + h * view.u[1]
+      // The basis carries no roll, so `view.u[1]` is `m0`, which makes this
+      // `m0` times the square root of `s`. Only a rounding error can bring it
+      // under zero.
       if (a <= 0) {
         return false
       }

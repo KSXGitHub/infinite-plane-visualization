@@ -2,7 +2,7 @@ import { ok, strictEqual } from 'node:assert/strict'
 import { EN } from '../src/i18n/en.ts'
 import { thingName } from '../src/thing.ts'
 import { describe, test } from 'node:test'
-import { PLANT_INSTANCE, Planter } from '../src/life/flora.ts'
+import { chunk, PLANT_INSTANCE, Planter } from '../src/life/flora.ts'
 import type { Camera } from '../src/life/scene.ts'
 
 /** A camera standing in the meadow, with the given fields changed. */
@@ -201,5 +201,42 @@ describe('Planter', () => {
       const x = data[palms.offset / 4 + i * PLANT_INSTANCE]
       ok(x > 40 && x < 80, `a palm stands ${x} m east`)
     }
+  })
+})
+
+/** A plant of one cell a chunk, so a test can ask for chunks cheaply. */
+const sparse = () => ({
+  cell: 1,
+  n: 1,
+  lod: [],
+  sway: 0,
+  seed: 1,
+  size: 1,
+  r: 10,
+  map: new Map<string, Float32Array>(),
+  f: () => 1,
+})
+
+describe('the chunks a plant keeps', () => {
+  test('works a chunk out once and hands the same one back', () => {
+    const plant = sparse()
+    const first = chunk(plant, 0, 0)
+    strictEqual(chunk(plant, 0, 0), first)
+  })
+
+  /**
+   * Walking in one direction asks for new chunks forever, so the plant drops
+   * what it kept once there are more than it will ever need at once, rather
+   * than holding every chunk the walk crossed.
+   */
+  test('drops what it kept once it holds more than it needs', () => {
+    const plant = sparse()
+    let most = 0
+    for (let i = 0; i < 9002; i++) {
+      chunk(plant, i, 0)
+      most = Math.max(most, plant.map.size)
+    }
+    ok(most > 9000, `it kept at most ${most}`)
+    ok(plant.map.size < most, `it is still holding ${plant.map.size}`)
   })
 })

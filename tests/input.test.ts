@@ -1,4 +1,4 @@
-import { deepStrictEqual, ok, strictEqual } from 'node:assert/strict'
+import { deepStrictEqual, ok, strictEqual, throws } from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import { type Handlers, Input } from '../src/input.ts'
 import { initial, type Sandbox } from '../src/state.ts'
@@ -305,6 +305,30 @@ describe('the stick', () => {
     stick.hasPointerCapture = () => false
     stick.dispatchEvent(at('pointermove', 1000, 52))
     deepStrictEqual(input.joy, [0, 0])
+    page.close()
+  })
+})
+
+describe('binding to a page', () => {
+  /**
+   * The keys are listened for on the window rather than the canvas, so a
+   * canvas taken from a document with no window of its own has nothing to
+   * bind to and says so rather than silently losing every key.
+   */
+  test('says when the canvas belongs to no window', () => {
+    const page = openPage()
+    const loose = page.doc.implementation.createHTMLDocument('')
+    const canvas = loose.createElement('canvas')
+    const stick = loose.createElement('div')
+    stick.append(loose.createElement('i'))
+    throws(() => {
+      new Input().bind(canvas, stick, initial(), {
+        dirty: () => {},
+        halt: () => {},
+        zoom: () => {},
+        refresh: () => {},
+      })
+    }, /no window to listen on/)
     page.close()
   })
 })

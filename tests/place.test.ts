@@ -169,6 +169,70 @@ describe('place', () => {
     ok(out.d !== 1, 'the distance was not written')
   })
 
+  /**
+   * Under very weak falling light the turn is longer than the slider's whole
+   * range, so the eye can be taken a whole turn below the plane. Every case
+   * here is that sandbox: gravity of a millionth of one, and the eye at the
+   * bottom of its slider, 30,000 km under the plane.
+   */
+  describe('from far below the plane under weak light', () => {
+    /**
+     * A body the ground stands between, whose light the eye cannot receive.
+     * A refused body leaves the record as it was, so that the caller never
+     * draws from a half-written one.
+     */
+    test('refuses a body the ground cuts off from a standing eye', () => {
+      const state = sandbox({ g: 1e-6, h: -3e7, b: 0, D: 70, pitch: -60, yaw: 0, fov: 50, Fy: 0 })
+      const out = placed()
+      strictEqual(place(out, state, view(state), 0, 1e3, 1e6, L(state), 0), false)
+      strictEqual(out.t, placed().t)
+      strictEqual(out.d, placed().d)
+    })
+
+    test('refuses a body the ground cuts off in parallel projection', () => {
+      const state = sandbox({ g: 1e-6, h: -3e7, b: 1, D: 70, pitch: 30, yaw: 0, fov: 50, Fy: 0 })
+      strictEqual(place(placed(), state, view(state), 0, 1e16, 1e16, L(state), 0), false)
+    })
+
+    /** Between the two the sight line is searched for rather than solved. */
+    test('refuses a body no sight line of a retreated camera bends to', () => {
+      const state = sandbox({ g: 1e-6, h: -3e7, b: 0.5, D: 70, pitch: -60, yaw: 0, fov: 50, Fy: 0 })
+      strictEqual(place(placed(), state, view(state), 0, 1e3, 1e6, L(state), 0), false)
+    })
+
+    /**
+     * A camera taken a whole turn below the plane sees no sky at all, which
+     * is the one case the light paths have no answer for.
+     */
+    test('refuses every body for a camera a whole turn below the plane', () => {
+      const state = sandbox({ g: 1e-3, h: -3e7, b: 0.5, D: 1e22, pitch: 30, yaw: 0, fov: 50, Fy: 0 })
+      const v = view(state)
+      ok(v.start[1] <= -L(state), `the camera is not below the turn: ${v.start[1]}`)
+      const out = placed()
+      strictEqual(place(out, state, v, 0, 1e3, 1e6, L(state), 0), false)
+      // A shift is a ratio of wavelengths, so the record keeps its own 1
+      // rather than the negative this camera would otherwise work out.
+      strictEqual(out.shift, placed().shift)
+    })
+  })
+
+  /**
+   * The basis carries no roll, so the up vector leans exactly as far as the
+   * view does. Two rejections inside the parallel branch lean on that: with
+   * it the discriminant is a sum of two squares and the solved point is never
+   * under the turn, so each of them answers a rounding error rather than a
+   * shape of the sky.
+   */
+  test('builds a view whose up vector carries no roll', () => {
+    for (const pitch of [-90, -45, 0, 45, 89]) {
+      for (const yaw of [0, 37, 123, 270]) {
+        const v = view(sandbox({ pitch, yaw, h: 1.7, D: 70, b: 1 }))
+        const flat = Math.hypot(v.f[0], v.f[2])
+        ok(Math.abs(v.u[1] - flat) < 1e-12, `pitch ${pitch}, yaw ${yaw}: ${v.u[1]} against ${flat}`)
+      }
+    }
+  })
+
   /** A fresh record reads as a body one metre ahead, unshifted. */
   test('starts a record at one metre and no shift', () => {
     const out = placed()
