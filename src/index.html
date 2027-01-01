@@ -396,12 +396,19 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 14px;
         background: rgb(42 22 54/0.9);
-        /* The row of chrome stands at the right end of this band, and its
-           width is whatever the browser left on it, so the room kept for it
-           is measured rather than guessed: a reading that ran under it would
-           be unreadable and nothing would report that it had. */
-        padding: 10px calc(var(--rw, 58px) + var(--safe-r) + 22px) calc(10px + var(--safe-b)) calc(16px + var(--safe-l));
+        /* How far short of the right edge of the frame the readings stop. */
+        --held: 72px;
+        padding: 10px calc(var(--held) + var(--safe-r)) calc(10px + var(--safe-b)) calc(16px + var(--safe-l));
         min-height: 78px;
+      }
+      /* The row of chrome stands over the right of the band and is wider than
+         the band stops short by, so the reading under the row gives up the
+         difference and the reading beside it keeps its width. The row's width
+         is measured rather than guessed, since it loses a button wherever the
+         browser will not do what it asks for, and a reading that ran under it
+         would be unreadable with nothing to report that it had. */
+      #read > div:last-child {
+        padding-right: max(0px, var(--rw, 58px) + 22px - var(--held));
       }
       #read dt {
         font-size: 13px;
@@ -594,11 +601,16 @@
         }
         /* The readings and the row of chrome do not fit across a frame this
            narrow side by side, so the chrome takes a row of its own along the
-           bottom of the band and the readings have the whole width. */
+           bottom of the band and both readings have the whole width. */
         #read {
-          padding: 8px calc(12px + var(--safe-r)) calc(8px + 44px + var(--safe-b)) calc(12px + var(--safe-l));
+          --held: 12px;
+          padding-top: 8px;
+          padding-bottom: calc(8px + 44px + var(--safe-b));
           gap: 10px;
           font-size: 13px;
+        }
+        #read > div:last-child {
+          padding-right: 0;
         }
         #chrome {
           height: calc(44px + var(--safe-b));
