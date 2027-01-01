@@ -80,21 +80,27 @@ export const visibility = (state: Sandbox): number => SEE_FAR * (SEE_NEAR / SEE_
 /** Where a visibility sits on the air slider. */
 export const airTo = (metres: number): number => Math.log(metres / SEE_FAR) / Math.log(SEE_NEAR / SEE_FAR)
 
-/**
- * The weathers the air slider marks, as where each sits on it.
+/*
+ * The weathers the air slider marks sit at a boundary of the World
+ * Meteorological Organization's visibility bands: 20 to 50 km is a very clear
+ * day, 4 to 10 km a light haze, 2 to 4 km a mist, and 1 to 2 km the heaviest
+ * mist before fog. Fog itself, under 1 km, is past the end of the slider.
  *
- * Each is measured at a boundary of the World Meteorological Organization's
- * visibility bands: 20 to 50 km is a very clear day, 4 to 10 km a light haze,
- * 2 to 4 km a mist, and 1 to 2 km the heaviest mist before fog. Fog itself,
- * under 1 km, is past the end of the slider.
- *
- * None of them is at 0, which is no air at all: the clearest sky Earth can
- * have reaches about 300 km, which the slider passes within its first
+ * None of the marks is at 0, which is no air at all: the clearest sky Earth
+ * can have reaches about 300 km, which the slider passes within its first
  * twentieth.
  */
+
+/** Where a clear day sits on the air slider, which its mark is placed at. */
 export const CLEAR = airTo(30e3)
+
+/** Where a light mist sits on the air slider, which its mark is placed at. */
 export const LIGHT_MIST = airTo(10e3)
+
+/** Where a mist sits on the air slider, which its mark is placed at. */
 export const MIST = airTo(4e3)
+
+/** Where a heavy mist sits on the air slider, which its mark is placed at. */
 export const HEAVY_MIST = airTo(2e3)
 
 /**

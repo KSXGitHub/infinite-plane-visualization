@@ -1,6 +1,6 @@
 /**
- * The three sentences under the frame: what the crosshair points at, where
- * the horizon is.
+ * The sentences under the frame: what the crosshair points at, and where the
+ * horizon is.
  *
  * Every sentence is worked out from the state and the view alone and handed
  * back as text, so what the page claims can be checked without drawing it.

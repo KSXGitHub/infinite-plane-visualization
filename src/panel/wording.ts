@@ -55,7 +55,7 @@ export interface Wording {
   readonly sizeLabel: string
   readonly sizeOut: string
   readonly size: number
-  /** Whether the marks on the height slider are hidden, the slider being another one. */
+  /** Whether the height slider's marks are hidden, which they are once it sets the frame height. */
   readonly marksHidden: boolean
   readonly fovOut: string
   readonly fov: number

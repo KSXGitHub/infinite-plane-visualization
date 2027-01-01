@@ -33,8 +33,7 @@ export const SCALE_HEIGHT = 8400
  * How tall a standing adult is, in metres.
  *
  * The sandbox opens at this height and the people on the plane are built to
- * it, which is what makes the horizon touch the top of every head. The height
- * slider marks it.
+ * it, which is what makes the horizon touch the top of every head.
  */
 export const STANDING_HEIGHT = 1.7
 
