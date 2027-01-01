@@ -265,8 +265,19 @@ export interface Ui {
   readonly everyPixelHint: string
   /** What each of the two viewing buttons does, which is what it says. */
   readonly viewing: ViewingWords
-  /** What the button that saves the frame as a picture does. */
-  readonly savePicture: string
+  /** What the button in the page's chrome that takes a picture does. */
+  readonly takePicture: string
+  /** The title of the dialog holding the picture just taken. */
+  readonly picture: string
+  /** What the picture in that dialog is to a reader who hears the page. */
+  readonly pictureAlt: string
+  readonly pictureCopy: string
+  readonly pictureSave: string
+  readonly pictureOpen: string
+  /** Said once the picture is on the clipboard. */
+  readonly pictureCopied: string
+  /** Said where the browser would not take the picture, which leaves it to the reader. */
+  readonly pictureManual: string
   /** The title of the dialog holding the share link. */
   readonly share: string
   /** What the button that opens the share dialog does. */

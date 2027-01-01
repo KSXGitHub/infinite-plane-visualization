@@ -16,9 +16,10 @@ import { Input } from './input.ts'
 import { drawMinimap } from './minimap.ts'
 import { drawNames, drawOverlay } from './overlay.ts'
 import { bindPanel, type Panel, refresh, speak } from './panel.ts'
-import { putTextOnClipboard } from './clipboard.ts'
+import { putPictureOnClipboard, putTextOnClipboard } from './clipboard.ts'
 import { underModal } from './modal.ts'
-import { bindPicture, boxOn, savePicture } from './picture.ts'
+import { bindPicture, boxOn, pictureBlob, pictureOf, savePicture } from './picture.ts'
+import { bindPictures } from './picturing.ts'
 import { bindPausing } from './pausing.ts'
 import { bindShare, openShare } from './sharing.ts'
 import { SHARED_BY_DEFAULT, type ShareGroup } from './share.ts'
@@ -87,6 +88,8 @@ export class App {
   private showViewing: (() => void) | null = null
   /** Whether the reader has asked for a picture and has yet to be given one. */
   private picture = false
+  /** Show a picture once one has been taken, which is wired at the start. */
+  private showPicture: ((picture: Blob) => void) | null = null
   /**
    * Which groups the share panel's boxes have checked.
    *
@@ -226,6 +229,17 @@ export class App {
     })
     this.bindViewing(panel, canvas)
     bindPicture(panel.picture, this.askPicture)
+    this.showPicture = bindPictures(panel.pictures, {
+      say: () => this.say,
+      address: picture => URL.createObjectURL(picture),
+      release: href => {
+        URL.revokeObjectURL(href)
+      },
+      copy: picture => putPictureOnClipboard(navigator.clipboard, picture),
+      save: href => {
+        savePicture(canvas.ownerDocument, href)
+      },
+    })
     const moves = panel.checks.get('move')
     if (moves === undefined) {
       throw new Error('the panel has no box for whether everything moves')
@@ -394,11 +408,20 @@ export class App {
     // is placed by where the page is showing it.
     if (fine && this.picture) {
       this.picture = false
-      savePicture(canvas.ownerDocument, { width: W, height: H2 }, [
+      const taken = pictureOf(canvas.ownerDocument, { width: W, height: H2 }, [
         { of: canvas, at: null },
         { of: overlay, at: null },
         { of: panel.map, at: boxOn(canvas, panel.map) },
       ])
+      if (taken) {
+        // Writing the PNG is the browser's to finish in its own time, and
+        // nothing of the frame is needed once the pixels are on this canvas.
+        void pictureBlob(taken).then(written => {
+          if (written) {
+            this.showPicture?.(written)
+          }
+        })
+      }
     }
     const items: Item[] = renderer.items.map(([thing, x, y, z, radius]) => ({
       name: thingName(this.say, thing),

@@ -10,10 +10,11 @@ const PICTURE = new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png
  *
  * Node has no `ClipboardItem` to make, so what the clipboard is offered here
  * is an object of a test's own, bridged to the type the browser's clipboard
- * takes.
+ * takes. It carries what it was made of, so a test can tell an item made of
+ * one picture from an item made of another.
  */
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-const itemOf = (picture: Blob): ClipboardItem => ({ kind: picture.type }) as unknown as ClipboardItem
+const itemOf = (picture: Blob): ClipboardItem => ({ kind: picture.type, of: picture.size }) as unknown as ClipboardItem
 
 describe('putTextOnClipboard', () => {
   test('writes the text to the clipboard the browser gives', async () => {

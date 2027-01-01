@@ -1,4 +1,4 @@
-import { deepStrictEqual, doesNotThrow, ok, strictEqual } from 'node:assert/strict'
+import { deepStrictEqual, ok, strictEqual } from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import {
   bindPicture,
@@ -250,12 +250,25 @@ describe('painting the picture on a browser that draws nothing', () => {
     strictEqual(pictureOf(page.doc, FRAME, [{ of: elementIn(page, 'gl', HTMLCanvasElement), at: null }]), null)
     page.close()
   })
+})
 
-  test('saves nothing, and leaves the page running', () => {
+describe('savePicture', () => {
+  /** The file is saved from whatever address the picture is being held at. */
+  test("saves what is at that address under the picture's own name", () => {
     const page = openPage()
-    doesNotThrow(() => {
-      savePicture(page.doc, FRAME, [{ of: elementIn(page, 'gl', HTMLCanvasElement), at: null }])
-    })
+    const saved: { href: string | null; name: string }[] = []
+    const was = page.doc.createElement.bind(page.doc)
+    page.doc.createElement = (name: string) => {
+      const made = was(name)
+      if (made instanceof HTMLAnchorElement) {
+        made.click = () => {
+          saved.push({ href: made.getAttribute('href'), name: made.download })
+        }
+      }
+      return made
+    }
+    savePicture(page.doc, 'blob:https://example.com/a-picture')
+    deepStrictEqual(saved, [{ href: 'blob:https://example.com/a-picture', name: PICTURE_NAME }])
     page.close()
   })
 })

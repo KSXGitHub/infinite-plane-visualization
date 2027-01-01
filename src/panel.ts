@@ -41,6 +41,7 @@ import { type Fold, readFolded, type Section, SECTIONS, writeFolded } from './se
 import { type Flag, flag, isGrid, type Sandbox, type World } from './state.ts'
 import { SHARE_GROUPS } from './share.ts'
 import { SQUARE_VIEW } from './world.ts'
+import type { PicturePieces } from './picturing.ts'
 import type { SharePieces } from './sharing.ts'
 import type { ViewingPieces } from './viewing.ts'
 import { applySay } from './i18n/apply.ts'
@@ -134,8 +135,10 @@ export interface Panel {
   readonly checks: ReadonlyMap<FlagKey, HTMLInputElement>
   /** The two buttons that take more of the screen than a page usually has. */
   readonly viewing: ViewingPieces
-  /** The button that saves the frame as a picture. */
+  /** The button that takes a picture of the frame. */
   readonly picture: HTMLButtonElement
+  /** The dialog the picture is shown in once it has been taken. */
+  readonly pictures: PicturePieces
   /** The share dialog, whose boxes say what a link carries. */
   readonly share: SharePieces
   /** Where the panel says what this visit was opened from, where it was a link. */
@@ -209,6 +212,22 @@ const dialogById = (doc: Document, id: string): HTMLDialogElement => {
   return found
 }
 
+const imageById = (doc: Document, id: string): HTMLImageElement => {
+  const found = byId(doc, id)
+  if (!(found instanceof HTMLImageElement)) {
+    throw new Error(`the element ${id} is not an image`)
+  }
+  return found
+}
+
+const linkById = (doc: Document, id: string): HTMLAnchorElement => {
+  const found = byId(doc, id)
+  if (!(found instanceof HTMLAnchorElement)) {
+    throw new Error(`the element ${id} is not a link`)
+  }
+  return found
+}
+
 const canvasById = (doc: Document, id: string): HTMLCanvasElement => {
   const found = byId(doc, id)
   if (!(found instanceof HTMLCanvasElement)) {
@@ -245,6 +264,15 @@ export const findPanel = (doc: Document): Panel => {
       immerse: buttonById(doc, 'immerse'),
     },
     picture: buttonById(doc, 'shot'),
+    pictures: {
+      dialog: dialogById(doc, 'picturebox'),
+      close: buttonById(doc, 'pictureclose'),
+      shown: imageById(doc, 'pictureshown'),
+      copy: buttonById(doc, 'picturecopy'),
+      save: buttonById(doc, 'picturesave'),
+      tab: linkById(doc, 'pictureopen'),
+      note: byId(doc, 'picturenote'),
+    },
     share: {
       show: buttonById(doc, 'shareopen'),
       dialog: dialogById(doc, 'sharebox'),

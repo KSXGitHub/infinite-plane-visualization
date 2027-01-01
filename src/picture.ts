@@ -9,8 +9,9 @@
  * The WebGL context is made without `preserveDrawingBuffer`, so the frame's
  * pixels are gone by the time a click on the button is read. They are read on
  * the frame that drew them instead: the click asks the loop in `src/app.ts`
- * for a frame at every pixel, and that frame calls `savePicture` once it has
- * written every canvas.
+ * for a frame at every pixel, and that frame calls `pictureOf` once it has
+ * written every canvas. What becomes of the picture after that is
+ * `src/picturing.ts`'s, which holds it and shows it to the reader.
  */
 
 /**
@@ -201,33 +202,21 @@ export const downloadLink = (doc: Document, href: string, name: string): HTMLAnc
 }
 
 /**
- * How long the browser is given to fetch the picture before its address stops
- * answering, in ms.
+ * The picture as the PNG a reader saves, copies or opens, or nothing where
+ * the browser would not write one.
  *
- * An address made by `createObjectURL` holds the picture in memory until it is
- * revoked, and a browser fetches it after the click returns rather than during
- * it, so revoking as soon as the link is clicked can leave the reader with an
- * empty file.
+ * Everything past the canvas holds the picture as a PNG rather than as a
+ * canvas, because that is what goes on a clipboard, into a file and into a
+ * tab of its own.
  */
-const FETCH_WITHIN = 60000
+export const pictureBlob = async (picture: HTMLCanvasElement): Promise<Blob | null> =>
+  new Promise(done => {
+    picture.toBlob(done, 'image/png')
+  })
 
-/**
- * Save a picture of the frame as it has just been drawn.
- *
- * It has to be called on the frame that drew the pixels, since nothing keeps
- * the drawing buffer once the frame is shown.
- */
-export const savePicture = (doc: Document, frame: Extent, layers: readonly Layer<HTMLCanvasElement>[]): void => {
-  pictureOf(doc, frame, layers)?.toBlob(blob => {
-    if (!blob) {
-      return
-    }
-    const href = URL.createObjectURL(blob)
-    downloadLink(doc, href, PICTURE_NAME).click()
-    setTimeout(() => {
-      URL.revokeObjectURL(href)
-    }, FETCH_WITHIN)
-  }, 'image/png')
+/** Save what is at that address as a file, under the name every picture gets. */
+export const savePicture = (doc: Document, href: string): void => {
+  downloadLink(doc, href, PICTURE_NAME).click()
 }
 
 /**

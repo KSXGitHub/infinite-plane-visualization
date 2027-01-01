@@ -22,9 +22,11 @@ import { Window } from 'happy-dom'
 const GLOBALS = [
   'Element',
   'Event',
+  'HTMLAnchorElement',
   'HTMLButtonElement',
   'HTMLCanvasElement',
   'HTMLDialogElement',
+  'HTMLImageElement',
   'HTMLDetailsElement',
   'HTMLElement',
   'HTMLInputElement',

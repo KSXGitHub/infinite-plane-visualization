@@ -47,7 +47,8 @@
         font: inherit;
         color: inherit;
       }
-      button {
+      button,
+      #pictureopen {
         cursor: pointer;
         border: 0;
         border-radius: 8px;
@@ -55,7 +56,8 @@
         min-height: 40px;
         padding: 6px 12px;
       }
-      button:hover:not(:disabled) {
+      button:hover:not(:disabled),
+      #pictureopen:hover {
         background: var(--line);
       }
       button:disabled,
@@ -628,9 +630,9 @@
         <button
           id="shot"
           type="button"
-          data-say-attr="aria-label:savePicture title:savePicture"
-          aria-label="Save a picture"
-          title="Save a picture"
+          data-say-attr="aria-label:takePicture title:takePicture"
+          aria-label="Take a picture"
+          title="Take a picture"
         >
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M3 8h3.6l1.9-3h7l1.9 3H21v11.5H3z" />
@@ -978,6 +980,38 @@
       }
       #sharebox {
         width: min(460px, calc(100% - 32px));
+      }
+      #picturebox {
+        width: min(760px, calc(100% - 32px));
+      }
+      /* The picture is drawn at the display's own pixels, of which there are
+         more than the page has, so it is shown at whatever the dialog leaves
+         it rather than at its own size, and never taller than half the
+         window. */
+      #pictureshown {
+        display: block;
+        width: auto;
+        height: auto;
+        max-width: 100%;
+        max-height: 50vh;
+        margin: auto;
+        border-radius: 8px;
+        background: var(--lift);
+      }
+      #picturedo {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      /* The tab opens from a link rather than from a button, because a
+         browser gives a link what it gives no button: a middle click, and a
+         menu of its own. The link is dressed as a button because it does the
+         same kind of thing as the two beside it. */
+      #pictureopen {
+        display: flex;
+        align-items: center;
+        color: inherit;
+        text-decoration: none;
       }
       /* The field and the button that copies it read as one control, so they
          share a row and the field takes whatever the button leaves. */
@@ -1356,6 +1390,22 @@
         /><button type="button" id="sharego" data-say="shareCopy">Copy the link</button>
       </div>
       <p class="hint" id="sharenote" hidden></p>
+    </dialog>
+
+    <dialog id="picturebox" class="modal" aria-labelledby="picturetitle">
+      <header>
+        <h2 id="picturetitle" data-say="picture">Picture</h2>
+        <button id="pictureclose" type="button" data-say-attr="aria-label:close title:close" aria-label="Close">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </header>
+      <img id="pictureshown" data-say-attr="alt:pictureAlt" alt="The picture just taken of the plane" />
+      <div id="picturedo">
+        <button type="button" id="picturecopy" data-say="pictureCopy">Copy the picture</button
+        ><button type="button" id="picturesave" data-say="pictureSave">Save the file</button
+        ><a id="pictureopen" target="_blank" rel="noreferrer" data-say="pictureOpen">Open in a new tab</a>
+      </div>
+      <p class="hint" id="picturenote" hidden></p>
     </dialog>
 
     <script src="main.js" defer></script>
