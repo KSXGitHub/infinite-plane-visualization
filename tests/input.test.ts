@@ -1,0 +1,310 @@
+import { deepStrictEqual, ok, strictEqual } from 'node:assert/strict'
+import { describe, test } from 'node:test'
+import { type Handlers, Input } from '../src/input.ts'
+import { initial, type Sandbox } from '../src/state.ts'
+import { boxOf, elementIn, openPage, type Page } from './dom.ts'
+
+/** What the handlers were asked to do, so a test can read it back. */
+interface Calls {
+  dirty: number
+  halt: number
+  refresh: number
+  zoom: number[]
+}
+
+interface Wired {
+  readonly page: Page
+  readonly canvas: HTMLCanvasElement
+  readonly stick: HTMLElement
+  readonly state: Sandbox
+  readonly calls: Calls
+  readonly input: Input
+}
+
+/**
+ * The page with the canvas, the window and the stick wired, as `src/app.ts`
+ * wires them.
+ *
+ * A document with no layout reports a height of zero, so the canvas is given
+ * one: a drag turns by the field of view over the height, and without a
+ * height every drag would turn by an infinity.
+ */
+const wired = (fields: Partial<Sandbox> = {}, height = 800): Wired => {
+  const page = openPage()
+  const canvas = elementIn(page, 'gl', HTMLCanvasElement)
+  const stick = elementIn(page, 'stick', HTMLElement)
+  Object.defineProperty(canvas, 'clientHeight', { value: height, configurable: true })
+  const state = Object.assign(initial(), fields)
+  const calls: Calls = { dirty: 0, halt: 0, refresh: 0, zoom: [] }
+  const on: Handlers = {
+    dirty: () => {
+      calls.dirty++
+    },
+    halt: () => {
+      calls.halt++
+    },
+    zoom: factor => {
+      calls.zoom.push(factor)
+    },
+    refresh: () => {
+      calls.refresh++
+    },
+  }
+  const input = new Input()
+  input.bind(canvas, stick, state, on)
+  return { page, canvas, stick, state, calls, input }
+}
+
+/** A pointer event of that kind at that point on the page. */
+const at = (kind: string, x: number, y: number, pointerId = 1): PointerEvent =>
+  new PointerEvent(kind, { pointerId, clientX: x, clientY: y, bubbles: true })
+
+describe('dragging to look', () => {
+  /**
+   * A drag turns the head, so a drag to the right brings into view what was
+   * off to the left: the yaw falls by the angle the frame covers over the
+   * pixels it is drawn in.
+   */
+  test('turns the head by the angle the drag covers', () => {
+    const { canvas, state, page } = wired({ b: 0, fov: 80, yaw: 0, pitch: 0 })
+    canvas.dispatchEvent(at('pointerdown', 400, 400))
+    canvas.dispatchEvent(at('pointermove', 500, 450))
+    ok(Math.abs(state.yaw - -10) < 1e-9, `yaw: ${state.yaw}`)
+    ok(Math.abs(state.pitch - 5) < 1e-9, `pitch: ${state.pitch}`)
+    page.close()
+  })
+
+  /** A retreated camera drags the scene rather than the head, so it turns the other way. */
+  test('turns the other way about for a retreated camera', () => {
+    const { canvas, state, page } = wired({ b: 0.5, yaw: 0, pitch: 0 })
+    canvas.dispatchEvent(at('pointerdown', 400, 400))
+    canvas.dispatchEvent(at('pointermove', 500, 400))
+    ok(state.yaw > 0, `yaw: ${state.yaw}`)
+    page.close()
+  })
+
+  /** Looking straight up or straight down is as far as the pitch goes. */
+  test('stops at straight up and straight down', () => {
+    const { canvas, state, page } = wired({ b: 0, fov: 80, pitch: 0 })
+    canvas.dispatchEvent(at('pointerdown', 400, 400))
+    canvas.dispatchEvent(at('pointermove', 400, 40000))
+    strictEqual(state.pitch, 90)
+    canvas.dispatchEvent(at('pointermove', 400, -40000))
+    strictEqual(state.pitch, -90)
+    page.close()
+  })
+
+  /**
+   * In parallel projection a pitch of exactly zero is the edge-on view, where
+   * the whole plane is one line, so a drag that lands within a sliver of
+   * level snaps to it rather than leaving a sliver of ground showing.
+   */
+  test('snaps to edge-on in parallel projection', () => {
+    const { canvas, state, page } = wired({ b: 1, pitch: 0.2 })
+    canvas.dispatchEvent(at('pointerdown', 400, 400))
+    canvas.dispatchEvent(at('pointermove', 400, 400.3))
+    strictEqual(state.pitch, 0)
+    page.close()
+  })
+
+  test('ignores a pointer that never went down', () => {
+    const { canvas, state, calls, page } = wired({ yaw: 12 })
+    canvas.dispatchEvent(at('pointermove', 500, 500))
+    strictEqual(state.yaw, 12)
+    strictEqual(calls.dirty, 0)
+    page.close()
+  })
+
+  test('forgets a pointer once it lifts', () => {
+    const { canvas, state, page } = wired({ b: 0, fov: 80, yaw: 0 })
+    canvas.dispatchEvent(at('pointerdown', 400, 400))
+    canvas.dispatchEvent(at('pointerup', 400, 400))
+    canvas.dispatchEvent(at('pointermove', 500, 400))
+    strictEqual(state.yaw, 0)
+    page.close()
+  })
+})
+
+describe('pinching and the wheel', () => {
+  /** Two fingers drawn apart zoom in, which is a factor under one. */
+  test('zooms by how far the two fingers moved apart', () => {
+    const { canvas, calls, page } = wired()
+    canvas.dispatchEvent(at('pointerdown', 400, 400, 1))
+    canvas.dispatchEvent(at('pointerdown', 500, 400, 2))
+    canvas.dispatchEvent(at('pointermove', 400, 400, 1))
+    canvas.dispatchEvent(at('pointermove', 600, 400, 2))
+    strictEqual(calls.zoom.length, 1)
+    ok((calls.zoom[0] ?? 0) < 1, `factor: ${String(calls.zoom[0])}`)
+    page.close()
+  })
+
+  test('zooms by the wheel', () => {
+    const { canvas, calls, page } = wired()
+    canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true }))
+    ok((calls.zoom[0] ?? 1) < 1, `factor: ${String(calls.zoom[0])}`)
+    canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, bubbles: true, cancelable: true }))
+    ok((calls.zoom[1] ?? 1) > 1, `factor: ${String(calls.zoom[1])}`)
+    page.close()
+  })
+
+  /** A wheel that reports lines rather than pixels zooms by more per notch. */
+  test('reads a wheel that counts lines', () => {
+    const { canvas, calls, page } = wired()
+    canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: 3, deltaMode: 1, bubbles: true, cancelable: true }))
+    canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: 3, deltaMode: 0, bubbles: true, cancelable: true }))
+    ok((calls.zoom[0] ?? 0) > (calls.zoom[1] ?? 0), `${String(calls.zoom[0])} vs ${String(calls.zoom[1])}`)
+    page.close()
+  })
+
+  /** A wheel spun hard enough to overflow is held to what one spin can do. */
+  test('holds a huge wheel to one spin', () => {
+    const { canvas, calls, page } = wired()
+    canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: 1e9, bubbles: true, cancelable: true }))
+    ok(Number.isFinite(calls.zoom[0]), `factor: ${String(calls.zoom[0])}`)
+    ok(Math.abs((calls.zoom[0] ?? 0) - Math.exp(60 * 0.002)) < 1e-12)
+    page.close()
+  })
+})
+
+describe('the keys', () => {
+  test('holds a key down until it is let go', () => {
+    const { page, input, calls } = wired()
+    const win = page.doc.defaultView
+    ok(win)
+    win.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }))
+    ok(input.keys.has('KeyW'))
+    strictEqual(calls.halt, 1)
+    win.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW' }))
+    ok(!input.keys.has('KeyW'))
+    page.close()
+  })
+
+  /** Shift runs rather than moves, so it leaves a travelling camera alone. */
+  test('lets a travelling camera run on under shift', () => {
+    const { page, input, calls } = wired()
+    page.doc.defaultView?.dispatchEvent(new KeyboardEvent('keydown', { code: 'ShiftLeft' }))
+    ok(input.keys.has('ShiftLeft'))
+    strictEqual(calls.halt, 0)
+    page.close()
+  })
+
+  test('ignores a key that moves nothing', () => {
+    const { page, input } = wired()
+    page.doc.defaultView?.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyZ' }))
+    deepStrictEqual([...input.keys], [])
+    page.close()
+  })
+
+  /** A shortcut belongs to the browser, so it is left alone. */
+  test('ignores a key held with a modifier', () => {
+    const { page, input } = wired()
+    page.doc.defaultView?.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', ctrlKey: true }))
+    page.doc.defaultView?.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', metaKey: true }))
+    page.doc.defaultView?.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', altKey: true }))
+    deepStrictEqual([...input.keys], [])
+    page.close()
+  })
+
+  /** An arrow on a slider nudges the slider, so it does not also walk. */
+  test('leaves an arrow on a slider to the slider', () => {
+    const { page, input } = wired()
+    const slider = page.doc.getElementById('fov')
+    slider?.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowLeft', bubbles: true }))
+    deepStrictEqual([...input.keys], [])
+    page.close()
+  })
+
+  test('walks by an arrow away from a slider', () => {
+    const { page, input } = wired()
+    page.doc.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowLeft', bubbles: true, cancelable: true }))
+    ok(input.keys.has('ArrowLeft'))
+    page.close()
+  })
+
+  /** A window that loses focus never sees the key lift, so every key is dropped. */
+  test('drops every key when the page loses focus', () => {
+    const { page, input } = wired()
+    const win = page.doc.defaultView
+    win?.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }))
+    win?.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyA' }))
+    strictEqual(input.keys.size, 2)
+    win?.dispatchEvent(new Event('blur'))
+    strictEqual(input.keys.size, 0)
+    page.close()
+  })
+})
+
+describe('dragging a slider', () => {
+  /** A slider being dragged is left alone until the drag ends. */
+  test('marks a slider drag and asks for a refresh when it ends', () => {
+    const { page, input, calls } = wired()
+    const slider = page.doc.getElementById('fov')
+    slider?.dispatchEvent(at('pointerdown', 0, 0))
+    strictEqual(input.dragging, true)
+    page.doc.body.dispatchEvent(at('pointerup', 0, 0))
+    strictEqual(input.dragging, false)
+    strictEqual(calls.refresh, 1)
+    page.close()
+  })
+
+  test('asks for no refresh when no slider was dragged', () => {
+    const { page, calls } = wired()
+    page.doc.body.dispatchEvent(at('pointerdown', 0, 0))
+    page.doc.body.dispatchEvent(at('pointerup', 0, 0))
+    strictEqual(calls.refresh, 0)
+    page.close()
+  })
+})
+
+describe('the stick', () => {
+  /**
+   * The knob is pushed from the middle of the stick, which the test places at
+   * 52 pixels in to match the half-width the code reads, and how far it is
+   * pushed is held to the reach, so a push outside the stick is a full push
+   * rather than a faster one.
+   */
+  test('pushes from the middle and holds to the reach', () => {
+    const { stick, input, page } = wired()
+    stick.getBoundingClientRect = () => boxOf(0, 0, 104, 104)
+    stick.hasPointerCapture = () => true
+    stick.dispatchEvent(at('pointerdown', 52, 52))
+    deepStrictEqual(input.joy, [0, 0])
+    stick.dispatchEvent(at('pointermove', 1000, 52))
+    ok(Math.abs(input.joy[0] - 1) < 1e-9 && Math.abs(input.joy[1]) < 1e-9, `joy: ${String(input.joy)}`)
+    stick.dispatchEvent(at('pointerup', 1000, 52))
+    deepStrictEqual(input.joy, [0, 0])
+    page.close()
+  })
+
+  /** A push short of the reach moves at that fraction of full speed. */
+  test('pushes by a fraction when the push is short of the reach', () => {
+    const { stick, input, page } = wired()
+    stick.getBoundingClientRect = () => boxOf(0, 0, 104, 104)
+    stick.hasPointerCapture = () => true
+    stick.dispatchEvent(at('pointerdown', 72, 52))
+    ok(Math.abs(input.joy[0] - 0.5) < 1e-9 && Math.abs(input.joy[1]) < 1e-9, `joy: ${String(input.joy)}`)
+    page.close()
+  })
+
+  test('moves the knob with the push', () => {
+    const { stick, page } = wired()
+    stick.getBoundingClientRect = () => boxOf(0, 0, 104, 104)
+    stick.hasPointerCapture = () => true
+    const knob = stick.firstElementChild
+    ok(knob instanceof HTMLElement)
+    stick.dispatchEvent(at('pointerdown', 1000, 52))
+    ok(knob.style.transform.startsWith('translate('), knob.style.transform)
+    stick.dispatchEvent(at('pointercancel', 0, 0))
+    strictEqual(knob.style.transform, '')
+    page.close()
+  })
+
+  test('ignores a pointer the stick never captured', () => {
+    const { stick, input, page } = wired()
+    stick.getBoundingClientRect = () => boxOf(0, 0, 104, 104)
+    stick.hasPointerCapture = () => false
+    stick.dispatchEvent(at('pointermove', 1000, 52))
+    deepStrictEqual(input.joy, [0, 0])
+    page.close()
+  })
+})
