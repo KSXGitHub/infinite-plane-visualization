@@ -60,6 +60,8 @@ export interface Sandbox {
   move: Flag
   /** Whether the controls panel is shut, leaving the frame its whole width. */
   shut: Flag
+  /** Which of the controls panel's sections are folded, as `sections.ts` writes them. */
+  folded: string
   /** How far the map in the corner is zoomed, each step halving what it covers. */
   mapZoom: number
   /** Whether the map in the corner is folded down to its button. */
@@ -100,6 +102,7 @@ export const initial = (): Sandbox => ({
   plants: 1,
   move: 1,
   shut: 0,
+  folded: '',
   mapZoom: 0,
   mapMin: 0,
   min: 0,

@@ -563,4 +563,40 @@ describe('the language menu', () => {
     strictEqual(page.doc.getElementById('mzin')?.getAttribute('aria-label'), VI.ui.mapIn)
     page.close()
   })
+
+  /** A section the viewer folds is written to the state the store keeps. */
+  test('records a folded section', () => {
+    const { panel, state, calls, page } = bound()
+    const sky = panel.sections.get('sky')
+    ok(sky, 'the panel should hold a sky section')
+    sky.open = false
+    sky.dispatchEvent(new Event('toggle'))
+    strictEqual(state.folded, 'sky')
+    ok(calls.dirty > 0, 'folding a section should ask for the state to be written')
+    sky.open = true
+    sky.dispatchEvent(new Event('toggle'))
+    strictEqual(state.folded, '')
+    page.close()
+  })
+
+  test('folds every section the state names', () => {
+    const { panel, settle, page } = bound({ folded: 'ground sky' })
+    settle()
+    deepStrictEqual(
+      [...panel.sections].filter(([, section]) => !section.open).map(([name]) => name),
+      ['ground', 'sky'],
+    )
+    page.close()
+  })
+
+  /** A list the panel cannot read leaves every section as the markup draws it. */
+  test('opens every section where the state names none it knows', () => {
+    const { panel, settle, page } = bound({ folded: 'trains' })
+    settle()
+    strictEqual(
+      [...panel.sections.values()].every(section => section.open),
+      true,
+    )
+    page.close()
+  })
 })

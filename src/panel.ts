@@ -33,6 +33,7 @@ import {
 import { latch, setB } from './camera.ts'
 import { STANDING_HEIGHT } from './constants.ts'
 import { clampZoom } from './minimap.ts'
+import { readFolded, type Section, SECTIONS, writeFolded } from './sections.ts'
 import { type Flag, flag, type Sandbox, type World } from './state.ts'
 import { SQUARE_VIEW } from './world.ts'
 import { applySay } from './i18n/apply.ts'
@@ -70,6 +71,8 @@ export interface Panel {
   readonly gravHint: HTMLElement
   readonly oneG: HTMLButtonElement
   readonly horizonMark: HTMLButtonElement
+  /** The panel's sections, each of which folds on its own. */
+  readonly sections: ReadonlyMap<Section, HTMLDetailsElement>
   readonly air: HTMLInputElement
   readonly airOut: HTMLOutputElement
   readonly world: HTMLElement
@@ -215,6 +218,7 @@ export const findPanel = (doc: Document): Panel => {
     gravHint: byId(doc, 'gravh'),
     oneG: buttonById(doc, 'g1'),
     horizonMark: buttonById(doc, 'gbh'),
+    sections: new Map(SECTIONS.map(name => [name, detailsById(doc, `s-${name}`)])),
     air: inputById(doc, 'air'),
     airOut: outputById(doc, 'airo'),
     world: byId(doc, 'world'),
@@ -318,6 +322,12 @@ export const refresh = (panel: Panel, words: Say, state: Sandbox, status: Status
   panel.stage.style.setProperty('--rb', `${panel.read.offsetHeight}px`)
 
   panel.card.ownerDocument.body.classList.toggle('shut', Boolean(state.shut))
+  // A stored list the panel cannot read leaves every section as it is drawn,
+  // which is open, rather than folding the whole panel away.
+  const folded = readFolded(state.folded) ?? new Set<Section>()
+  for (const [name, section] of panel.sections) {
+    section.open = !folded.has(name)
+  }
   panel.card.classList.toggle('min', Boolean(state.min))
   panel.mapBox.classList.toggle('min', Boolean(state.mapMin))
   label(panel.mapFold, say.mapFold)
@@ -519,6 +529,18 @@ export const bindPanel = (panel: Panel, state: Sandbox, on: Handlers): void => {
     },
     { passive: false },
   )
+  for (const [name, section] of panel.sections) {
+    section.addEventListener('toggle', () => {
+      const folded = readFolded(state.folded) ?? new Set<Section>()
+      if (section.open) {
+        folded.delete(name)
+      } else {
+        folded.add(name)
+      }
+      state.folded = writeFolded(folded)
+      on.dirty()
+    })
+  }
   const shut = (v: Flag): void => {
     state.shut = v
     on.refresh()

@@ -11,6 +11,7 @@
  */
 
 import { ZOOM_IN, ZOOM_OUT } from './minimap.ts'
+import { readFolded } from './sections.ts'
 
 import { type Flag, initial, type Sandbox, type World } from './state.ts'
 import { isLang, type Lang } from './i18n/index.ts'
@@ -113,12 +114,16 @@ const takeSandbox = (from: Record<string, unknown>): Sandbox | null => {
     }
     state[key] = value
   }
-  const { world, stop } = from
+  const { world, stop, folded } = from
   if (!isWorld(world) || !Number.isInteger(stop) || !isNumber(stop) || stop < 0 || stop >= STOPS.length) {
+    return null
+  }
+  if (typeof folded !== 'string' || readFolded(folded) === null) {
     return null
   }
   state.world = world
   state.stop = stop
+  state.folded = folded
   for (const key of FLAGS) {
     const value = from[key]
     if (!isFlag(value)) {

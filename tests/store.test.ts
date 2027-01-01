@@ -145,6 +145,25 @@ describe('parse', () => {
     }
   })
 
+  /** A folded list is read back against the sections the panel draws. */
+  test('reads nothing where the folded list names anything else', () => {
+    for (const out of [
+      { folded: 'trains' },
+      { folded: 'sky trains' },
+      { folded: ' ' },
+      { folded: 0 },
+      { folded: null },
+    ]) {
+      strictEqual(parse(stored(out)), null, JSON.stringify(out))
+    }
+  })
+
+  test('reads back the folded list it wrote', () => {
+    const read = parse(stored({ folded: 'ground sky' }))
+    ok(read !== null)
+    strictEqual(read.state.folded, 'ground sky')
+  })
+
   /** A field the stored sandbox never had is a sandbox written by something else. */
   test('reads nothing where a field is missing', () => {
     const whole: Record<string, unknown> = { ...initial() }
