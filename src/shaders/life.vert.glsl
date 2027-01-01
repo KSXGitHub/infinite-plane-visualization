@@ -212,7 +212,8 @@ void main() {
       }
     } else if (uKind == 2) { // swimmers: the back arches, the tail beats up and down
       float back = vertex.z, arch = iKind.x;
-      float tail = pow(clamp((uSpan - back) / (2.0 * uSpan), 0.0, 1.0), 2.0);
+      float tail = clamp((uSpan - back) / (2.0 * uSpan), 0.0, 1.0);
+      tail *= tail;
       vertex.y += iKind.y * tail * sin(iTurn.w + back * 0.8);
       if (abs(arch) > 1e-4) {
         float angle = arch * back, height = vertex.y;
