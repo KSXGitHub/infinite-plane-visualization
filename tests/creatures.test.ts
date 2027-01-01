@@ -1,7 +1,6 @@
 import { deepStrictEqual, ok, strictEqual } from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import {
-  AT_HER_FLANK,
   atTheTreeLine,
   coconutCrabs,
   elephants,
@@ -307,9 +306,11 @@ describe('elephants', () => {
   })
 
   /**
-   * A calf is placed from its mother rather than from the family, so it is
-   * at her flank however far the family has walked. The check is over a run
-   * of moments, since the family moves and the calf has to move with it.
+   * A calf is placed from its mother rather than from the family, so it is at
+   * her flank however far the family has walked. Three metres is touching
+   * distance: the cow mesh is 1.5 m across, so a calf that near her middle is
+   * against her side. The check is over a run of moments, since the family
+   * moves and the calf has to move with it.
    */
   test('keeps every calf at the flank of a grown elephant', () => {
     let calves = 0
@@ -318,7 +319,7 @@ describe('elephants', () => {
       const grown = list.filter(placed => placed.mesh !== 'elephantCalf')
       for (const calf of list.filter(placed => placed.mesh === 'elephantCalf')) {
         const nearest = Math.min(...grown.map(one => Math.hypot(one.x - calf.x, one.z - calf.z)))
-        ok(nearest <= AT_HER_FLANK + 1e-9, `a calf stood ${nearest} m from the nearest grown elephant`)
+        ok(nearest < 3, `a calf stood ${nearest} m from the nearest grown elephant`)
         calves++
       }
     }

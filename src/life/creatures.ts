@@ -237,7 +237,7 @@ const TREE_LINE_ENOUGH = 0.6
 const ELEPHANT_GRASS = 0.3
 
 /** How far a calf's middle keeps from its mother's, in metres. */
-export const AT_HER_FLANK = 2.4
+const AT_HER_FLANK = 2.4
 
 /**
  * Whether a point is the open grass at the tree line that elephants feed on.
