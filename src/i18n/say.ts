@@ -97,7 +97,7 @@ export interface Units {
   readonly gravity: string
   /** The short form a name of the sky writes a light-year in. */
   readonly lightYearShort: string
-  /** What an angle below a ten-thousandth of a degree is written as. */
+  /** What an angle smaller than a ten-thousandth of a degree, but not zero, is written as. */
   readonly underAngle: string
 }
 
@@ -329,13 +329,14 @@ export interface Ui {
   readonly setGale: string
   readonly stormMark: string
   readonly setStorm: string
-  /** What the slider for the bearing the wind blows from is called. */
+  /** What the control for the bearing the wind blows from is called. */
   readonly windFrom: string
-  /** The four directions as the wind's slider labels them, which a sentence does not. */
+  /** The four directions as the wind's compass labels them, which a sentence does not. */
   readonly windNorth: string
   readonly windEast: string
   readonly windSouth: string
   readonly windWest: string
+  readonly setWindNorth: string
   readonly setWindEast: string
   readonly setWindSouth: string
   readonly setWindWest: string
@@ -370,7 +371,6 @@ export interface Ui {
   readonly names: string
   readonly overlays: string
   readonly eyeLine: string
-  readonly squareOutline: string
   readonly keysDrag: string
   readonly keysMove: string
   readonly keysFaster: string

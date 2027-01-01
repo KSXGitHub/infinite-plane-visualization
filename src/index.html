@@ -929,6 +929,73 @@
       .marks .label-right::before {
         left: 0;
       }
+      /* The wind's direction is set on a compass turned the way the map in
+         the corner is turned. The range that carries the bearing is kept out
+         of sight rather than taken away, since it is what a keyboard reaches
+         and what a screen reader reads the value from, and the compass wears
+         the ring that says where the focus is. */
+      .windfrom {
+        position: relative;
+        margin-bottom: 6px;
+      }
+      .windfrom input[type='range'] {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        clip-path: inset(50%);
+      }
+      .windfrom input[type='range']:focus-visible ~ .compass {
+        outline: 3px solid #fff;
+        outline-offset: 2px;
+        border-radius: 50%;
+      }
+      .compass {
+        position: relative;
+        width: min(100%, 200px);
+        aspect-ratio: 1;
+        margin: 0 auto;
+        cursor: grab;
+        touch-action: none;
+      }
+      .compass:active {
+        cursor: grabbing;
+      }
+      .compass > svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .rim {
+        fill: rgb(255 255 255/0.06);
+        stroke: var(--line);
+        stroke-width: 1;
+      }
+      .shaft {
+        stroke: var(--coral);
+        stroke-width: 3;
+      }
+      /* Fill is inherited, so the head takes its colour through the marker. */
+      .head,
+      .root {
+        fill: var(--coral);
+      }
+      /* A label rides the rim at the direction it names, so it is placed by
+         the middle of the word rather than by a corner of it. */
+      .compass .label {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        min-height: 0;
+        padding: 1px 5px;
+        background: none;
+        border-radius: 5px;
+        font-size: 13px;
+        color: var(--soft);
+      }
+      .compass .label:hover {
+        color: var(--ink);
+        background: rgb(255 255 255/0.12);
+      }
       #views {
         flex-wrap: wrap;
       }
@@ -1262,35 +1329,66 @@
             Storm
           </button>
         </div>
-        <label class="lab" for="wfrom"><span data-say="windFrom">Blowing from</span><output id="wfromo"></output></label
-        ><input id="wfrom" type="range" min="0" max="360" step="1" />
-        <div class="marks" id="wfm">
-          <span style="left: 0; transform: none; padding: 0" data-say="windNorth">North</span
-          ><button
-            class="bar"
-            id="wfe"
-            data-say="windEast"
-            data-say-attr="aria-label:setWindEast"
-            aria-label="Set to a wind from the east"
-          >
-            East</button
-          ><button
-            class="bar"
-            id="wfs"
-            data-say="windSouth"
-            data-say-attr="aria-label:setWindSouth"
-            aria-label="Set to a wind from the south"
-          >
-            South</button
-          ><button
-            class="bar"
-            id="wfw"
-            data-say="windWest"
-            data-say-attr="aria-label:setWindWest"
-            aria-label="Set to a wind from the west"
-          >
-            West</button
-          ><span style="right: 0; left: auto; transform: none; padding: 0" data-say="windNorth">North</span>
+        <label class="lab" for="wfrom"
+          ><span data-say="windFrom">Blowing from</span><output id="wfromo"></output
+        ></label>
+        <div class="windfrom">
+          <input id="wfrom" type="range" min="0" max="360" step="1" />
+          <div class="compass" id="wfc">
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <defs>
+                <marker
+                  id="wfhead"
+                  class="head"
+                  viewBox="0 0 10 10"
+                  refX="10"
+                  refY="5"
+                  markerWidth="10"
+                  markerHeight="10"
+                  markerUnits="userSpaceOnUse"
+                  orient="auto"
+                >
+                  <path d="M0 0L10 5L0 10z" />
+                </marker>
+              </defs>
+              <circle class="rim" cx="50" cy="50" r="49" />
+              <line class="shaft" id="wfshaft" x1="50" y1="50" x2="50" y2="50" marker-end="url(#wfhead)" />
+              <circle class="root" id="wfroot" cx="50" cy="50" r="3.6" />
+            </svg>
+            <button
+              class="label"
+              id="wfn"
+              data-say="windNorth"
+              data-say-attr="aria-label:setWindNorth"
+              aria-label="Set to a wind from the north"
+            >
+              North</button
+            ><button
+              class="label"
+              id="wfe"
+              data-say="windEast"
+              data-say-attr="aria-label:setWindEast"
+              aria-label="Set to a wind from the east"
+            >
+              East</button
+            ><button
+              class="label"
+              id="wfs"
+              data-say="windSouth"
+              data-say-attr="aria-label:setWindSouth"
+              aria-label="Set to a wind from the south"
+            >
+              South</button
+            ><button
+              class="label"
+              id="wfw"
+              data-say="windWest"
+              data-say-attr="aria-label:setWindWest"
+              aria-label="Set to a wind from the west"
+            >
+              West
+            </button>
+          </div>
         </div>
       </details>
       <details class="sec" id="s-life" open>
@@ -1331,11 +1429,6 @@
         <summary data-say="overlays">Overlays</summary>
         <label class="chk"
           ><input type="checkbox" id="oeye" checked /><span data-say="eyeLine">Eye-level line</span></label
-        >
-        <label class="chk"
-          ><input type="checkbox" id="osq" checked /><span data-say="squareOutline"
-            >Outline of the painted square</span
-          ></label
         >
       </details>
       <details class="sec" id="s-drawing" open>

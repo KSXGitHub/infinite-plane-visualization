@@ -63,11 +63,13 @@ export const gfmt = (say: Say, g: number): string => {
 /** An angle in degrees, as many digits as it is worth and no more. */
 export const deg = (say: Say, d: number): string => {
   const a = Math.abs(d)
-  return a < 1e-4
-    ? say.unit.underAngle
-    : a >= 10
-      ? `${count(say, Math.round(a))}°`
-      : a >= 1
-        ? `${(+a.toFixed(1)).toLocaleString(say.tag, { minimumFractionDigits: 1 })}°`
-        : `${sig(say, a, 2)}°`
+  return a === 0
+    ? `${count(say, 0)}°`
+    : a < 1e-4
+      ? say.unit.underAngle
+      : a >= 10
+        ? `${count(say, Math.round(a))}°`
+        : a >= 1
+          ? `${(+a.toFixed(1)).toLocaleString(say.tag, { minimumFractionDigits: 1 })}°`
+          : `${sig(say, a, 2)}°`
 }
