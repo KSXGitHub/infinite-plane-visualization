@@ -39,14 +39,14 @@ test pattern="":
     #!/usr/bin/env bash
     set -euo pipefail
     if [ -n "{{ pattern }}" ]; then
-      node --test --test-name-pattern="{{ pattern }}" "tests/**/*.test.ts"
+      node --test --import ./tests/glsl.ts --test-name-pattern="{{ pattern }}" "tests/**/*.test.ts"
     else
-      node --test "tests/**/*.test.ts"
+      node --test --import ./tests/glsl.ts "tests/**/*.test.ts"
     fi
 
 # Run the unit tests and report what they reached, into coverage/
 coverage: install
-    pnpm exec c8 --config .c8rc.json node --test "tests/**/*.test.ts"
+    pnpm exec c8 --config .c8rc.json node --test --import ./tests/glsl.ts "tests/**/*.test.ts"
 
 # Assemble what GitHub Pages serves: the site, with the coverage report under
 # debug/coverage/

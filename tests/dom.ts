@@ -12,7 +12,13 @@
 import { readFileSync } from 'node:fs'
 import { Window } from 'happy-dom'
 
-/** The names a module under test reads off the global object. */
+/**
+ * The names a module under test reads off the global object.
+ *
+ * The constructors are there for the `instanceof` checks the modules make,
+ * and the rest for `src/boot.ts`, which reads the page it was loaded into
+ * rather than being handed one.
+ */
 const GLOBALS = [
   'Element',
   'Event',
@@ -27,10 +33,17 @@ const GLOBALS = [
   'Node',
   'PointerEvent',
   'WheelEvent',
+  'document',
+  'localStorage',
+  'matchMedia',
+  'navigator',
+  'window',
 ] as const
 
 export interface Page {
   readonly doc: Document
+  /** Say that the viewer has asked for less movement. */
+  readonly reduceMotion: () => void
   /** Undo the globals this page installed. */
   readonly close: () => void
 }
@@ -39,8 +52,14 @@ export interface Page {
  * Parse `src/index.html` into a document, with the page's own globals in
  * place for as long as it is open.
  */
-export const openPage = (): Page => {
-  const win = new Window({ url: 'https://example.com/' })
+/**
+ * The page, in a window of that width.
+ *
+ * `src/boot.ts` reads the width to decide whether the controls start shut, so
+ * a test of that decision opens the page at a width of its own.
+ */
+export const openPage = (width = 1024): Page => {
+  const win = new Window({ url: 'https://example.com/', width })
   win.document.write(readFileSync(new URL('../src/index.html', import.meta.url), 'utf8'))
   const had = new Map<string, unknown>()
   for (const name of GLOBALS) {
@@ -53,6 +72,9 @@ export const openPage = (): Page => {
   const doc = win.document as unknown as Document
   return {
     doc,
+    reduceMotion: () => {
+      win.happyDOM.settings.device.prefersReducedMotion = 'reduce'
+    },
     close: () => {
       for (const [name, was] of had) {
         if (was === undefined) {
