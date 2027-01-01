@@ -125,7 +125,6 @@ export const EN: Say = {
     overlays: 'Overlays',
     eyeLine: 'Eye-level line',
     squareOutline: 'Outline of the painted square',
-    sphereOverlay: 'Sphere of view',
     keysDrag: 'Drag to look, scroll to zoom',
     keysMove: 'move,',
     keysFaster: 'faster',

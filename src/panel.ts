@@ -115,6 +115,8 @@ export interface Panel {
   /** The map in the corner, its fold button, and the box holding both. */
   readonly mapBox: HTMLElement
   readonly mapFold: HTMLButtonElement
+  /** The sphere of view's own fold button. */
+  readonly sphereFold: HTMLButtonElement
   readonly mapIn: HTMLButtonElement
   readonly mapOut: HTMLButtonElement
   readonly map: HTMLCanvasElement
@@ -143,7 +145,6 @@ const CHECKS: readonly (readonly [string, FlagKey])[] = [
   ['dfull', 'full'],
   ['oeye', 'eye'],
   ['osq', 'sq'],
-  ['oball', 'ball'],
   ['kstars', 'stars'],
   ['kplanets', 'planets'],
   ['kgalaxies', 'galaxies'],
@@ -292,6 +293,7 @@ export const findPanel = (doc: Document): Panel => {
     naturalMark: buttonById(doc, 'fvn'),
     mapBox: byId(doc, 'minibox'),
     mapFold: buttonById(doc, 'mmin'),
+    sphereFold: buttonById(doc, 'bmin'),
     mapIn: buttonById(doc, 'mzin'),
     mapOut: buttonById(doc, 'mzout'),
     map: canvasById(doc, 'mini'),
@@ -386,7 +388,6 @@ export const refresh = (panel: Panel, words: Say, state: Sandbox, status: Status
   }
 
   panel.skyHint.textContent = say.skyHint
-  panel.ballBox.style.visibility = state.ball ? '' : 'hidden'
   panel.stage.style.setProperty('--rb', `${panel.read.offsetHeight}px`)
 
   panel.card.ownerDocument.body.classList.toggle('shut', Boolean(state.shut))
@@ -400,6 +401,9 @@ export const refresh = (panel: Panel, words: Say, state: Sandbox, status: Status
   panel.mapBox.classList.toggle('min', Boolean(state.mapMin))
   label(panel.mapFold, say.mapFold)
   panel.mapFold.setAttribute('aria-expanded', String(say.mapOpen))
+  panel.ballBox.classList.toggle('min', !state.ball)
+  label(panel.sphereFold, say.sphereFold)
+  panel.sphereFold.setAttribute('aria-expanded', String(say.sphereOpen))
   label(panel.minimise, say.minimise)
   panel.minimise.setAttribute('aria-expanded', String(say.expanded))
   const q = note(words, state)
@@ -607,6 +611,12 @@ export const bindPanel = (panel: Panel, state: Sandbox, on: Handlers): void => {
 
   panel.mapFold.addEventListener('click', () => {
     state.mapMin = state.mapMin ? 0 : 1
+    on.refresh()
+    on.dirty()
+  })
+
+  panel.sphereFold.addEventListener('click', () => {
+    state.ball = state.ball ? 0 : 1
     on.refresh()
     on.dirty()
   })

@@ -126,7 +126,6 @@ export const VI: Say = {
     overlays: 'Lớp phủ',
     eyeLine: 'Đường ngang tầm mắt',
     squareOutline: 'Viền của hình vuông sơn trên mặt đất',
-    sphereOverlay: 'Quả cầu thị giác',
     keysDrag: 'Kéo để nhìn quanh, lăn chuột để phóng to thu nhỏ',
     keysMove: 'để di chuyển,',
     keysFaster: 'để đi nhanh hơn',
