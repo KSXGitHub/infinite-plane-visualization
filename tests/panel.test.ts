@@ -1,10 +1,12 @@
-import { deepStrictEqual, ok, strictEqual } from 'node:assert/strict'
+import { deepStrictEqual, ok, strictEqual, throws } from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import { EN } from '../src/i18n/en.ts'
 import { VI } from '../src/i18n/vi.ts'
 import { bindPanel, findPanel, type Handlers, type Panel, refresh, speak, type Status } from '../src/panel.ts'
-import { CLEAR, fovTo, HEAVY_MIST, heightTo, naturalFov, ONE_G } from '../src/scales.ts'
+import { ISOMETRIC_PITCH } from '../src/panel/wording.ts'
+import { CLEAR, fovTo, frameTo, HEAVY_MIST, heightTo, LIGHT_MIST, MIST, naturalFov, ONE_G } from '../src/scales.ts'
 import { initial, type Sandbox } from '../src/state.ts'
+import { SQUARE_VIEW } from '../src/world.ts'
 import { openPage, type Page } from './dom.ts'
 
 /** A resting page: both sky catalogues read, no slider held, in English. */
@@ -91,6 +93,35 @@ describe('the sliders', () => {
     page.close()
   })
 
+  /** At the bottom of its track the gravity is off rather than very weak. */
+  test('turns the gravity off at the bottom of its track', () => {
+    const { panel, state, page } = bound({ g: 1 })
+    slide(panel.grav, 0)
+    strictEqual(state.g, 0)
+    page.close()
+  })
+
+  /**
+   * A finger dragging past one gravity lands on it rather than beside it,
+   * which a value set any other way does not.
+   */
+  test('snaps a dragged gravity to one gravity', () => {
+    const page = openPage()
+    const panel = findPanel(page.doc)
+    const state = initial()
+    bindPanel(panel, state, {
+      dirty: () => {},
+      halt: () => {},
+      go: () => {},
+      dragging: () => true,
+      refresh: () => {},
+      speak: () => {},
+    })
+    slide(panel.grav, ONE_G + 0.01)
+    strictEqual(state.g, 1)
+    page.close()
+  })
+
   /** A slider the viewer is not holding is written back from the state. */
   test('writes the state back into the controls', () => {
     const { panel, settle, page } = bound({ b: 0, h: 19.5, fov: 42 })
@@ -113,10 +144,15 @@ describe('the slider marks', () => {
     strictEqual(state.h, 0)
     panel.standingMark.click()
     ok(Math.abs(state.h - 1.7) < 1e-9, `height: ${state.h}`)
-    panel.clearMark.click()
-    strictEqual(state.air, CLEAR)
-    panel.heavyMistMark.click()
-    strictEqual(state.air, HEAVY_MIST)
+    for (const [mark, air] of [
+      [panel.clearMark, CLEAR],
+      [panel.lightMistMark, LIGHT_MIST],
+      [panel.mistMark, MIST],
+      [panel.heavyMistMark, HEAVY_MIST],
+    ] as const) {
+      mark.click()
+      strictEqual(state.air, air, mark.id)
+    }
     page.close()
   })
 
@@ -229,17 +265,262 @@ describe('the tour', () => {
     page.close()
   })
 
-  test('folds the card down to its button', () => {
+  test('folds the card down to its button and back', () => {
     const { panel, state, settle, page } = bound()
     panel.minimise.click()
     strictEqual(state.min, 1)
     settle()
     ok(panel.card.classList.contains('min'))
+    panel.minimise.click()
+    strictEqual(state.min, 0)
     page.close()
   })
 })
 
+describe('the ground and the views', () => {
+  test('picks the ground the buttons offer', () => {
+    const { panel, state, calls, page } = bound()
+    for (const [value, world] of [
+      ['2', 2],
+      ['1', 1],
+      ['0', 0],
+    ] as const) {
+      panel.world.querySelector(`button[data-v="${value}"]`)?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      strictEqual(state.world, world)
+    }
+    strictEqual(calls.dirty, 3)
+    page.close()
+  })
+
+  /** A press on the gap between two buttons names no ground. */
+  test('ignores a press that lands beside a button', () => {
+    const { panel, state, calls, page } = bound({ world: 0 })
+    panel.world.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    strictEqual(state.world, 0)
+    strictEqual(calls.dirty, 0)
+    page.close()
+  })
+
+  /**
+   * A press can land on a run of text rather than on an element, which names
+   * no button either.
+   */
+  test('ignores a press that lands on a run of text', () => {
+    const { panel, state, calls, page } = bound({ world: 0 })
+    const text = page.doc.createTextNode(' ')
+    panel.world.append(text)
+    text.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    strictEqual(state.world, 0)
+    strictEqual(calls.dirty, 0)
+    page.close()
+  })
+
+  /**
+   * Each parallel view sets the camera to one of the four the buttons name,
+   * and every one of them is a parallel projection, which `b` at 1 is.
+   */
+  test('turns the camera to each parallel view', () => {
+    for (const [value, yaw, pitch] of [
+      ['iso', 45, ISOMETRIC_PITCH],
+      ['under', 45, -ISOMETRIC_PITCH],
+      ['top', 0, -90],
+      ['edge', 0, 0],
+    ] as const) {
+      const { panel, state, page } = bound({ b: 0, h: 1.7, x: 0, z: 0 })
+      panel.views.querySelector(`button[data-v="${value}"]`)?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      strictEqual(state.b, 1, value)
+      strictEqual(state.yaw, yaw, value)
+      ok(Math.abs(state.pitch - pitch) < 1e-9, `${value}: ${state.pitch}`)
+      page.close()
+    }
+  })
+
+  /**
+   * Seen edge-on the plane is one line, so the focus point sits on it. The
+   * camera starts parallel, where the retreat that would zero the focus point
+   * on its own way does not run.
+   */
+  test('puts the focus point on the plane for the edge-on view', () => {
+    const { panel, state, page } = bound({ b: 1, Fy: 40 })
+    panel.views.querySelector('button[data-v="edge"]')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    strictEqual(state.Fy, 0)
+    page.close()
+  })
+
+  /**
+   * A camera at the eye is moved back to see anything at all, and from near
+   * the painted square it is moved to the view of the square rather than to
+   * wherever it happened to be standing.
+   */
+  test('retreats a camera that was at the eye', () => {
+    const { panel, state, page } = bound({ b: 0, h: 1.7, x: 2, z: 2 })
+    panel.views.querySelector('button[data-v="iso"]')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    strictEqual(state.D, 70)
+    page.close()
+  })
+
+  test('leaves a camera far from the square looking at what is in front of it', () => {
+    const { panel, state, page } = bound({ b: 0, h: 1.7, x: 4000, z: 0 })
+    panel.views.querySelector('button[data-v="top"]')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    ok(state.x !== SQUARE_VIEW.x || state.z !== SQUARE_VIEW.z, 'it should not have jumped to the square')
+    page.close()
+  })
+
+  /** A field of view far from the middle of its range is brought back to 50. */
+  test('brings a wide field of view back', () => {
+    const { panel, state, page } = bound({ b: 0, fov: 110 })
+    panel.views.querySelector('button[data-v="iso"]')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    strictEqual(state.fov, 50)
+    page.close()
+  })
+
+  test('ignores a press that names no view', () => {
+    const { panel, state, page } = bound({ b: 0 })
+    panel.views.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    strictEqual(state.b, 0)
+    page.close()
+  })
+})
+
+describe('the remaining controls', () => {
+  test('sets the air from its slider', () => {
+    const { panel, state, page } = bound()
+    slide(panel.air, 0.7)
+    ok(Math.abs(state.air - 0.7) < 1e-9, `air: ${state.air}`)
+    page.close()
+  })
+
+  /**
+   * Away from the eye the first slider is the frame's own height, which the
+   * camera distance carries at a fixed field of view.
+   */
+  test('sets the frame height rather than the eye height for a retreated camera', () => {
+    const { panel, state, page } = bound({ b: 0.5, D: 70, fov: 50, h: 1.7 })
+    slide(panel.size, frameTo(30))
+    ok(Math.abs(state.D - 30 / (2 * Math.tan((50 * Math.PI) / 360))) < 1e-6, `distance: ${state.D}`)
+    strictEqual(state.h, 1.7)
+    page.close()
+  })
+
+  test('sets one gravity from its button', () => {
+    const { panel, state, page } = bound({ g: 0 })
+    panel.oneG.click()
+    strictEqual(state.g, 1)
+    page.close()
+  })
+
+  test('turns a flag on and off from its checkbox', () => {
+    const { panel, state, page } = bound({ ball: 0 })
+    const box = panel.checks.get('ball')
+    ok(box)
+    box.checked = true
+    box.dispatchEvent(new Event('change', { bubbles: true }))
+    strictEqual(state.ball, 1)
+    box.checked = false
+    box.dispatchEvent(new Event('change', { bubbles: true }))
+    strictEqual(state.ball, 0)
+    page.close()
+  })
+})
+
+describe('writing the state back', () => {
+  /** A slider the viewer is holding keeps the value their finger set. */
+  test('leaves a slider alone while it is being dragged', () => {
+    const page = openPage()
+    const panel = findPanel(page.doc)
+    const state = Object.assign(initial(), { b: 0, h: 19.5 })
+    panel.size.value = '0.123'
+    panel.size.focus()
+    refresh(panel, EN, state, { ...READY, dragging: true })
+    strictEqual(panel.size.value, '0.123')
+    refresh(panel, EN, state, READY)
+    ok(Math.abs(Number(panel.size.value) - heightTo(19.5)) < 1e-6)
+    page.close()
+  })
+
+  /** The ground mark says nothing once the slider is a frame height. */
+  test('hides the height marks for a retreated camera', () => {
+    const { panel, page } = bound({ b: 0.5, D: 70 })
+    refresh(panel, EN, Object.assign(initial(), { b: 0.5, D: 70 }), READY)
+    strictEqual(panel.heightMarks.style.visibility, 'hidden')
+    page.close()
+  })
+
+  /** A view button shows as pressed while the camera is in that view. */
+  test('marks the view the camera is in', () => {
+    const { panel, page } = bound()
+    const state = Object.assign(initial(), { b: 1, yaw: 0, pitch: -90 })
+    refresh(panel, EN, state, READY)
+    strictEqual(panel.views.querySelector('button[data-v="top"]')?.getAttribute('aria-pressed'), 'true')
+    strictEqual(panel.views.querySelector('button[data-v="iso"]')?.getAttribute('aria-pressed'), 'false')
+    page.close()
+  })
+
+  /** The sphere of view is drawn only while it is turned on. */
+  test('hides the sphere of view when it is off', () => {
+    const { panel, page } = bound()
+    refresh(panel, EN, Object.assign(initial(), { ball: 0 }), READY)
+    strictEqual(panel.ballBox.style.visibility, 'hidden')
+    refresh(panel, EN, Object.assign(initial(), { ball: 1 }), READY)
+    strictEqual(panel.ballBox.style.visibility, '')
+    page.close()
+  })
+})
+
+describe('reading the markup', () => {
+  /**
+   * The page and the panel are written apart, so a control that goes missing
+   * or changes kind is caught when the panel is read rather than when a
+   * viewer presses it.
+   */
+  test('says which element is missing', () => {
+    const page = openPage()
+    page.doc.getElementById('fov')?.remove()
+    throws(() => findPanel(page.doc), /no element with the id fov/)
+    page.close()
+  })
+
+  test('says which element is not the kind it has to be', () => {
+    for (const [id, complaint] of [
+      ['fov', /fov is not an input/],
+      ['next', /next is not a button/],
+      ['mini', /mini is not a canvas/],
+      ['pick', /pick is not a details/],
+      ['fovo', /fovo is not an output/],
+    ] as const) {
+      const page = openPage()
+      const found = page.doc.getElementById(id)
+      ok(found)
+      const stand = page.doc.createElement('section')
+      stand.id = id
+      // The stand-in keeps the children, because the panel reads some of them
+      // by their own id and would otherwise report one of those missing.
+      stand.append(...found.childNodes)
+      found.replaceWith(stand)
+      throws(() => findPanel(page.doc), complaint)
+      page.close()
+    }
+  })
+})
+
 describe('the language menu', () => {
+  /** A menu left open covers the plane, so a press anywhere else shuts it. */
+  test('shuts when a press lands outside it', () => {
+    const { panel, page } = bound()
+    panel.pick.open = true
+    page.doc.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    strictEqual(panel.pick.open, false)
+    page.close()
+  })
+
+  test('stays open for a press inside it', () => {
+    const { panel, page } = bound()
+    panel.pick.open = true
+    panel.langs.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    strictEqual(panel.pick.open, true)
+    page.close()
+  })
+
   test('asks for the language the viewer picked', () => {
     const { panel, calls, page } = bound()
     const vietnamese = panel.langs.querySelector('button[data-l="vi"]')
