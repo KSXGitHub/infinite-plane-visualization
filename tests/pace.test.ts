@@ -2,94 +2,313 @@ import { ok, strictEqual } from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import { COARSEST, Pace } from '../src/pace.ts'
 
-/** Frame times, in ms, that the drawing is decided from. */
-const SLOW_FRAME = 40
-const FAST_FRAME = 10
-const EASY_FRAME = 22
+/** How long a 60 Hz display leaves between frames, in ms. */
+const SIXTY = 1000 / 60
+
+/** How long a 30 Hz display leaves between frames, in ms. */
+const THIRTY = 1000 / 30
+
+/** A frame so slow that it is late whatever the display leaves between them. */
+const STALLED = 200
+
+/** A frame late on a 60 Hz display, and short enough to be read as a period. */
+const LATE_FRAME = SIXTY * 3
+
+/** A frame on a 60 Hz display that is neither late nor punctual. */
+const MIDDLING = SIXTY * 1.3
+
+/** A pacer that has seen a 60 Hz display and shrunk one step under late frames. */
+const shrunk = (): Pace => {
+  const pace = new Pace()
+  feed(pace, SIXTY, 100)
+  feed(pace, LATE_FRAME, 9)
+  strictEqual(pace.quality, 0.8)
+  strictEqual(pace.period, SIXTY)
+  return pace
+}
+
+/** Feed one interval to a pacer a number of times. */
+const feed = (pace: Pace, ms: number, frames: number): Pace => {
+  for (let i = 0; i < frames; i++) {
+    pace.measure(ms)
+  }
+  return pace
+}
+
+/**
+ * Drive a pacer over a scene of a given cost on a display of a given period,
+ * and report the fraction it settles on.
+ *
+ * The cost falls with the pixel count, which is the square of the fraction,
+ * and the interval is a whole number of the display's periods because the
+ * frame waits for one. So the pacer is driven by what it did to the last
+ * frame rather than by a trace written in advance, which is the only way the
+ * two readings of one interval can be told apart.
+ */
+const settle = (period: number, cost: number, frames: number): Pace => {
+  const pace = new Pace()
+  for (let i = 0; i < frames; i++) {
+    const work = cost * pace.quality * pace.quality
+    pace.measure(period * Math.max(1, Math.ceil(work / period)))
+  }
+  return pace
+}
 
 describe('how coarsely the frame is drawn', () => {
-  test('draws at every pixel until the frames run slow', () => {
-    const pace = new Pace()
-    strictEqual(pace.quality, 1)
-    for (let i = 0; i < 100; i++) {
-      pace.measure(EASY_FRAME)
-    }
+  test('draws at every pixel until the frames run late', () => {
+    const pace = feed(new Pace(), SIXTY, 100)
     strictEqual(pace.quality, 1)
   })
 
-  /**
-   * A run of slow frames shrinks the drawing, and a single fast frame in the
-   * middle of that run starts the count again.
-   */
-  test('shrinks the drawing after a run of slow frames', () => {
+  test('shrinks the drawing after a run of late frames', () => {
     const pace = new Pace()
-    for (let i = 0; i < 9; i++) {
-      pace.measure(SLOW_FRAME)
-    }
+    feed(pace, SIXTY, 100)
+    feed(pace, SIXTY * 2, 9)
     ok(pace.quality < 1, `quality: ${pace.quality}`)
   })
 
-  test('starts the count again where a frame comes back fast', () => {
+  test('starts the count again where a frame comes back punctual', () => {
     const pace = new Pace()
-    for (let i = 0; i < 8; i++) {
-      pace.measure(SLOW_FRAME)
-    }
-    pace.measure(FAST_FRAME)
-    for (let i = 0; i < 8; i++) {
-      pace.measure(SLOW_FRAME)
-    }
+    feed(pace, SIXTY, 100)
+    feed(pace, SIXTY * 2, 8)
+    pace.measure(SIXTY)
+    feed(pace, SIXTY * 2, 8)
     strictEqual(pace.quality, 1)
   })
 
   test('shrinks the drawing no further than the coarsest it draws at', () => {
-    const pace = new Pace()
-    for (let i = 0; i < 2000; i++) {
-      pace.measure(SLOW_FRAME)
-    }
-    ok(pace.quality >= COARSEST, `quality: ${pace.quality}`)
+    strictEqual(feed(new Pace(), STALLED, 2000).quality, COARSEST)
   })
 
-  /** A long run of fast frames grows the drawing back to every pixel. */
-  test('grows the drawing back after a long run of fast frames', () => {
-    const pace = new Pace()
-    for (let i = 0; i < 2000; i++) {
-      pace.measure(SLOW_FRAME)
-    }
-    const shrunk = pace.quality
-    for (let i = 0; i < 241; i++) {
-      pace.measure(FAST_FRAME)
-    }
-    ok(pace.quality > shrunk, `quality: ${pace.quality}`)
+  test('grows the drawing back after a long run of punctual frames', () => {
+    const pace = feed(new Pace(), STALLED, 2000)
+    feed(pace, SIXTY, 400)
+    ok(pace.quality > COARSEST, `quality: ${pace.quality}`)
   })
 
   test('grows the drawing no further than every pixel', () => {
-    const pace = new Pace()
-    for (let i = 0; i < 2000; i++) {
-      pace.measure(SLOW_FRAME)
-    }
+    const pace = feed(new Pace(), STALLED, 2000)
     strictEqual(pace.quality, COARSEST)
-    for (let i = 0; i < 20000; i++) {
-      pace.measure(FAST_FRAME)
-    }
+    feed(pace, SIXTY, 20000)
     strictEqual(pace.quality, 1)
   })
 
   /**
-   * A frame that is neither slow nor fast holds the drawing where it is,
+   * A frame that is neither late nor punctual holds the drawing where it is,
    * which is what the gap between the two thresholds is for.
    */
-  test('holds the drawing where a frame is neither slow nor fast', () => {
-    const pace = new Pace()
-    for (let i = 0; i < 2000; i++) {
-      pace.measure(SLOW_FRAME)
-    }
-    const shrunk = pace.quality
-    for (let i = 0; i < 2000; i++) {
-      pace.measure(EASY_FRAME)
-    }
-    strictEqual(pace.quality, shrunk)
+  test('holds the drawing where a frame is neither late nor punctual', () => {
+    const pace = shrunk()
+    feed(pace, MIDDLING, 500)
+    strictEqual(pace.quality, 0.8)
   })
 
+  /**
+   * A cadence the page keeps for long enough becomes the period it is judged
+   * against, because a display that has left that long between every frame
+   * for twenty seconds is a display that refreshes that slowly.
+   */
+  test('takes a cadence held long enough as the period itself', () => {
+    const pace = shrunk()
+    feed(pace, MIDDLING, 2000)
+    strictEqual(pace.period, MIDDLING)
+    strictEqual(pace.quality, 1)
+  })
+
+  /** A page with no period of its own to measure against still shrinks. */
+  test('shrinks for frames too slow for any display, with no period measured', () => {
+    const pace = feed(new Pace(), STALLED, 20)
+    strictEqual(pace.period, Infinity)
+    ok(pace.quality < 1, `quality: ${pace.quality}`)
+  })
+
+  test('grows only after the whole run of punctual frames', () => {
+    const pace = shrunk()
+    feed(pace, SIXTY, 240)
+    strictEqual(pace.quality, 0.8)
+    pace.measure(SIXTY)
+    strictEqual(pace.quality, 1)
+  })
+
+  /** One late frame takes back part of the run towards growing, not all of it. */
+  test('sets a run towards growing back by part of it for one late frame', () => {
+    const pace = shrunk()
+    feed(pace, SIXTY, 100)
+    pace.measure(LATE_FRAME)
+    feed(pace, SIXTY, 141)
+    strictEqual(pace.quality, 0.8)
+    feed(pace, SIXTY, 30)
+    strictEqual(pace.quality, 1)
+  })
+
+  /** An interval shorter than any display refreshes is no display's period. */
+  test('reads no period from an interval shorter than a display can refresh', () => {
+    const pace = new Pace()
+    feed(pace, SIXTY, 50)
+    pace.measure(0)
+    strictEqual(pace.period, SIXTY)
+  })
+
+  /**
+   * The display's own period is the shortest interval the frames have shown,
+   * because nothing the drawing does can make a display refresh sooner.
+   */
+  test('reads the display period as the shortest interval it has seen', () => {
+    const pace = new Pace()
+    feed(pace, SIXTY * 2, 50)
+    strictEqual(pace.period, SIXTY * 2)
+    pace.measure(SIXTY)
+    strictEqual(pace.period, SIXTY)
+    feed(pace, SIXTY * 2, 50)
+    strictEqual(pace.period, SIXTY)
+  })
+})
+
+describe('a display slower than the drawing can answer for', () => {
+  /**
+   * Drawing fewer pixels cannot make a 30 Hz display arrive sooner, so a
+   * scene that already fits inside its period is drawn at every pixel however
+   * long the page is left open. The drawing asks once by shrinking a step,
+   * and puts itself back when the frames come in no sooner for it.
+   */
+  test('draws at every pixel on a slow display a light scene fits inside', () => {
+    strictEqual(settle(THIRTY, 4, 4000).quality, 1)
+  })
+
+  /** One stall must not coarsen a display no frame of which is ever quick. */
+  test('grows back after one stall on a display slower than 52 Hz', () => {
+    const pace = new Pace()
+    feed(pace, 40, 10)
+    feed(pace, 1000 / 48, 3000)
+    strictEqual(pace.quality, 1)
+  })
+
+  /**
+   * A question whose answer was that the drawing is no cause makes the next
+   * question wait longer, so the step it shrinks by to ask thins out instead
+   * of returning at one rate for as long as the page is open.
+   */
+  test('asks about the drawing less often each time the answer is no', () => {
+    const pace = new Pace()
+    const asked: number[] = []
+    let was = pace.quality
+    for (let i = 0; i < 24000; i++) {
+      const work = 4 * pace.quality * pace.quality
+      pace.measure(THIRTY * Math.max(1, Math.ceil(work / THIRTY)))
+      if (pace.quality < was) {
+        asked.push(i)
+      }
+      was = pace.quality
+    }
+    ok(asked.length > 1, 'the drawing should ask more than once')
+    const early = asked.filter(i => i < 12000).length
+    const late = asked.filter(i => i >= 12000).length
+    ok(early > late, `asked ${early} times in the first half and ${late} in the second`)
+  })
+
+  test('holds every pixel on a 48 Hz display that never drops a frame', () => {
+    strictEqual(settle(1000 / 48, 4, 4000).quality, 1)
+  })
+})
+
+describe('a scene the display has no room for', () => {
+  /** One step of the drawing is enough for a scene a little over the period. */
+  test('shrinks one step for a scene a 60 Hz display nearly fits', () => {
+    const pace = settle(SIXTY, 25, 4000)
+    strictEqual(pace.quality, 0.8)
+    strictEqual(pace.period, SIXTY)
+  })
+
+  test('shrinks as far as a scene far over the period needs', () => {
+    const pace = settle(SIXTY, 60, 4000)
+    ok(pace.quality > COARSEST && pace.quality < 0.7, `quality: ${pace.quality}`)
+    strictEqual(pace.period, SIXTY)
+  })
+
+  /**
+   * A page whose frames have never once arrived in time gives the intervals a
+   * slow display gives, so the drawing shrinks a step to ask which it is, and
+   * keeps the step where the frames come in sooner for it.
+   */
+  test('shrinks for a scene that was over the period from the first frame', () => {
+    const pace = settle(1000 / 120, 20, 6000)
+    ok(pace.quality < 1, `quality: ${pace.quality}`)
+  })
+
+  /**
+   * A scene costing a little more than a slow display allows grows, stutters
+   * and shrinks back, and each growth that stutters makes the next one wait
+   * longer, so the stutters thin out instead of running for as long as the
+   * page is open.
+   */
+  test('waits longer before growing again where a growth went late at once', () => {
+    const pace = shrunk()
+    feed(pace, SIXTY, 241)
+    strictEqual(pace.quality, 1)
+    feed(pace, LATE_FRAME, 9)
+    strictEqual(pace.quality, 0.8)
+    // The growth before these late frames did not last, so the run towards
+    // the next one is three times as long as the first.
+    feed(pace, SIXTY, 241)
+    strictEqual(pace.quality, 0.8)
+    feed(pace, SIXTY, 481)
+    strictEqual(pace.quality, 1)
+  })
+
+  /** A growth undone is not a growth that lasted, however long the page runs on. */
+  test('holds the longer run after a growth undone, however long it runs on', () => {
+    const pace = shrunk()
+    feed(pace, SIXTY, 241)
+    feed(pace, LATE_FRAME, 9)
+    strictEqual(pace.quality, 0.8)
+    // A punctual frame every twelfth keeps the period at what the display
+    // refreshes at without reaching the run a growth takes.
+    for (let i = 0; i < 100; i++) {
+      pace.measure(SIXTY)
+      feed(pace, MIDDLING, 11)
+    }
+    strictEqual(pace.period, SIXTY)
+    feed(pace, SIXTY, 241)
+    strictEqual(pace.quality, 0.8)
+  })
+
+  /** The question about the drawing watches a run of frames before it answers. */
+  test('watches a run of frames before answering the question', () => {
+    const pace = new Pace()
+    let asked = 0
+    for (let i = 0; i < 2000 && pace.quality === 1; i++) {
+      pace.measure(THIRTY)
+      asked = i
+    }
+    ok(pace.quality < 1, 'the drawing should shrink a step to ask')
+    let watched = 0
+    while (pace.quality < 1 && watched < 2000) {
+      pace.measure(THIRTY)
+      watched++
+    }
+    ok(watched > 2 && watched <= 122, `watched ${watched} frames after asking at ${asked}`)
+  })
+
+  test('grows less often each time a growth stutters', () => {
+    const pace = new Pace()
+    const grew: number[] = []
+    let was = pace.quality
+    for (let i = 0; i < 12000; i++) {
+      const work = 40 * pace.quality * pace.quality
+      pace.measure(THIRTY * Math.max(1, Math.ceil(work / THIRTY)))
+      if (pace.quality > was) {
+        grew.push(i)
+      }
+      was = pace.quality
+    }
+    ok(grew.length > 1, 'the drawing should try growing back more than once')
+    const early = grew.filter(i => i < 6000).length
+    const late = grew.filter(i => i >= 6000).length
+    ok(early > late, `grew ${early} times in the first half and ${late} in the second`)
+  })
+})
+
+describe('the rate it reports', () => {
   /** The first frame measured is the whole of the rate it reports. */
   test('reports the rate of the first frame it is given', () => {
     const pace = new Pace()
