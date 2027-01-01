@@ -180,6 +180,24 @@ export const VI: Say = {
       } GPU nghỉ khi không có gì chuyển động.`,
   },
 
+  region: {
+    sunriseSea: 'Biển Bình Minh',
+    sunsetWood: 'Rừng Hoàng Hôn',
+    longShore: 'Bờ Dài',
+    greenMeadows: 'Đồng Cỏ Xanh',
+    barePlain: 'Mặt Phẳng Trơ',
+  },
+  place: {
+    datumPoint: 'Điểm Mốc',
+    paintedSquare: 'Ô Vuông Sơn',
+    northLine: 'Tuyến Bắc',
+    coastRoad: 'Đường Ven Biển',
+    longshoreDock: 'Cảng Bờ Dài',
+    slipwayShed: 'Nhà Kho Triền Đà',
+    containerYard: 'Bãi Công-te-nơ',
+    quayCranes: 'Cần Cẩu Bến',
+    beaconLine: 'Dãy Cột Hiệu',
+  },
   compass: { north: 'bắc', east: 'đông', south: 'nam', west: 'tây' },
   compassMark: { north: 'B', east: 'Đ', south: 'N', west: 'T' },
   name: {

@@ -11,6 +11,7 @@
  */
 
 import type { Cardinal } from '../compass.ts'
+import type { PlaceKey, RegionKey } from '../places.ts'
 
 /** The things the crosshair names. */
 export type NameKey =
@@ -284,6 +285,10 @@ export interface Say {
   readonly readout: ReadoutWords
   readonly horizon: HorizonWords
   readonly panel: PanelWords
+  /** What each stretch of the plane is called. */
+  readonly region: Readonly<Record<RegionKey, string>>
+  /** What each built thing on the plane is called. */
+  readonly place: Readonly<Record<PlaceKey, string>>
   /** What each direction is called. */
   readonly compass: Readonly<Record<Cardinal, string>>
   /** The letter each direction is marked with, where a name will not fit. */

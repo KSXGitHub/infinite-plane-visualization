@@ -177,6 +177,24 @@ export const EN: Say = {
       } The GPU rests when nothing moves.`,
   },
 
+  region: {
+    sunriseSea: 'Sunrise Sea',
+    sunsetWood: 'Sunset Wood',
+    longShore: 'The Long Shore',
+    greenMeadows: 'The Green Meadows',
+    barePlain: 'The Bare Plain',
+  },
+  place: {
+    datumPoint: 'Datum Point',
+    paintedSquare: 'The Painted Square',
+    northLine: 'The North Line',
+    coastRoad: 'The Coast Road',
+    longshoreDock: 'Longshore Dock',
+    slipwayShed: 'Slipway Shed',
+    containerYard: 'Container Yard',
+    quayCranes: 'Quay Cranes',
+    beaconLine: 'The Beacon Line',
+  },
   compass: { north: 'north', east: 'east', south: 'south', west: 'west' },
   compassMark: { north: 'N', east: 'E', south: 'S', west: 'W' },
   name: {
