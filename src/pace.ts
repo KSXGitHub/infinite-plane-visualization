@@ -178,7 +178,7 @@ export class Pace {
     }
     this.slow = 0
     if (this.fast > 0 && this.fast % STUCK === 0) {
-      // A punctual stretch this long means the drawing is affordable after
+      // A punctual stretch this long says the drawing is affordable after
       // all, so the next growth may be as eager as the first. Without it the
       // wait an undone growth lengthened is never taken back, and a few
       // expensive moments leave the page drawing small for the rest of the

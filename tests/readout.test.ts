@@ -240,3 +240,83 @@ test('names the underside of the ground from below it', () => {
   const r = describe(scene(sandbox({ b: 0, h: -6, yaw: 0, pitch: 7 })))
   ok(r.aimed.startsWith('Underside of the ground,'), r.aimed)
 })
+
+group('what the crosshair reports with the camera pulled back', () => {
+  /**
+   * Pulled back to parallel, every sight line runs the same way, so there is
+   * no angle off the axis to report and the distance is measured from the
+   * focus point rather than from an eye.
+   */
+  test('measures a named body from the focus point', () => {
+    const r = describe(
+      scene(sandbox({ b: 1, D: 4000, Fy: 0, pitch: -35 }), {
+        aim: { name: 'Vega', d: 2.4e17, s: 1, m: 0.03 },
+      }),
+    )
+    ok(r.aimed.startsWith('Vega, '), r.aimed)
+    match(r.aimed, /from here/)
+  })
+
+  /**
+   * Pulled back to parallel, a living thing on the axis is named with no
+   * distance at all, because every sight line runs the same way and the thing
+   * is as far from one as from another.
+   */
+  test('names a living thing on the axis with no distance', () => {
+    const at: Vec3 = [0, 1.7, -4000]
+    const items: readonly Item[] = [{ name: 'Gull', at, radius: 40 }]
+    const r = describe(scene(sandbox({ b: 1, D: 4000, Fy: 1.7, yaw: 180, pitch: 0 }), { items }))
+    ok(r.aimed.startsWith('Gull, '), r.aimed)
+    ok(!r.aimed.includes(' away'), r.aimed)
+  })
+
+  /**
+   * A living thing is measured from the focus point too, and the nearest one
+   * the crosshair covers is the one named. Two gulls on the same sight line,
+   * one of them twice as far, name the near one.
+   */
+  test('names the nearer of two living things on one sight line', () => {
+    const near: Vec3 = [0, 1.7, -50]
+    const far: Vec3 = [0, 1.7, -100]
+    // The near one is named first, so only the test against what is already
+    // the nearest keeps it rather than the list's own order.
+    const items: readonly Item[] = [
+      { name: 'Egret', at: near, radius: 0.3 },
+      { name: 'Gull', at: far, radius: 0.3 },
+    ]
+    const r = describe(scene(sandbox({ b: 0, h: 1.7, yaw: 180, pitch: 0 }), { items }))
+    ok(r.aimed.startsWith('Egret, '), r.aimed)
+  })
+
+  /**
+   * A living thing behind something solid is hidden by it, so the crosshair
+   * names what stands in front. The quay along the shore stands between the
+   * viewer and a gull put well beyond it on the same sight line.
+   */
+  test('names what stands in front of a living thing rather than the thing', () => {
+    const quay = FIXTURES.find(fixture => fixture.mesh === 'quay')
+    ok(quay, 'the harbour has no quay')
+    const yaw = (Math.atan2(quay.x, quay.z) * 180) / Math.PI
+    const far = Math.hypot(quay.x, quay.z) * 3
+    const beyond: Vec3 = [Math.sin((yaw * Math.PI) / 180) * far, 1.7, Math.cos((yaw * Math.PI) / 180) * far]
+    const items: readonly Item[] = [{ name: 'Gull', at: beyond, radius: 3 }]
+    const r = describe(scene(sandbox({ b: 0, h: 1.7, yaw, pitch: 0 }), { items }))
+    strictEqual(r.aimed.startsWith('Gull'), false, r.aimed)
+    ok(r.aimed.startsWith('Quay,'), r.aimed)
+  })
+
+  /**
+   * Once the camera has pulled back at all, a thing's distance is measured
+   * from the focus point rather than from the eye, and half way back the
+   * distance is still reported, so the two can be told apart. Looking down at
+   * 60 degrees from 10 km back, the eye sits 8.7 km above a focus point 20 km
+   * up, and a gull 1 km along the axis from that point is 1 km from it and
+   * 9.5 km from the eye's own height.
+   */
+  test('measures a living thing from the focus point once the camera pulls back', () => {
+    const at: Vec3 = [0, 20000 - 866, -500]
+    const items: readonly Item[] = [{ name: 'Gull', at, radius: 400 }]
+    const r = describe(scene(sandbox({ b: 0.5, D: 20000, Fy: 20000, yaw: 180, pitch: -60 }), { items }))
+    match(r.aimed, /^Gull, 1,000 m away/)
+  })
+})
