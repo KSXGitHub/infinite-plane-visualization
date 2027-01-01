@@ -193,7 +193,8 @@ export class App {
 
   private tick = (t: number): void => {
     const dt = this.last ? Math.min(0.1, (t - this.last) / 1000) : 1 / 60
-    if (this.last && this.idle === 0) {
+    const shown = this.pace.shows(!this.pieces.canvas.ownerDocument.hidden)
+    if (this.last && this.idle === 0 && shown) {
       this.pace.measure(t - this.last)
     }
     this.last = t
@@ -265,7 +266,10 @@ export class App {
       overlay.width = ow
       overlay.height = oh
     }
-    const drawn = renderer.draw(this.say, state, this.clock, fine, same, this.pace.quality, this.dirty)
+    // Where every pixel is asked for, the pacer still measures, so that
+    // turning it off again starts from what the frames have been costing.
+    const quality = state.full === 1 ? 1 : this.pace.quality
+    const drawn = renderer.draw(this.say, state, this.clock, fine, same, quality, this.dirty)
     // While only the life moves, the words and the panel are worked out every
     // tenth frame: nothing they say changes faster than that.
     if (same && ++this.frameNo % READOUT_EVERY) {

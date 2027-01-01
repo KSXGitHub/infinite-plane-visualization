@@ -89,6 +89,7 @@ const NUMBERS = [
 
 /** The switches, each of which is stored as the number the shaders are given. */
 const FLAGS = [
+  'full',
   'eye',
   'sq',
   'ball',

@@ -1,6 +1,6 @@
 import { ok, strictEqual } from 'node:assert/strict'
 import { describe, test } from 'node:test'
-import { COARSEST, Pace } from '../src/pace.ts'
+import { COARSEST, FAST_RUN, Pace, SETBACK, SLOW_RUN } from '../src/pace.ts'
 
 /** How long a 60 Hz display leaves between frames, in ms. */
 const SIXTY = 1000 / 60
@@ -21,7 +21,9 @@ const MIDDLING = SIXTY * 1.3
 const shrunk = (): Pace => {
   const pace = new Pace()
   feed(pace, SIXTY, 100)
-  feed(pace, LATE_FRAME, 9)
+  // Enough late frames to shrink the drawing and to leave no part of a run
+  // towards growing behind, so that a test can count a whole run from here.
+  feed(pace, LATE_FRAME, Math.max(SLOW_RUN + 1, Math.ceil(100 / SETBACK)))
   strictEqual(pace.quality, 0.8)
   strictEqual(pace.period, SIXTY)
   return pace
@@ -124,7 +126,7 @@ describe('how coarsely the frame is drawn', () => {
 
   test('grows only after the whole run of punctual frames', () => {
     const pace = shrunk()
-    feed(pace, SIXTY, 240)
+    feed(pace, SIXTY, FAST_RUN)
     strictEqual(pace.quality, 0.8)
     pace.measure(SIXTY)
     strictEqual(pace.quality, 1)
@@ -133,11 +135,13 @@ describe('how coarsely the frame is drawn', () => {
   /** One late frame takes back part of the run towards growing, not all of it. */
   test('sets a run towards growing back by part of it for one late frame', () => {
     const pace = shrunk()
-    feed(pace, SIXTY, 100)
+    feed(pace, SIXTY, FAST_RUN - 20)
     pace.measure(LATE_FRAME)
-    feed(pace, SIXTY, 141)
+    // The late frame took SETBACK off the run, so crossing the whole run
+    // needs those frames on top of the 20 it was still short of.
+    feed(pace, SIXTY, 20 + SETBACK)
     strictEqual(pace.quality, 0.8)
-    feed(pace, SIXTY, 30)
+    pace.measure(SIXTY)
     strictEqual(pace.quality, 1)
   })
 
@@ -243,32 +247,32 @@ describe('a scene the display has no room for', () => {
    */
   test('waits longer before growing again where a growth went late at once', () => {
     const pace = shrunk()
-    feed(pace, SIXTY, 241)
+    feed(pace, SIXTY, FAST_RUN + 1)
     strictEqual(pace.quality, 1)
     feed(pace, LATE_FRAME, 9)
     strictEqual(pace.quality, 0.8)
     // The growth before these late frames did not last, so the run towards
     // the next one is three times as long as the first.
-    feed(pace, SIXTY, 241)
+    feed(pace, SIXTY, FAST_RUN + 1)
     strictEqual(pace.quality, 0.8)
-    feed(pace, SIXTY, 481)
+    feed(pace, SIXTY, 2 * FAST_RUN + 1)
     strictEqual(pace.quality, 1)
   })
 
   /** A growth undone is not a growth that lasted, however long the page runs on. */
   test('holds the longer run after a growth undone, however long it runs on', () => {
     const pace = shrunk()
-    feed(pace, SIXTY, 241)
+    feed(pace, SIXTY, FAST_RUN + 1)
     feed(pace, LATE_FRAME, 9)
     strictEqual(pace.quality, 0.8)
     // A punctual frame every twelfth keeps the period at what the display
     // refreshes at without reaching the run a growth takes.
-    for (let i = 0; i < 100; i++) {
+    for (let i = 0; i < 40; i++) {
       pace.measure(SIXTY)
       feed(pace, MIDDLING, 11)
     }
     strictEqual(pace.period, SIXTY)
-    feed(pace, SIXTY, 241)
+    feed(pace, SIXTY, FAST_RUN + 1)
     strictEqual(pace.quality, 0.8)
   })
 
@@ -287,6 +291,85 @@ describe('a scene the display has no room for', () => {
       watched++
     }
     ok(watched > 2 && watched <= 122, `watched ${watched} frames after asking at ${asked}`)
+  })
+
+  /**
+   * A page the browser has put out of sight is given frames a second or more
+   * apart, and the frame it comes back on covers the whole stretch it was
+   * away. Measuring either would shrink the drawing over a stretch where
+   * nothing was drawn at all, which is what somebody who switched tabs and
+   * came back to a coarser page was seeing.
+   */
+  test('skips the frames around a stretch the page spent out of sight', () => {
+    const pace = new Pace()
+    ok(pace.shows(true), 'a page on screen for two frames running is measured')
+    ok(!pace.shows(false), 'the frame that goes out of sight is not measured')
+    ok(!pace.shows(false), 'a frame taken out of sight is not measured')
+    ok(!pace.shows(true), 'the frame coming back is not measured either')
+    ok(pace.shows(true), 'the frame after that one is measured again')
+  })
+
+  /** A stretch out of sight leaves the drawing where it was, neither coarser nor finer. */
+  test('keeps the drawing a page left with over a stretch out of sight', () => {
+    const pace = shrunk()
+    const was = pace.quality
+    // A minute of one frame a second, which is what a background tab is given.
+    for (let i = 0; i < 60; i++) {
+      if (pace.shows(false)) {
+        pace.measure(1000)
+      }
+    }
+    strictEqual(pace.quality, was)
+    // Back in front, the page picks up from the drawing it left with.
+    for (let i = 0; i < 2 * FAST_RUN; i++) {
+      if (pace.shows(true)) {
+        pace.measure(SIXTY)
+      }
+    }
+    strictEqual(pace.quality, 1)
+  })
+
+  /**
+   * The drawing comes back to full within a few seconds of a scene turning
+   * cheap again, which is what somebody who walked out of an expensive view
+   * sees. A longer run towards growing, or a wait left long by the growths
+   * the expensive stretch undid, is what makes this drag.
+   */
+  test('comes back to full within a few seconds of the scene turning cheap', () => {
+    const pace = new Pace()
+    // Twenty seconds of a scene costing four display periods at full.
+    for (let i = 0; i < 1200; i++) {
+      pace.measure(Math.max(SIXTY, Math.ceil((60 * pace.quality ** 2) / SIXTY) * SIXTY))
+    }
+    ok(pace.quality < 1, 'the expensive stretch should have shrunk the drawing')
+    let frames = 0
+    while (pace.quality < 1 && frames < 60 * 600) {
+      pace.measure(SIXTY)
+      frames++
+    }
+    ok(frames < 300, `the drawing took ${frames} frames to come back to full`)
+  })
+
+  /**
+   * A scene that costs a little more than the display allows at full fails
+   * each growth as soon as it is tried. Without the wait coming off over the
+   * punctual stretches between those failures, each failure multiplies the
+   * next, and a page left open ends its run at the coarsest drawing it
+   * allows rather than trying full again.
+   */
+  test('comes back to full over a run that keeps undoing its growths', () => {
+    const pace = new Pace()
+    let worst = 0
+    let under = 0
+    for (let i = 0; i < 60 * 300; i++) {
+      // A little over one display period at full, and a third less at each
+      // step down, so a growth is always tried and always fails.
+      const drawn = 17 * pace.quality ** 2
+      pace.measure(Math.max(SIXTY, Math.ceil(drawn / SIXTY) * SIXTY))
+      under = pace.quality < 1 ? under + 1 : 0
+      worst = Math.max(worst, under)
+    }
+    ok(worst < 1800, `the drawing stayed under full for ${worst} frames at worst`)
   })
 
   test('grows less often each time a growth stutters', () => {

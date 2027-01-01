@@ -35,13 +35,13 @@ const LATE = 1.4
 const ONTIME = 1.2
 
 /** How many late frames in a row it takes to make the drawing smaller. */
-const SLOW_RUN = 8
+export const SLOW_RUN = 8
 
 /** How many punctual frames in a row it takes to make the drawing larger. */
-const FAST_RUN = 240
+export const FAST_RUN = 90
 
 /** How much of a run towards growing one late frame takes back. */
-const SETBACK = FAST_RUN / 8
+export const SETBACK = Math.round(FAST_RUN / 8)
 
 /** How many frames a growth has to last for the next one to be as eager. */
 const STUCK = 600
@@ -134,6 +134,25 @@ export class Pace {
     return Math.min(this.before, this.within)
   }
 
+  /** Whether the page was on screen when the frame before this one was taken. */
+  private wasShown = true
+
+  /**
+   * Note whether the page is on screen now, and say whether the frame just
+   * taken is one to measure.
+   *
+   * A page the browser has put out of sight is given frames a second or more
+   * apart however little it draws, and the frame it comes back on covers the
+   * whole stretch it was away. Neither interval says anything about what the
+   * machine can draw, so neither is measured, and a page coming back from
+   * another tab keeps the drawing it left with.
+   */
+  shows(shown: boolean): boolean {
+    const both = shown && this.wasShown
+    this.wasShown = shown
+    return both
+  }
+
   /** Take the time one frame took, in ms, and decide what the next costs. */
   measure(ms: number): void {
     this.fps = Math.round(this.fps ? this.fps * 0.9 + 100 / ms : 1000 / ms)
@@ -158,6 +177,14 @@ export class Pace {
       return
     }
     this.slow = 0
+    if (this.fast > 0 && this.fast % STUCK === 0) {
+      // A punctual stretch this long means the drawing is affordable after
+      // all, so the next growth may be as eager as the first. Without it the
+      // wait an undone growth lengthened is never taken back, and a few
+      // expensive moments leave the page drawing small for the rest of the
+      // session.
+      this.runUp = FAST_RUN
+    }
     if (ms <= period * ONTIME && ++this.fast > this.runUp && this.quality < 1) {
       this.quality = Math.min(1, this.quality / STEP)
       this.fast = 0

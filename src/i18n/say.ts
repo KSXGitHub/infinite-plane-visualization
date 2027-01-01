@@ -247,6 +247,10 @@ export interface Ui {
   readonly fallingLight: string
   readonly gravityOff: string
   readonly oneGravity: string
+  /** The title of the section holding how the page draws. */
+  readonly drawing: string
+  readonly everyPixel: string
+  readonly everyPixelHint: string
   /** The title of the section holding the wind. */
   readonly wind: string
   readonly breezeMark: string

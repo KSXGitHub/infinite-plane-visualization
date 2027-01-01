@@ -45,6 +45,11 @@ export const EN: Say = {
     edgeOn: 'Edge-on',
     fallingLight: 'Falling light',
     gravityOff: 'Off',
+    drawing: 'Drawing',
+    everyPixel: 'Draw at every pixel',
+    everyPixelHint:
+      'Left off, the page draws fewer pixels while anything moves if the frames arrive late, and more again once ' +
+      'they arrive in time. The frame it draws once everything has come to rest is at every pixel either way.',
     wind: 'Wind',
     breezeMark: 'Breeze',
     setBreeze: 'Set to a gentle breeze',

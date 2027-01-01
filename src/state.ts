@@ -53,6 +53,13 @@ export interface Sandbox {
   world: World
   /** What the grid on the ground draws. */
   grid: Grid
+  /**
+   * Whether every pixel is drawn whatever the frames cost.
+   *
+   * Left off, how many pixels are drawn follows how late the frames arrive,
+   * which is what keeps a weak driver at a useful rate.
+   */
+  full: Flag
   /** How hard the wind blows, in metres a second. */
   wind: number
   /** The bearing the wind blows from, in degrees clockwise from north. */
@@ -107,6 +114,7 @@ export const initial = (): Sandbox => ({
   world: 0,
   grid: 3,
   gridInk: 1,
+  full: 0,
   wind: GENTLE_BREEZE,
   windFrom: 241,
   g: 0,

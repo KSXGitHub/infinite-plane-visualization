@@ -47,6 +47,11 @@ export const VI: Say = {
     edgeOn: 'Từ cạnh bên',
     fallingLight: 'Ánh sáng rơi',
     gravityOff: 'Tắt',
+    drawing: 'Cách vẽ',
+    everyPixel: 'Vẽ đủ mọi điểm ảnh',
+    everyPixelHint:
+      'Khi tắt, trang vẽ bớt điểm ảnh lúc có vật chuyển động nếu khung hình đến trễ, và vẽ lại đủ hơn khi khung ' +
+      'hình đến kịp. Khung hình vẽ lúc mọi thứ đã đứng yên thì luôn đủ mọi điểm ảnh.',
     wind: 'Gió',
     breezeMark: 'Nhẹ',
     setBreeze: 'Đặt về gió nhẹ',

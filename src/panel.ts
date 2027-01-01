@@ -131,6 +131,7 @@ export interface Panel {
 
 /** Which checkbox sets which field of the sandbox. */
 const CHECKS: readonly (readonly [string, FlagKey])[] = [
+  ['dfull', 'full'],
   ['oeye', 'eye'],
   ['osq', 'sq'],
   ['oball', 'ball'],

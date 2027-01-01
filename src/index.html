@@ -1127,6 +1127,16 @@
           ><input type="checkbox" id="oball" checked /><span data-say="sphereOverlay">Sphere of view</span></label
         >
       </details>
+      <details class="sec" id="s-drawing" open>
+        <summary data-say="drawing">Drawing</summary>
+        <label class="chk"
+          ><input type="checkbox" id="dfull" /><span data-say="everyPixel">Draw at every pixel</span></label
+        >
+        <p class="hint" data-say="everyPixelHint">
+          Left off, the page draws fewer pixels while anything moves if the frames arrive late, and more again once they
+          arrive in time. The frame it draws once everything has come to rest is at every pixel either way.
+        </p>
+      </details>
       <div class="keys">
         <span data-say="keysDrag">Drag to look, scroll to zoom</span><br /><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd>
         <kbd>D</kbd> <span data-say="keysMove">move,</span> <kbd>Shift</kbd> <span data-say="keysFaster">faster</span
