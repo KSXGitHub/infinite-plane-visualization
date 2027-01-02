@@ -870,3 +870,26 @@ describe("the wind's compass", () => {
     page.close()
   })
 })
+
+describe('the controls toggle', () => {
+  /**
+   * The tool bar's button both opens the panel and hides it, so a reader who
+   * opened the panel from that button closes it from the same place.
+   */
+  test('hides the panel it opened', () => {
+    const { page, panel, state } = bound({ shut: 1 })
+    panel.open.click()
+    strictEqual(state.shut, 0)
+    panel.open.click()
+    strictEqual(state.shut, 1)
+    page.close()
+  })
+
+  /** The panel's own close button still hides it, which is the only way out of a sheet. */
+  test('leaves the close button inside the panel hiding it', () => {
+    const { page, panel, state } = bound({ shut: 0 })
+    panel.close.click()
+    strictEqual(state.shut, 1)
+    page.close()
+  })
+})

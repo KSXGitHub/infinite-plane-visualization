@@ -731,5 +731,5 @@ export const bindPanel = (panel: Panel, state: Sandbox, on: Handlers): void => {
     on.dirty()
   }
   panel.close.addEventListener('click', () => shut(1))
-  panel.open.addEventListener('click', () => shut(0))
+  panel.open.addEventListener('click', () => shut(state.shut ? 0 : 1))
 }
