@@ -327,9 +327,11 @@
       .fold[aria-expanded='false'] .fold-down {
         display: block;
       }
-      /* A panel that sits above its button folds downwards into it, so the
-         arrow points the other way round from the map's, whose panel is
-         below its button and folds up. */
+      /* A panel that sits above its button folds downwards into it, so its
+         arrow points the other way round from one that hangs below its button
+         and folds up. `above` says where the panel sits for a box that always
+         sits there. A box whose order a container query reverses swaps its
+         arrows inside that query instead. */
       .fold.above .fold-up,
       .fold.above[aria-expanded='false'] .fold-down {
         display: none;
@@ -625,6 +627,17 @@
           top: auto;
           bottom: calc(var(--rb, 78px) + 14px);
           flex-direction: column-reverse;
+        }
+        /* The row of buttons is under the map here rather than over it, so
+           the map folds downwards into its button and the two arrows swap, as
+           they do for a panel the markup calls `above`. */
+        #mmin .fold-up,
+        #mmin[aria-expanded='false'] .fold-down {
+          display: none;
+        }
+        #mmin .fold-down,
+        #mmin[aria-expanded='false'] .fold-up {
+          display: block;
         }
         #mini {
           width: 140px;
