@@ -230,6 +230,24 @@ describe('the card and the tour counter', () => {
   })
 })
 
+describe('the controls toggle', () => {
+  /**
+   * The toggle stays on the frame in both states, so its word has to say
+   * which press it is rather than name the panel twice.
+   */
+  test('offers to open a panel that is shut', () => {
+    const say = wording(EN, sandbox({ shut: 1 }), READY)
+    strictEqual(say.controlsToggle, EN.ui.controls)
+    strictEqual(say.controlsOpen, false)
+  })
+
+  test('offers to hide a panel that is open', () => {
+    const say = wording(EN, sandbox({ shut: 0 }), READY)
+    strictEqual(say.controlsToggle, EN.ui.hideControls)
+    strictEqual(say.controlsOpen, true)
+  })
+})
+
 describe('note', () => {
   test('is the stop its own setup matches', () => {
     strictEqual(note(EN, sandbox({ stop: 0, ...STOPS[0].s })).t, EN.stops[0].t)

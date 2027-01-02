@@ -114,6 +114,8 @@ export interface Panel {
   readonly read: HTMLElement
   /** The row of the page's own chrome, which stands in the readings' band. */
   readonly chrome: HTMLElement
+  /** The tool bar, which floats over the frame just above the readings' band. */
+  readonly tools: HTMLElement
   readonly card: HTMLElement
   readonly minimise: HTMLButtonElement
   /** The frame the plane is drawn in, whose shape sets the natural field of view. */
@@ -351,6 +353,7 @@ export const findPanel = (doc: Document): Panel => {
     stage: byId(doc, 'stage'),
     read: byId(doc, 'read'),
     chrome: byId(doc, 'chrome'),
+    tools: byId(doc, 'tools'),
     card: byId(doc, 'card'),
     minimise: buttonById(doc, 'tmin'),
     frame: canvasById(doc, 'gl'),
@@ -453,15 +456,19 @@ export const refresh = (panel: Panel, words: Say, state: Sandbox, status: Status
   }
 
   panel.skyHint.textContent = say.skyHint
-  // How tall the readings' band is and how wide the row of chrome in it has
-  // come out, which is what the controls above the band are held by and what
-  // the readings leave room for. Both are measured rather than written down:
-  // the band grows as a reading wraps, and the row loses a button wherever
-  // the browser will not do what it asks for.
+  // How tall the readings' band is, how wide the row of chrome in it has come
+  // out, and how tall the tool bar over it is. These are what the controls
+  // above the band are held by and what the readings leave room for. All
+  // three are measured rather than written down: the band grows as a reading
+  // wraps, and either row loses a button wherever the browser will not do
+  // what it asks for.
   panel.stage.style.setProperty('--rb', `${panel.read.offsetHeight}px`)
   panel.stage.style.setProperty('--rw', `${panel.chrome.offsetWidth}px`)
+  panel.stage.style.setProperty('--tb', `${panel.tools.offsetHeight}px`)
 
   panel.card.ownerDocument.body.classList.toggle('shut', Boolean(state.shut))
+  label(panel.open, say.controlsToggle)
+  panel.open.setAttribute('aria-pressed', String(say.controlsOpen))
   // A stored list the panel cannot read leaves every section as it is drawn,
   // which is open, rather than folding the whole panel away.
   const folded = readFolded(state.folded) ?? new Set<Fold>()

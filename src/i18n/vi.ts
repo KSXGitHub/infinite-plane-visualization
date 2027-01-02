@@ -20,6 +20,7 @@ export const VI: Say = {
     back: 'Quay lại',
     next: 'Tiếp theo',
     controls: 'Bảng điều khiển',
+    hideControls: 'Ẩn bảng điều khiển',
     hide: 'Ẩn',
     crosshair: 'Tâm ngắm',
     horizon: 'Đường chân trời',

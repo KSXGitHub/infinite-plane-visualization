@@ -19,6 +19,7 @@ export const EN: Say = {
     back: 'Back',
     next: 'Next',
     controls: 'Controls',
+    hideControls: 'Hide the controls',
     hide: 'Hide',
     crosshair: 'Crosshair',
     horizon: 'Horizon',
