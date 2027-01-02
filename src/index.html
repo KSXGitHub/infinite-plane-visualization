@@ -445,10 +445,15 @@
         font-weight: 500;
         line-height: 1.3;
       }
+      /* The button that opens the controls stands just above the readings,
+         in a corner the map and the stick leave free. It is on the frame only
+         while the controls are hidden, so whatever it displaced would move
+         every time they were opened or shut: standing it over the map's
+         column pushes the map down, and the map then jumps on every press. */
       #open {
         position: absolute;
         right: calc(16px + var(--safe-r));
-        top: calc(16px + var(--safe-t));
+        bottom: calc(var(--rb, 78px) + 14px);
         display: none;
       }
       body.shut #open {
@@ -462,9 +467,6 @@
         flex-direction: column;
         align-items: flex-end;
         gap: 6px;
-      }
-      body.shut #minibox {
-        top: 66px;
       }
       #mini {
         width: 168px;
@@ -562,6 +564,14 @@
            frame, where it sits beside the readings rather than under them. */
         #chrome {
           right: calc(16px + var(--safe-r));
+        }
+      }
+      /* The stick stands in the corner the button wants, so the button stands
+         above the stick. A frame short enough to send the stick to the other
+         end leaves that corner free again. */
+      @media (pointer: coarse) and (min-height: 561px) {
+        body.shut #open {
+          bottom: calc(var(--rb, 78px) + 132px);
         }
       }
       #fail {
@@ -687,18 +697,21 @@
       }
       /* On a short frame the stick has the bottom left of the frame, so the
          tour card keeps the width it takes on a wide frame rather than the
-         whole of a narrow one, and the button that opens the controls keeps
-         the corner it starts in. Both stand along the top, which is the part
-         of a short frame nothing else needs. */
+         whole of a narrow one. On a frame that is narrow as well, the map has
+         the other bottom corner and the button that opens the controls has
+         neither, so it goes to the top, which is the part of such a frame
+         nothing else needs. */
       @media (max-height: 560px) {
         body.shut #card {
           width: min(430px, calc(100% - 32px - var(--safe-l) - var(--safe-r)));
         }
-        body.shut #open {
-          top: calc(16px + var(--safe-t));
-          right: calc(16px + var(--safe-r));
-          bottom: auto;
-          left: auto;
+        @container stage (max-width: 680px) {
+          body.shut #open {
+            top: calc(16px + var(--safe-t));
+            right: calc(16px + var(--safe-r));
+            bottom: auto;
+            left: auto;
+          }
         }
       }
       /* The stick stands where the map would on a narrow frame, so the map is
