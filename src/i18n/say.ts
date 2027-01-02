@@ -237,6 +237,8 @@ export interface Ui {
   readonly back: string
   readonly next: string
   readonly controls: string
+  /** What the controls toggle says while the panel is open. */
+  readonly hideControls: string
   readonly hide: string
   readonly crosshair: string
   readonly horizon: string

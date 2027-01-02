@@ -85,6 +85,9 @@ export interface Wording {
   /** What the map's own fold button says, and whether the map is open. */
   readonly mapFold: string
   readonly mapOpen: boolean
+  /** What the controls toggle says, and whether the panel is open. */
+  readonly controlsToggle: string
+  readonly controlsOpen: boolean
   /** What the sphere's own fold button says, and whether the sphere is open. */
   readonly sphereFold: string
   readonly sphereOpen: boolean
@@ -160,6 +163,8 @@ export const wording = (say: Say, state: Sandbox, status: SkyStatus): Wording =>
     expanded: !state.min,
     mapFold: state.mapMin ? say.panel.expand : say.panel.minimize,
     mapOpen: !state.mapMin,
+    controlsToggle: state.shut ? say.ui.controls : say.ui.hideControls,
+    controlsOpen: !state.shut,
     sphereFold: state.ball ? say.panel.minimize : say.panel.expand,
     sphereOpen: Boolean(state.ball),
     count: say.panel.ofStops(state.stop + 1, STOPS.length),

@@ -306,6 +306,22 @@ describe('the controls panel', () => {
     page.close()
   })
 
+  /**
+   * The toggle stands on the frame whether the panel is open or shut, so it
+   * is the only thing on the frame that says which of the two the page is in.
+   */
+  test('wears whether the panel is open, and says what a press would do', () => {
+    const { panel, settle, page } = bound({ shut: 1 })
+    settle()
+    strictEqual(panel.open.getAttribute('aria-pressed'), 'false')
+    strictEqual(panel.open.getAttribute('aria-label'), EN.ui.controls)
+    panel.open.click()
+    settle()
+    strictEqual(panel.open.getAttribute('aria-pressed'), 'true')
+    strictEqual(panel.open.getAttribute('aria-label'), EN.ui.hideControls)
+    page.close()
+  })
+
   test('names its fold button rather than lettering it', () => {
     const { panel, settle, page } = bound()
     settle()
